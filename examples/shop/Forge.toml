@@ -1,0 +1,10 @@
+[package]
+name = "shop"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[dependencies]
+forge-core = "0.1"
+forge-network = "0.1"
+economy = { path = "../economy" }

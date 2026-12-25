@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: pnpm
+      - name: Install Lua 5.1 and LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1 luajit
+          luac5.1 -v
+          lua5.1 -v
+          luajit -v
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test

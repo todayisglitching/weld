@@ -1,0 +1,9 @@
+node_modules/
+.forge/
+dist/
+examples/*/tsconfig.json
+examples/*/.zed/
+*.log
+.agents/
+.aws/
+.codex/

@@ -1,0 +1,149 @@
+# Performance measurements
+
+From the repository root with dependencies installed, run:
+
+```sh
+pnpm bench
+```
+
+The runner builds [the benchmark fixture](../tests/benchmarks/project/index.client.ts.in)
+as a release addon in disposable directories. It invokes the public compiler API
+in one Node process. For each of six fresh packages it builds from an empty
+cache, repeats the same build, then edits one client method and builds again.
+The first package warms Node. The median of the remaining five measurements
+includes type analysis, Lua generation on cache misses, artifact checks and
+output changes. It excludes package resolution, CLI startup and deployment.
+Cache status is asserted. The runner reports raw Lua file sizes, their sum,
+and the size of the bootstrap source included in each realm. The latter
+excludes the selected TSTL helpers and generated registration code.
+
+Both `lua5.1` and `luajit` are attempted if present. Set `FORGE_LUA` to
+choose a specific executable. The [Lua harness](../tests/benchmarks/measure.lua)
+loads the generated client via its autorun file and compares with hand-written
+Lua. It uses mock surfaces and net primitives. The seven cases are:
+
+- Read a changing player's health via the SDK alias or a native colon call.
+- Call a registered HUDPaint handler that reads health and draws one rectangle.
+- Evaluate a multiply, add, divide and floor expression.
+- Construct a counter and invoke its method.
+- Call a singleton method through an injected field.
+- Create a signal, register one listener and emit once. The manual path
+  uses a simple list without unsubscribe or copy-on-write semantics.
+- Validate a uint8 and a short byte string and serialize the payload into
+  mock net calls. The manual path specializes validation to the known fields.
+
+The harness warms each function for 10,000 calls, alternates path order and
+compares checksums for every sample. Each table entry reports the median of
+seven CPU-time samples from `os.clock()`. Classes, events and networking use
+20,000 calls per sample. Other cases use 300,000. Timings include loop and
+observer cost. Heap growth uses `collectgarbage("count")` with GC paused
+during each sample and a full collection before it. This approximates
+allocated bytes per operation, including VM overhead. Neither stock interpreter
+offers a portable count of allocated objects. A separate untimed probe counts
+distinct tables passed to the global `setmetatable` during 100 iterations.
+The hand-written counter registered one such table per operation on each VM.
+This probe misses table literals, closures and captured local aliases of the
+function. LuaJIT can eliminate allocations
+and inline entire methods. Zero measured growth means no observable increase
+at this precision. These figures do not predict frame rates or real packet costs.
+
+## Recorded standalone measurements
+
+Linux (AMD Ryzen 9 7945HX), Node.js 26.13.1, TypeScript 5.9.3,
+TypeScriptToLua 1.34.0, Lua 5.1.5 and LuaJIT 2.1.1795119671. These are
+standalone interpreter measurements with a mock GMod API; no GMod engine
+timings were collected. The mock calls are real Lua function calls, so the
+direct-call comparisons are meaningful, but frame timing, allocation by V8 or
+the engine's own C++ overhead are not represented.
+
+Build timings, from the runner (median of five post-warmup packages; the first
+package warms Node):
+
+| Measurement | Result |
+| --- | ---: |
+| Release build from an empty cache | 978.73 ms |
+| Release build with unchanged inputs (cache hit) | 126.92 ms |
+| Release build after changing one client method | 659.25 ms |
+| Bootstrap included in each realm | 9,598 bytes |
+| Benchmark addon loader | 143 bytes |
+| Benchmark client bundle | 33,266 bytes |
+| Benchmark server bundle | 10,500 bytes |
+| Benchmark Lua files total | 43,909 bytes |
+
+Forge 0.3's comparison was 1002.63 ms full, 131.61 ms cached, 675.61 ms
+changed; bootstrap 6,158 bytes, client 23,309 bytes, server 7,056 bytes and
+total Lua 30,508 bytes. Forge 0.4 deliberately trades generated Lua size for
+faster network and Signal paths: bootstrap source is 3,440 bytes larger and is
+included in each realm, while the benchmark client is 9,957 bytes larger and
+the server 3,444 bytes larger. Total emitted Lua grew by 13,401 bytes. The
+benchmark client (33,266 bytes) remains below the 64,000-byte client guard, and
+the build medians are close to 0.3 (slightly lower in this run). The extra
+size is a real cost, not free performance: generated code is larger although
+validation checks, rate limits and public semantics were not removed.
+
+Runtime comparisons (median of seven samples; `hand` is the manual GLua
+reference, `Forge` is generated code):
+
+| Case | API | Lua 5.1 ns/op | Lua 5.1 B/op | LuaJIT ns/op | LuaJIT B/op |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Direct player health read | hand | 44.68 | 0 | 2.52 | 0 |
+| | Forge | 44.60 | 0 | 5.34 | 0 |
+| Registered HUDPaint callback | hand | 89.92 | 0 | 2.52 | 0 |
+| | Forge | 112.34 | 0 | 9.84 | 0 |
+| Arithmetic expression | hand | 40.29 | 0 | 0.70 | 0 |
+| | Forge | 40.34 | 0 | 0.70 | 0 |
+| Construct class and call method | hand | 85.40 | 104 | 0.70 | 0 |
+| | Forge | 142.40 | 104 | 0.65 | 0 |
+| Call an injected service method | hand | 40.03 | 0 | 0.65 | 0 |
+| | Forge | 44.26 | 0 | 0.66 | 0 |
+| Create a signal, subscribe once, emit | hand | 154.60 | 168 | 85.10 | 184 |
+| | Forge | 405.65 | 456 | 194.20 | 456 |
+| Validate and serialize a buy message | hand | 321.35 | 144 | 22.40 | 0 |
+| | Forge | 398.00 | 144 | 24.90 | 0 |
+
+Allocation figures are heap growth during a GC-paused sample divided by the
+iteration count; they approximate allocations including VM overhead. The
+`metatables/op` probe counted 1.00 for both class paths and 1.00 for the
+Forge signal (the hand signal path had no `setmetatable` call). The event
+Forge path creates a class instance and two closures per operation; the manual
+path uses a table and one closure. The network Forge path validates the two
+known fields directly in its specialized path, and the manual path hard-codes
+the same shape. Larger network schemas use the general descriptor loop and are
+not represented by this two-field case. The HUD path calls through the typed
+`Draw` helpers; the class constructor path uses TSTL's prototype and
+`____constructor` pattern and the same metatable count as the manual reference.
+
+## Interpretation
+
+- Direct SDK reads and simple expressions are within about one nanosecond of
+  the manual path in Lua 5.1 (44.60 vs 44.68 ns/op in this run); in LuaJIT the
+  absolute differences are in the low-nanosecond range. This is the property
+  Forge targets for `player.health`, `player.chat`, hook callbacks and injected
+  service fields: no per-access wrapper table or lookup.
+- The class and signal convenience layers cost more than hand-written code,
+  especially under Lua 5.1. The event path is still the largest relative
+  regression (about 2.6x in Lua 5.1 and 2.3x in LuaJIT), but Forge 0.4 cut it
+  from 663.75 ns/op on Lua 5.1 and 325.85 ns/op on LuaJIT in 0.3. The in-place
+  fast path outside emits reduced per-operation allocations (Forge 456 vs 680
+  bytes on Lua 5.1; 456 vs 744 on LuaJIT), while copy-on-write during emits
+  keeps the subscription semantics. If a listener throws, the depth counter
+  stays nonzero as before and that instance loses the fast path; this is
+  deliberately preserved observable behavior rather than a new guarantee.
+- Network serialization for a two-field message is about 1.24x the specialized
+  manual code on Lua 5.1 and about 1.11x on LuaJIT, down from roughly 2x and
+  4.3x in 0.3. The manual code assumes one fixed schema; the typed path checks
+  bounds and bit budgets in its generated two-field path, and larger schemas
+  use the general descriptor path with its own cost. Server validation is not
+  removed for performance. The benchmark does not justify weakening semantics
+  silently.
+- The absolute differences are tens to a few hundred nanoseconds per operation
+  in these microbenchmarks. A HUD running at 60 fps calls its callback about
+  60 times per second; the numbers here are not per-frame costs and do not
+  predict gameplay frame rate. Real engine timings still need the in-game
+  benchmark described below and are explicitly unverified.
+
+For a future in-engine comparison, use a private test client on a fixed map
+with stable graphics settings. Measure the actual HUD callback with `SysTime()`
+over the same frame sequence in each variant, warm up first and report the
+sample count and frame-time distribution. Keep the offline harness out of the
+game because it defines its own global API and fake network transport.

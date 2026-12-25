@@ -1,0 +1,2 @@
+[workspace]
+members = ["examples/hello-world","examples/welcome","examples/modern-hud","examples/shared-library","examples/economy","examples/shop","examples/minimal-gamemode","examples/hook-showcase"]

@@ -1,0 +1,47 @@
+import { Addon, Hook, Service, Signal } from "@forge/core"
+import { Network } from "@forge/network"
+
+declare function ForgeCase(this: void, name: string, fn: (this: void, i: number) => number): void
+declare function PacketSum(this: void): number
+
+class Counter {
+    constructor(private readonly value: number) {}
+    next() { return this.value + 1 }
+}
+
+@Service()
+export class Score {
+    constructor() {}
+    apply(value: number) { return value * 3 + 5 }
+}
+
+const Buy = Network.message("buy", { amount: Network.uint(8), item: Network.string(32) })
+
+@Addon({ name: "bench" })
+export class Bench {
+    constructor(private readonly score: Score) {}
+
+    @Hook("HUDPaint")
+    draw() {
+        surface.DrawRect(10, 20, LocalPlayer().health, 10)
+    }
+
+    onStart() {
+        const player = LocalPlayer()
+        ForgeCase("player", () => player.health)
+        ForgeCase("math", i => Math.floor((i * 3 + 7) / 4))
+        ForgeCase("class", i => new Counter(i).next())
+        ForgeCase("service", i => this.score.apply(i))
+        ForgeCase("event", i => {
+            const signal = new Signal<number>()
+            let result = 0
+            signal.on(value => { result = value })
+            signal.emit(i)
+            return result
+        })
+        ForgeCase("net", i => {
+            Buy.sendToServer({ amount: i % 256, item: "medkit" })
+            return PacketSum()
+        })
+    }
+}

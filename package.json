@@ -1,0 +1,21 @@
+{
+  "name": "forge-gmod",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "bin": {"forge":"bin/forge.mjs"},
+  "scripts": {
+    "check":"tsc --noEmit",
+    "test":"node --test --test-concurrency=1 tests/*.test.ts",
+    "examples":"node bin/forge.mjs build --release",
+    "bench":"node tests/benchmarks/run.ts"
+  },
+  "dependencies": {
+    "typescript":"5.9.3",
+    "typescript-to-lua":"1.34.0",
+    "semver":"7.8.6",
+    "smol-toml":"^1.4.2"
+  },
+  "devDependencies":{"@types/node":"^22.19.15","@types/semver":"^7.7.0"}
+}

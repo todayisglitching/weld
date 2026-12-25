@@ -1,0 +1,8 @@
+[package]
+name = "minimal-gamemode"
+version = "0.1.0"
+type = "gamemode"
+entry = "src/index.ts"
+
+[dependencies]
+forge-core = "0.1"

@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "git": {},
+  "members": {
+    "examples/economy": {
+      "economy": {
+        "version": "0.1.0",
+        "type": "plugin",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/hello-world": {
+      "hello-world": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/hook-showcase": {
+      "hook-showcase": {
+        "version": "0.2.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/minimal-gamemode": {
+      "minimal-gamemode": {
+        "version": "0.1.0",
+        "type": "gamemode",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/modern-hud": {
+      "modern-hud": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "forge-drawing": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/shared-library": {
+      "shared-library": {
+        "version": "0.1.0",
+        "type": "library",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/shop": {
+      "economy": {
+        "version": "0.1.0",
+        "type": "plugin",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      },
+      "shop": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "economy": {
+            "path": "../economy"
+          },
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "forge-network": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/welcome": {
+      "shared-library": {
+        "version": "0.1.0",
+        "type": "library",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      },
+      "welcome": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "forge-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "shared-library": {
+            "path": "../shared-library"
+          }
+        }
+      }
+    }
+  }
+}
