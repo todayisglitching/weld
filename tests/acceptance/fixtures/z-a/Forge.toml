@@ -1,0 +1,8 @@
+[package]
+name = "forge-acc-z-a"
+version = "0.1.0"
+type = "plugin"
+entry = "src/index.ts"
+
+[dependencies]
+forge-core = "0.1"

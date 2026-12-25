@@ -1,0 +1,2 @@
+[workspace]
+members = ["z-a", "m-b", "a-c", "main"]

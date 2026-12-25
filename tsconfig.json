@@ -1,7 +1,20 @@
 {
- "compilerOptions": {
-  "target":"ES2022", "module":"NodeNext", "strict":true, "skipLibCheck":true,
-  "allowImportingTsExtensions":true, "noEmit":true, "erasableSyntaxOnly":true
- },
- "include":["packages/cli/**/*.ts","packages/compiler/**/*.ts","packages/package-manager/**/*.ts","tests/**/*.ts"]
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": [
+    "packages/cli/**/*.ts",
+    "packages/compiler/**/*.ts",
+    "packages/package-manager/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "exclude": [
+    "tests/acceptance/fixtures"
+  ]
 }
