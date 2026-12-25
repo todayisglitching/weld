@@ -147,3 +147,10 @@ with stable graphics settings. Measure the actual HUD callback with `SysTime()`
 over the same frame sequence in each variant, warm up first and report the
 sample count and frame-time distribution. Keep the offline harness out of the
 game because it defines its own global API and fake network transport.
+
+## Forge 0.4.1
+
+Forge 0.4.1 adds Git history, the engine acceptance stand and the first
+completed 0.4 server run. It contains no compiler, runtime or SDK changes, so
+the build times and generated sizes above are unchanged. The acceptance stand
+does not change emitted addons.

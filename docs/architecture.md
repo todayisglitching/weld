@@ -1,7 +1,7 @@
 # Architecture and decisions
 
-This document records the decisions behind Forge 0.4, including the research
-that shaped them. It describes what is implemented, not a target design.
+This document records the decisions behind Forge 0.4.1 (the 0.4 series),
+including the research that shaped them. It describes what is implemented, not a target design.
 
 ## Constraints
 
@@ -442,16 +442,20 @@ licence before redistributing.
 ## What is verified and what is not
 
 The compiler, resolver, runtime, networking and example outputs are exercised
-by 50 automated tests, including running compiled GLua under Lua 5.1 and
-LuaJIT against a mock GMod API. Forge 0.4 added no new in-repo tests, so the
-suite remains 50. In addition, server-side checks were run on a LinuxGSM Docker
-Compose Garry's Mod server with 0.2/0.3 builds: addons loaded, hooks fired for a
-bot player, console commands and timers ran, internal DI and ABI 2
-provider-on-provider chains started in reverse addon order, and no Lua errors
-were logged. The project owner has validated the client side manually in a real
-client (before 0.4); this checkout has no automated client engine harness for
-HUD, AddCSLuaFile transfer, real network traffic or Auto Refresh. No new live
-Garry's Mod validation was run for 0.4. The limitations
-document separates these facts and contains the client checklist. The mock
-API tests verify calling conventions and logic, not engine rendering, packet
-transport, Auto Refresh behaviour or client downloads.
+by 74 automated tests, including running compiled GLua under Lua 5.1 and
+LuaJIT against a mock GMod API. In addition, `pnpm acceptance` (Forge 0.4.1)
+runs a repeatable server-side check on a LinuxGSM Docker Compose Garry's Mod
+server: it builds three independently built plugin providers and a consumer,
+deploys temporary `forge-acc-*` addons in reverse load order, restarts, waits
+for boot, and verifies the ABI 2 chain, internal and optional DI, a server
+command, a timer, bot-driven hooks, a multi-return hook and network-string
+registration before removing the addons and restarting clean. The 0.4.1 run
+logged no Lua errors. Earlier 0.2/0.3 runs additionally covered accessors and
+`EntityTakeDamage`. The project owner has validated the client side manually in
+a real client (before 0.4); this checkout has no automated client engine
+harness for HUD, AddCSLuaFile transfer, real network traffic or Auto Refresh.
+Bots cannot send network payloads, so the acceptance stand cannot cover real
+client traffic. The limitations document separates these facts and contains
+the client checklist. The mock API tests verify calling conventions and logic,
+not engine rendering, packet transport, Auto Refresh behaviour or client
+downloads.

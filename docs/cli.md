@@ -27,7 +27,7 @@ source path, line and column.
 | `--addons-dir <path>` | Override the GMod addons directory for this command |
 | `--no-color` | Disable ANSI colour |
 | `-h`, `--help` | Print help and exit |
-| `-v`, `--version` | Print `0.4.0` and exit |
+| `-v`, `--version` | Print `0.4.1` and exit |
 
 `--locked` and `--offline` can be combined. `forge add`, `forge remove` and
 `forge update` refuse `--locked` because they change the lockfile. Changing the

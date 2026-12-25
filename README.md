@@ -1,12 +1,13 @@
-# Forge 0.4 — TypeScript for Garry's Mod
+# Forge 0.4.1 — TypeScript for Garry's Mod
 
 Forge compiles a TypeScript project into an ordinary, self-contained Garry's Mod
 addon. The server and client receive separate GLua bundles; players and server
 owners do not need Node.js, TypeScript, a custom interpreter or any engine
 modification. Node.js is only a build-time tool.
 
-This is the Forge 0.4 release. It is delivered as a source checkout, not as an
-npm release. The Russian quick start for Arch Linux and Zed is in
+This is the Forge 0.4.1 release. It is delivered as a source checkout, not as an
+npm release. 0.4.1 adds Git history, the automated engine acceptance stand and
+the first completed 0.4 server run; it adds no user-facing language features. The Russian quick start for Arch Linux and Zed is in
 [README.ru.md](README.ru.md).
 
 ## What is in the box
@@ -221,8 +222,8 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 50 automated tests pass (`pnpm test`); no new tests were added for 0.4. The
-  suite covers compiler and realm analysis, realm markers in emitted GLua,
+- 74 automated tests pass (`pnpm test`). The suite covers compiler and realm
+  analysis, realm markers in emitted GLua,
   `forge check` emission/asset validation, package
   resolution with a local Git repository, lockfile/offline behavior, ABI 2
   dependency-ordered plugin startup (including provider-on-provider chains,
@@ -239,19 +240,22 @@ folders, or install Shop alone to see graceful degradation without Economy.
   the benchmark client grew to 33,266 bytes while remaining below the 64 KB
   guard, and the bootstrap grew by 3,440 bytes to 9,598 bytes.
 - Server-side live checks passed on a LinuxGSM Docker Compose Garry's Mod
-  server (map `gm_construct`, sandbox, port 27015): a Forge 0.3 addon verified
-  startup, DI, commands, timers, `hook.GetTable` registration and a bot-driven
-  `PlayerInitialSpawn`/`PlayerSpawn`; `PlayerSay` and `EntityTakeDamage` were
-  fired through the real hook dispatcher with typed arguments. In a second run
-  three independently built plugin providers (A → B → C) were loaded in reverse
-  order and started A, then B, then C through the ABI 2 scheduler; a deferred
-  consumer then resolved `live.c`. The `Player.IsBot` and `Player.Team`
-  accessors worked on a live bot. No Lua errors were logged; temporary addons
-  and bots were removed afterwards. The server was returned to its normal
-  `test-addon` and `modern-hud` addons (built with Forge 0.2/ABI 1; they
-  continue to load standalone but must be rebuilt for Forge 0.3/0.4 plugin
-  interop). These live checks were run with 0.2/0.3 builds, not 0.4; no new live
-  GMod validation was performed for this release.
+  server (map `gm_construct`, sandbox, port 27015). The Forge 0.4.1 run uses
+  the repeatable `pnpm acceptance` stand: it builds a temporary workspace with
+  three independently built plugin providers, deploys them under temporary
+  `forge-acc-*` names in reverse load order, restarts the server, waits for
+  boot and parses the console log. It verified the A→B→C ABI 2 dependency chain
+  with provider-on-provider injection, bundled DI plus an optional external
+  service, a server `@Command`, a timer, bot-driven `PlayerInitialSpawn`, a
+  `PlayerSay` call through the engine dispatcher, a multi-return
+  `CheckPassword` hook, and engine network-string registration. No Lua errors
+  were logged; the temporary addons were removed and the server restarted
+  clean. The owner's `test-addon` and `modern-hud` were backed up under
+  `$HOME/Servers/gmod/backup-forge/2026-12-25/`, rebuilt from source with
+  Forge 0.4 and redeployed; both load without Lua errors. Bots cannot send
+  network payloads, so real client/server traffic remains unverified. Earlier
+  0.2/0.3 server checks covered additional accessors, `EntityTakeDamage` and
+  reverse-order ABI startup.
 - Client-side live behaviour has been validated manually by the project owner
   in Garry's Mod; that manual validation predates 0.4, and no new client live
   checks were run for this release. This checkout has no automated client-side

@@ -12,10 +12,10 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite: compiler/type diagnostics, realm splitting and
-  emitted-Lua marker checks, DI and lifecycle, package resolution with a real
-  local Git repository, workspace and lockfile behaviour, offline mode,
-  deployment safety, and release determinism.
+- The repository test suite (74 tests): compiler/type diagnostics, realm
+  splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
+  with a real local Git repository, workspace and lockfile behaviour, offline
+  mode, deployment safety, and release determinism.
 - Compiled GLua for all eight examples executed under Lua 5.1 and LuaJIT
   against a mock engine API (`tests/sdk.lua`): Modern HUD drawing state,
   Economy/Shop rollback and rate limiting, hello-world command logging,
@@ -24,20 +24,24 @@ Verified here:
 - Global CLI installation with `pnpm add -g .`, project creation, build,
   release build, deployment, watch rebuilds and the resulting layouts.
 - **Server-side live checks** on a LinuxGSM Docker Compose Garry's Mod server
-  (`gm_construct`, sandbox, port 27015): `test-addon` and `modern-hud` loaded
-  and reported no Lua errors; a temporary Forge addon verified startup,
-  internal service DI, commands, timers, `hook.GetTable` registration and a
-  bot-driven `PlayerInitialSpawn`/`PlayerSpawn`. `PlayerSay` and
-  `EntityTakeDamage` were fired through the real hook dispatcher, and
-  `CTakeDamageInfo`, `Entity:GetClass`, `Player:Nick`, and the
-  `Player.IsBot`/`Player.Team` accessors worked on a live bot. In a separate
-  run three independently built plugin providers (A → B → C) were loaded in
-  reverse addon order and started A, then B, then C through the ABI 2
-  scheduler; a deferred consumer resolved `live.c` afterwards. Temporary
-  addons and bots were removed after the checks. The server's `test-addon`
-  and `modern-hud` are still Forge 0.2/ABI 1 builds; they load standalone but
-  must be rebuilt for 0.3/0.4 plugin interop. These live checks used 0.2/0.3
-  builds; no new live GMod validation was run for 0.4.
+  (`gm_construct`, sandbox, port 27015). Forge 0.4.1 runs the documented
+  `pnpm acceptance` stand: it builds a temporary workspace with three
+  independently built plugin providers, deploys them under temporary
+  `forge-acc-*` names in reverse load order, restarts the server, waits for
+  boot, parses the console log, drives a bot and sends console commands. The
+  0.4.1 run verified the A→B→C ABI 2 dependency chain with provider-on-provider
+  injection, bundled DI plus an optional external service, a server `@Command`,
+  a timer, bot-driven `PlayerInitialSpawn`, `PlayerSay` and multi-return
+  `CheckPassword` calls through the engine dispatcher, and engine network
+  string registration. No Lua errors were logged; temporary addons were
+  removed and the server restarted clean. Bots cannot send network payloads,
+  so real client/server traffic is still not covered by this stand. The
+  owner's `test-addon` and `modern-hud` were backed up under
+  `$HOME/Servers/gmod/backup-forge/2026-12-25/`, rebuilt from source with
+  Forge 0.4 and redeployed; both load without Lua errors. Earlier 0.2/0.3
+  server runs additionally covered `EntityTakeDamage`, accessors and
+  `PlayerSpawn`. The acceptance stand is separate from `pnpm test` because it
+  needs Docker and restarts the server.
 
 Not verified here:
 
@@ -51,6 +55,10 @@ Not verified here:
   - gamemode selection and gamemode client behaviour;
   - Auto Refresh behaviour and client-side downloads;
   - Windows execution and Windows CI.
+- **Windows CI.** A `windows-check` CI job running `pnpm check` was added in
+  0.4.1, but this environment has no Windows runner, so it has not been
+  executed. Full Windows tests, Lua tooling and platform support remain for
+  0.6.
 - **Zed GUI behaviour.** The generated `tsconfig.json`, tasks and settings
   were inspected and the TypeScript program resolves through them, but Zed was
   not opened in a graphical session for this report. Zed's TypeScript support

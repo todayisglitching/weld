@@ -1,11 +1,11 @@
 # Forge development state
 
 Last updated: 2026-12-25 (Asia/Yakutsk). This file exists so work can resume
-without reconstructing the state of the Forge 0.4 release.
+without reconstructing the state of the Forge 0.4.1 release.
 
 ## Current state
 
-Forge 0.4.0 is implemented and builds eight examples and all four project
+Forge 0.4.1 is implemented and builds eight examples and all four project
 templates. The bundled SDK dependency contract remains `forge-core = "0.1"`
 (version 0.1.0), so existing manifests keep resolving. Plugin ABI 1 was
 removed in 0.3: Forge 0.4 emits only ABI 2. ABI 2 now also carries
@@ -38,25 +38,16 @@ points at this checkout. Dependencies are installed in `node_modules` from
 `pnpm-lock.yaml` (TypeScript 5.9.3, TypeScriptToLua 1.34.0, smol-toml 1.9.1,
 semver 7.8.6, Node type packages).
 
-The `.git` directory in this workspace is not writable in this environment, so
-no Git commits could be created. The user asked for logical commits after
-verified stages; create them in a normal checkout with:
-
-```sh
-git init
-git add .
-git commit -m "Forge 0.4"
-```
-
-(`.gitignore` already excludes `node_modules`, build output, the generated
-example tsconfigs and environment metadata directories.)
+The project is under Git. `git init` succeeded in this workspace; the baseline
+commit is `Forge 0.4` (3dc96fa), followed by logical commits for the acceptance
+stand and later stages. `.gitignore` excludes `node_modules`, build output,
+the generated example tsconfigs and environment metadata directories.
 
 ## Verification completed
 
 - `pnpm check` — TypeScript no-emit check: passes.
-- `pnpm test` — 50 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
-  LuaJIT 2.1.1795119671. No new in-repo tests were added for 0.4; the suite is
-  unchanged at 50. Includes:
+- `pnpm test` — 74 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
+  LuaJIT 2.1.1795119671. Includes:
   - compiler classes, inheritance, generics, decorators and SDK aliasing;
   - realm analysis, final Lua marker checks, physical exclusion, direct hook
     event checks, type-only imports, assets and deterministic release output;
@@ -75,6 +66,11 @@ example tsconfigs and environment metadata directories.)
   - expanded binding fixtures (server/client realms and multi-return
     destructuring) and CLI scaffold, library add/build/test/install/clean,
     watch/deploy safety and inspect.
+- `pnpm acceptance` — the engine acceptance stand (see below) passes against
+  the local Docker Garry's Mod server. It builds and deploys temporary
+  `forge-acc-*` addons, verifies the ABI 2 A→B→C chain, DI, command, timer,
+  bot hook, multi-return hook and network-string registration, then removes the
+  addons and restarts the server clean. The 0.4.1 run passed.
 - `pnpm examples` (release build of the workspace): all eight examples build.
 - Benchmarks: `node tests/benchmarks/run.ts` completed. Recorded medians are in
   `docs/performance.md`. Latest (0.4) run: release full 978.73 ms, cached
@@ -91,39 +87,36 @@ example tsconfigs and environment metadata directories.)
   `forge --version`, `forge check` on the workspace and a fresh project
   creation plus release build; all succeeded.
 - **Live server validation** via `/home/alex/Servers/gmod` Docker Compose
-  (LinuxGSM image, `gm_construct`, sandbox, port 27015, healthy). Deployed
-  `test-addon` and `modern-hud` loaded with no Lua errors and logged
-  `[test-addon] test-addon ready`. For the 0.2 pass, a temporary addon
-  (`forge-live-check`) plus `economy` proved startup, internal DI, optional
-  external injection (`plugin=OK`), a server console command, a GMod timer,
-  typed server hooks, `hook.GetTable()` entries, bot-triggered
-  `PlayerInitialSpawn`/`PlayerSpawn`, `PlayerSay`, and `EntityTakeDamage`.
-  `Player:Nick` returned `ForgeBot` and `CTakeDamageInfo:GetDamage` returned
-  12. Temporary addons and the bot were removed and the server restarted clean.
-- **ABI 2 live validation (0.3)**: three independently built plugin providers
-  were deployed alongside `forge-live-check`: `a-live-c` (C consumes B),
-  `m-live-b` (B consumes A), and `z-live-a`. GMod loaded them in the reverse
-  order from the dependency chain (C, B, A), and the log showed
-  `LIVE_A_START`, `LIVE_B_START`, `LIVE_C_START`, then
-  `[forge-live-check] LIVE_STARTUP LIVE_DI_OK plugin=OK`. A live probe showed
-  `_G.FORGE_ABI_2.services["live.c"]`; `_G.FORGE_ABI_1` was still present only
-  because the user's old 0.2 `test-addon`/`modern-hud` bundles carry their own
-  ABI 1 runtime. `player.IsBot` and `player.Team` accessors worked on
-  `ForgeBot3` (`bot=true team=0`). All temporary addons and the bot were
-  removed and the server restarted clean (0 humans, 0 bots; `test-addon` and
-  `modern-hud` remain; they must be rebuilt for 0.3/0.4 plugin interop). These
-  live checks used 0.2/0.3 builds; no new live GMod validation was run for
-  0.4.
+  (LinuxGSM image, `gm_construct`, sandbox, port 27015, healthy). The Forge
+  0.4.1 run is the documented `pnpm acceptance` stand. It builds a temporary
+  workspace with three independently built providers deployed in reverse load
+  order (`forge-acc-a-c`, `forge-acc-m-b`, `forge-acc-z-a`) plus
+  `forge-acc-main`, restarts the server and waits for boot. The log showed the
+  A→B→C ABI 2 chain started in dependency order, the consumer received bundled
+  DI and the optional external service, a server console command ran, a timer
+  fired, a bot triggered `PlayerInitialSpawn`, `PlayerSay` and `CheckPassword`
+  ran through the engine dispatcher (the latter returned two separate values),
+  and the network string was registered. No Lua errors appeared. The stand
+  removed its addons and restarted the server clean. The owner's `test-addon`
+  and `modern-hud` were backed up under
+  `$HOME/Servers/gmod/backup-forge/2026-12-25/`, rebuilt from source with
+  Forge 0.4 and redeployed; a clean boot logged `[test-addon] test-addon ready`
+  and no Lua errors. Bots cannot send network payloads, so real network
+  traffic and client rendering remain manual checks.
+- **Earlier live checks (0.2/0.3)**: temporary addons verified
+  `EntityTakeDamage`, `PlayerSay`, accessors (`IsBot`, `Team`), the
+  `CTakeDamageInfo` damage value, and ABI 2 providers started in reverse addon
+  order. Those addons and bots were removed and the server restarted clean.
 - **Client side**: the project owner reports completing live client checks in
-  Garry's Mod (before 0.4; no new client live checks were run for 0.4). This
-  checkout still lacks an automated client-side engine harness for HUD,
+  Garry's Mod before 0.4. No new client live checks were run for 0.4/0.4.1.
+  This checkout still lacks an automated client-side engine harness for HUD,
   AddCSLuaFile, real network traffic and Auto Refresh; those remain manual
   checks. See `docs/limitations.md` for the checklist.
 - A live-test build exposed one compiler bug in 0.2: inline
   `import("@forge/core")` type references were not rewritten in the TSTL
   staging graph. Fixed in `packages/compiler/graph.ts`; `tests/artifacts.test.ts`
-  has an inline import type regression case. Suite count after the 0.3
-  additions is 50; 0.4 adds no tests and keeps the count at 50.
+  has an inline import type regression case. The suite count is 74 in 0.4.1;
+  the 0.4.1 acceptance stand is intentionally outside `pnpm test`.
 
 ## Important fix discovered during verification
 
@@ -189,6 +182,34 @@ keep this file free of top-level imports.
   server are still 0.2 builds.
 - `docs/bindings.md` and the updated hooks/DI/architecture/limitations docs
   described the 0.3 surface. The roadmap now covers 0.5–1.0.
+
+## Forge 0.4.1 additions
+
+- **Git history**: `git init` succeeded; baseline commit `Forge 0.4` and
+  logical commits per verified stage.
+- **Engine acceptance stand**: `pnpm acceptance` (implemented in
+  `tests/acceptance/run.ts` with fixtures under `tests/acceptance/fixtures/`).
+  It builds a temporary Forge workspace, deploys `forge-acc-*` addons to the
+  Docker server, restarts and waits for boot, parses a per-run-tagged console
+  log, drives a bot and console commands, asserts the ABI/DI/command/timer/hook/
+  multi-return/network-registration markers, and always removes the temporary
+  addons and restarts the server. It is separate from `pnpm test` because it
+  needs Docker and mutates the server. Log output is filtered to assertion and
+  error lines; rcon/password lines are never printed.
+- **0.4 server run**: the stand validated 0.4.1 (0.4 features) on the real
+  server, including reverse-order ABI 2 chain, DI, commands, timers, hooks,
+  multi-return hooks and bot-driven events. No 0.4 compiler/runtime bug was
+  found, so no product code changed in 0.4.1 beyond the version bump. The
+  owner's `test-addon` and `modern-hud` were rebuilt from source with Forge 0.4
+  and redeployed after a backup under
+  `$HOME/Servers/gmod/backup-forge/2026-12-25/`.
+- **CI**: added a `windows-check` job running `pnpm check`; it has not been
+  executed in this environment (no Windows runner). Full Windows work remains
+  for 0.6.
+- **Docs**: README, limitations, DEVELOPMENT and this file's verification
+  status now distinguish the 0.4.1 server run from mock tests and from the
+  still-manual client checklist. Product version is 0.4.1; the generated
+  tsconfig header remains `// Generated by Forge 0.4`.
 
 ## Forge 0.4 additions
 
@@ -344,6 +365,7 @@ cd /home/alex/Projects/forge
 pnpm install                 # only if node_modules is missing
 pnpm check
 pnpm test
+pnpm acceptance              # Docker engine stand; restarts the local server
 pnpm examples                # forge build --release for the workspace
 pnpm bench                   # standalone Lua 5.1/LuaJIT benchmarks
 forge --version

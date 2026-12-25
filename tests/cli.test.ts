@@ -36,7 +36,7 @@ function temporary(t: TestContext) {
 test("CLI flags work outside projects and unknown flags fail", t => {
     const dir = temporary(t);
     assert.match(run(dir, "--help"), /forge dev/);
-    assert.equal(run(dir, "--version").trim(), "0.4.0");
+    assert.equal(run(dir, "--version").trim(), "0.4.1");
     assert.equal(spawnSync(process.execPath, [cli, "--unknown"], { cwd: dir, env, stdio: "ignore" }).status, 1);
 });
 
