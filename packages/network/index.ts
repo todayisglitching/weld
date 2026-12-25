@@ -38,6 +38,7 @@ type ReadState = { bits: number }
 // net.BytesWritten(): bool 1 bit, float 32, Vector 54, Angle 54.
 // Reading/validation below subtracts exactly these widths.
 const FLOAT_BITS = 32
+const FLOAT32_MAX = 3.4028234663852886e38
 const BOOL_BITS = 1
 const VECTOR_BITS = 54
 const ANGLE_BITS = 54
@@ -50,23 +51,23 @@ function finite(value: unknown): value is number {
   return typeof value === "number" && value === value && value !== Infinity && value !== -Infinity
 }
 
+function float32(value: unknown): value is number {
+  return finite(value) && value >= -FLOAT32_MAX && value <= FLOAT32_MAX
+}
+
 function whole(value: unknown, max: number): value is number {
   return finite(value) && value >= 0 && value <= max && value === Math.floor(value)
 }
 
-type VectorComponents = { x?: unknown; y?: unknown; z?: unknown }
-type AngleComponents = { p?: unknown; y?: unknown; r?: unknown }
-
+// Vector and Angle are engine userdata in Garry's Mod, not Lua tables. Use
+// the engine's own type predicates; TSTL's typeof check would compare against
+// "table" and reject real engine values.
 function vector(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false
-  const v = value as VectorComponents
-  return finite(v.x) && finite(v.y) && finite(v.z)
+  return isvector(value) && finite(value.x) && finite(value.y) && finite(value.z)
 }
 
 function angle(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false
-  const v = value as AngleComponents
-  return finite(v.p) && finite(v.y) && finite(v.r)
+  return isangle(value) && finite(value.p) && finite(value.y) && finite(value.r)
 }
 
 function fieldBits(field: Field): number {
@@ -92,7 +93,7 @@ function validateField(field: Field, value: unknown, invalid: string) {
       if (typeof value !== "string" || value.length > field.max) throw invalid
       return
     case "float":
-      if (!finite(value)) throw invalid
+      if (!float32(value)) throw invalid
       return
     case "bool":
       if (typeof value !== "boolean") throw invalid
@@ -174,7 +175,7 @@ function readField(field: Field, state: ReadState): unknown {
     case "float": {
       if (!take(state, FLOAT_BITS)) return
       const value = net.ReadFloat()
-      return finite(value) ? value : undefined
+      return float32(value) ? value : undefined
     }
     case "bool": {
       if (!take(state, BOOL_BITS)) return
@@ -223,7 +224,8 @@ export namespace Network {
 
   /**
    * IEEE-754 single precision float, 32 bits on the wire. Non-finite values
-   * (NaN, Infinity) are rejected on send and receive.
+   * (NaN, Infinity) and values outside the finite float32 range are rejected
+   * on send and receive.
    */
   export function float(): Float {
     return { kind: "float", bits: FLOAT_BITS } as unknown as Float

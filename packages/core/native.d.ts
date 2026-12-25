@@ -97,7 +97,7 @@ declare namespace net {
   function ReadVector(this: void): import("./index").Vector
   function WriteAngle(this: void, value: import("./index").Angle): void
   function ReadAngle(this: void): import("./index").Angle
-  function BytesWritten(this: void): number
+  function BytesWritten(this: void): [number, number] & { readonly __tstlMultiReturn: unknown }
   function BytesLeft(this: void): [number, number] & { readonly __tstlMultiReturn: unknown }
   function Receive(this: void, name: string, fn: ((this: void, bits: number, sender?: import("./index").Player) => void) | undefined): void
   /** @server */
@@ -141,10 +141,10 @@ declare namespace file {
   function Read(this: void, path: string, gamePath?: import("./index").FileSearchPath): string | undefined
   function Write(this: void, path: string, content: string): boolean
   function Append(this: void, path: string, content: string): boolean
-  function Delete(this: void, path: string): boolean
+  function Delete(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
   function Exists(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
-  function Find(this: void, path: string, gamePath?: import("./index").FileSearchPath, includeDir?: boolean): [string[], string[]] & { readonly __tstlMultiReturn: unknown }
-  function CreateDir(this: void, path: string): boolean
+  function Find(this: void, path: string, gamePath?: import("./index").FileSearchPath, sorting?: import("./index").FileSort): [string[], string[]] & { readonly __tstlMultiReturn: unknown }
+  function CreateDir(this: void, path: string): void
   function Size(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
   function Time(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
   function IsDir(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
@@ -164,11 +164,11 @@ declare namespace sound {
   function Play(this: void, soundName: string, position?: import("./index").Vector, level?: number, pitch?: number, volume?: number): void
   function Add(this: void, info: import("./index").SoundInfo): void
   /** @client */
-  function PlayFile(this: void, path: string, flags?: string, callback?: (this: void, channel: import("./index").SoundChannel, errorCode: number, errorName?: string) => void): void
+  function PlayFile(this: void, path: string, flags?: string, callback?: (this: void, channel: import("./index").SoundChannel | undefined, errorCode: number | undefined, errorName?: string) => void): void
 }
 
 declare namespace timer {
-  function Adjust(this: void, id: string, delay: number): void
+  function Adjust(this: void, id: string, delay: number, repetitions?: number, callback?: (this: void) => void): boolean
   function RepsLeft(this: void, id: string): number
 }
 
@@ -191,9 +191,11 @@ declare namespace vgui {
   function Create(this: void, className: "DPanel", parent?: import("./index").Panel): import("./index").DPanel
   function Create(this: void, className: "DButton", parent?: import("./index").Panel): import("./index").DButton
   function Create(this: void, className: "DLabel", parent?: import("./index").Panel): import("./index").DLabel
-  function Create<T extends import("./index").Panel = import("./index").Panel>(this: void, className: string, parent?: import("./index").Panel): T
-  function Register<P extends import("./index").Panel>(this: void, name: string, panel: import("./index").PanelDefinition<P>, base?: string): void
+  function Create<T extends import("./index").Panel = import("./index").Panel>(this: void, className: string, parent?: import("./index").Panel): T | undefined
+  function Register<P extends import("./index").Panel>(this: void, name: string, panel: import("./index").PanelDefinition<P>, base?: string): import("./index").PanelDefinition<P>
   function GetWorldPanel(this: void): import("./index").Panel
 }
 
 declare function ispanel(this: void, value: unknown): value is import("./index").Panel
+declare function isvector(this: void, value: unknown): value is import("./index").Vector
+declare function isangle(this: void, value: unknown): value is import("./index").Angle

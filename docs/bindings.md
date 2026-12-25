@@ -69,13 +69,17 @@ no runtime wrapper is inserted for these calls.
 ### ConVars
 
 `GetConVar`, `GetConVarNumber`, `GetConVarString` and `ConVarExists` are shared.
-`CreateConVar` is server-only and `CreateClientConVar` is client-only. The
+`CreateConVar` is marked server-only and `CreateClientConVar` client-only as a
+Forge curation (the engine exposes both creation entry points more widely);
+server addons should create replicated/archived server convars and client
+addons should use the client form. The
 `ConVar` interface exposes `GetName`, `GetString`, `GetInt`, `GetFloat`,
 `GetBool`, `GetDefault`, `GetMin`, `GetMax`, `GetHelpText`, `GetFlags`,
 `SetString`, `SetInt`, `SetFloat` and `SetBool`.
 
-The `FCVAR_*` constants are declared with the numeric values verified on the
-Docker Garry's Mod server in the 0.5 run. Common flags include
+The `FCVAR_*` constants are declared with numeric values verified on the Docker
+Garry's Mod server in the 0.5 run; the engine acceptance stand now logs and
+asserts every declared value. Common flags include
 `FCVAR_ARCHIVE` (128), `FCVAR_REPLICATED` (8192) and `FCVAR_NOTIFY` (256).
 
 Lua 5.1 has no bitwise operators, so TSTL rejects `FCVAR_ARCHIVE | ...`.
@@ -100,8 +104,11 @@ them when an addon stops. Prefix names with the addon name and check
 `file.Rename` are declared. The search path is typed as
 `FileSearchPath = "GAME" | "DATA" | "MOD"`. `file.Read` defaults to the data
 folder, and `file.Write`/`Append`/`Delete` operate on the data folder. GMod's
-own file-name and extension restrictions still apply. `file.Find` returns two
-tables, so destructure it with the multi-return support:
+own file-name and extension restrictions still apply. `file.Find` takes an
+optional `FileSort` (`"nameasc" | "namedesc" | "dateasc" | "datedesc"`) as its
+third argument and returns two tables, so destructure it with the multi-return
+support. `file.CreateDir` returns nothing and `file.Delete` accepts an optional
+search path.
 
 ```ts
 const [files, directories] = file.Find("my_addon/*.json", "DATA")
@@ -115,29 +122,40 @@ const [files, directories] = file.Find("my_addon/*.json", "DATA")
 - `util.TableToJSON(value, prettyPrint?)` and `util.JSONToTable<T>(json)`.
   `JSONToTable` returns `undefined` for invalid JSON.
 - `timer.Simple`, `timer.Create`, `timer.Remove`, `timer.Exists`,
-  `timer.Adjust` and `timer.RepsLeft` are typed ambient calls. The existing
-  `Timers.create(id, seconds, repetitions, fn)` helper namespaces the id with
-  the addon id and removes it on addon stop.
+  `timer.Adjust` and `timer.RepsLeft` are typed ambient calls.
+  `timer.Adjust(id, delay, repetitions?, callback?)` returns a boolean. The
+  existing `Timers.create(id, seconds, repetitions, fn)` helper namespaces the
+  id with the addon id and removes it on addon stop.
+- `util.TraceLine` and the other trace helpers are typed as returning
+  `TraceResult`; the engine can return nil if they are called before
+  `InitPostEntity`, so guard early-startup calls even though the common
+  gameplay path is non-optional.
 
 ### sound
 
 `sound.Play(sound, position?, level?, pitch?, volume?)` and `sound.Add(info)` are
 shared. `sound.Add` takes the engine's single table form: the `SoundInfo` object
-must contain `name`, plus optional channel/volume/level/pitch/sound/sound3d
-fields. `sound.PlayFile(path, flags?, callback?)` is client-only; its callback
-receives a `SoundChannel` (`Play`, `Stop`, `Pause`, `SetVolume`, `SetTime`,
-`GetLength`, `SetPos`, `SetPitch`, looping and 3D fade helpers).
+must contain `name` and `sound`, plus optional channel, level, volume (a number
+or a `[min, max]` array), pitch (a number or a `[min, max]` array),
+`pitchstart` and `pitchend` fields. `sound.PlayFile(path, flags?, callback?)` is
+client-only; its callback receives a `SoundChannel | undefined` (the channel is
+nil on error), an optional numeric error code and an optional error name. The
+channel exposes `Play`, `Stop`, `Pause`, `SetVolume`, `SetTime`, `GetLength`,
+`SetPos`, `SetPitch`, looping and 3D fade helpers.
 
 ### Minimal Derma/vgui surface
 
 `vgui.Create` has typed overloads for `DFrame`, `DPanel`, `DButton` and
-`DLabel`, plus `vgui.Create<T>("custom_name")` for a registered panel. The
+`DLabel`, plus `vgui.Create<T>("custom_name")` for a registered panel; the
+generic form returns `T | undefined` because the engine can fail to create a
+panel. `vgui.Register` returns the registered definition table. The
 `Panel` interface carries layout and appearance methods such as `SetSize`,
-`SetPos`, `SetTitle`, `Center`, `MakePopup`, `Dock`, `DockMargin`,
-`DockPadding`, `InvalidateLayout`, `SetBackgroundColor`, `SetTextColor`,
-`SetFont`, `SetAlpha`, `SetDraggable`, `SetSizable`, `SetVisible`, `Remove`,
-`SizeToContents` and `RequestFocus`. The dock constants `FILL`, `LEFT`,
-`RIGHT`, `TOP`, `BOTTOM` and `NODOCK` are client-only globals.
+`SetPos`, `MakePopup`, `Dock`, `DockMargin`, `DockPadding`,
+`InvalidateLayout`, `SetBackgroundColor`, `SetTextColor`, `SetFont`,
+`SetAlpha`, `SetVisible`, `Remove`, `SizeToContents` and `RequestFocus`.
+`DFrame` adds `SetTitle`, `Center`, `SetDraggable` and `SetSizable`; `DButton`
+adds `DoClick` and `SetIcon`. The dock constants `FILL`, `LEFT`, `RIGHT`, `TOP`,
+`BOTTOM` and `NODOCK` are client-only globals.
 
 `vgui.Register<P>(name, definition, base)` takes a `PanelDefinition<P>` with
 optional `Init`, `Paint`, `PerformLayout`, `Think` and `OnRemove` callbacks;

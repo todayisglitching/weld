@@ -578,6 +578,7 @@ export interface TraceResult {
 }
 
 export type FileSearchPath = "GAME" | "DATA" | "MOD"
+export type FileSort = "nameasc" | "namedesc" | "dateasc" | "datedesc"
 
 export interface ConVar {
   GetName(): string
@@ -616,12 +617,13 @@ export interface HullTraceInput extends TraceInput {
 /** Entry for sound.Add (the table form the engine expects). */
 export interface SoundInfo {
   name: string
-  channel?: number
-  volume?: number
-  level?: number
-  pitch?: number | number[]
   sound: string | string[]
-  sound3d?: boolean
+  channel?: number
+  level?: number
+  volume?: number | number[]
+  pitch?: number | number[]
+  pitchstart?: number
+  pitchend?: number
 }
 
 /** A streaming sound returned by sound.PlayFile (client-only). */
@@ -1075,11 +1077,7 @@ export interface Panel {
    */
   __forge_HasFocus(): boolean
   /** @client */
-  SetTitle(title: string): void
-  /** @client */
   MakePopup(): void
-  /** @client */
-  Center(): void
   /** @client */
   SizeToContents(): void
   /** @client */
@@ -1097,10 +1095,6 @@ export interface Panel {
   /** @client */
   SetFont(font: string): void
   /** @client */
-  SetDraggable(draggable: boolean): void
-  /** @client */
-  SetSizable(sizable: boolean): void
-  /** @client */
   SetCursor(cursor: string): void
   /** @client */
   SetAlpha(alpha: number): void
@@ -1110,7 +1104,16 @@ export interface Panel {
   SetKeyboardInputEnabled(enabled: boolean): void
 }
 export interface DPanel extends Panel {}
-export interface DFrame extends Panel {}
+export interface DFrame extends Panel {
+  /** @client */
+  SetTitle(title: string): void
+  /** @client */
+  Center(): void
+  /** @client */
+  SetDraggable(draggable: boolean): void
+  /** @client */
+  SetSizable(sizable: boolean): void
+}
 export interface DLabel extends Panel {}
 export interface DButton extends Panel {
   /** @client */

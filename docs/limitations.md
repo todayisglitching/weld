@@ -12,7 +12,7 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite (81 tests): compiler/type diagnostics, realm
+- The repository test suite (83 tests): compiler/type diagnostics, realm
   splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
   with a real local Git repository, workspace and lockfile behaviour, offline
   mode, deployment safety, and release determinism.

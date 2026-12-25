@@ -37,12 +37,14 @@ Fields are sorted by key once when the message is declared. Keep keys ASCII and 
 | --- | --- | --- |
 | `Network.uint(n)` | `net.WriteUInt(value, n)` | integer from 0 through 2ⁿ − 1, n from 1 through 32 |
 | `Network.string(n)` | 16-bit byte length, then `net.WriteData` for nonempty input | 0 through n bytes, n at most 4094 |
-| `Network.float()` | `net.WriteFloat`, IEEE-754 single precision, 32 bits | finite numbers only; NaN and ±Infinity are rejected on send and receive |
+| `Network.float()` | `net.WriteFloat`, IEEE-754 single precision, 32 bits | finite and within ±3.4028234663852886e38; NaN, ±Infinity and out-of-range values are rejected on send and receive |
 | `Network.bool()` | `net.WriteBool`, 1 bit | `true` or `false` |
 | `Network.vector()` | `net.WriteVector` | finite `x`, `y`, `z`; 54 wire bits as measured with `net.BytesWritten()` |
 | `Network.angle()` | `net.WriteAngle` | finite `p`, `y`, `r`; 54 wire bits as measured with `net.BytesWritten()` |
 | `Network.array(element, n)` | length prefix with the smallest bit width that can encode `n` (at least 1 bit), then `n` elements | 1 through 4096 elements; `element` is one of the scalar types above; no nested arrays |
 
+`Vector` and `Angle` are engine userdata, not Lua tables; validation uses the
+engine's `isvector`/`isangle` predicates and then checks the finite components.
 `Network.array(Network.uint(8), 3)` therefore uses 2 length bits, then one 8-bit value per
 element. The total schema budget is still 32768 payload bits, so array size and element
 width must fit together. Arrays are encoded and decoded in order; every element is
@@ -69,9 +71,10 @@ const Move = Network.message("move", {
 })
 ```
 
-The 32-bit float stores roughly seven significant decimal digits. It is intended for
-positions, speeds, scales and other gameplay values; do not use it as an exact currency or
-integer counter (use `uint`). Vector and Angle are encoded by the engine's own net
+The 32-bit float stores roughly seven significant decimal digits and is limited to the
+finite IEEE-754 single-precision range. Values that would round to infinity are rejected
+before `net.Start`. It is intended for positions, speeds, scales and other gameplay values;
+do not use it as an exact currency or integer counter (use `uint`). Vector and Angle are encoded by the engine's own net
 functions; the 54-bit figures above were measured on the Docker Garry's Mod server in the
 0.5 run with `net.BytesWritten()` (bool 1 bit, float 32 bits, Vector 54 bits, Angle 54
 bits, excluding the message header).

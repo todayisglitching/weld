@@ -222,7 +222,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 81 automated tests pass (`pnpm test`). The suite covers compiler and realm
+- 83 automated tests pass (`pnpm test`). The suite covers compiler and realm
   analysis, realm markers in emitted GLua,
   `forge check` emission/asset validation, package
   resolution with a local Git repository, lockfile/offline behavior, ABI 2

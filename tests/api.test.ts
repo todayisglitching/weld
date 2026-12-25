@@ -42,16 +42,19 @@ const probe = `
       const size = file.Size("forge_api.json", "DATA")
       const time = file.Time("forge_api.json", "DATA")
       const isDir = file.IsDir("forge_api.json", "DATA")
-      const [files, dirs] = file.Find("*.json", "DATA")
+      const [files, dirs] = file.Find("*.json", "DATA", "nameasc")
       file.CreateDir("forge_api")
       file.Rename("forge_api.json", "forge_api.bak")
-      file.Delete("forge_api.bak")
+      file.Delete("forge_api.bak", "DATA")
       Logger.info("API_FILE " + (data !== undefined ? "y" : "n") + " " + (ok ? "y" : "n") + " "
         + (found ? "y" : "n") + " " + size + " " + time + " " + (isDir ? "y" : "n") + " "
         + files.length + " " + dirs.length)
 
       sound.Play("ambient/water/water_1.wav", Vector(0, 0, 0), 75, 100, 1)
-      sound.Add({ name: "forge_api_sound", channel: 0, volume: 0.5, level: 75, pitch: 100, sound: "sound/forge.wav" })
+      sound.Add({
+        name: "forge_api_sound", channel: 0, volume: [0.5, 1], level: 75, pitch: [90, 110],
+        sound: "sound/forge.wav",
+      })
       timer.Adjust("forge_api_timer", 2)
       const reps = timer.RepsLeft("forge_api_timer")
       Logger.info("API_MISC " + reps)
@@ -96,11 +99,11 @@ const probe = `
         PerformLayout(width, height) { print(width, height) },
       }, "DPanel")
       const custom = vgui.Create<DFrame>("forge_api_panel")
-      print(custom.GetName())
+      if (custom !== undefined) print(custom.GetName())
       const cv = CreateClientConVar("forge_api_client", "1", true, false)
       print(cv.GetInt())
       sound.PlayFile("sound/forge.wav", "mono", (channel, code, name) => {
-        if (code === 0) channel.Play()
+        if (code === 0 && channel !== undefined) channel.Play()
         print(code, name ?? "")
       })
       print(ispanel(frame))
@@ -136,7 +139,7 @@ test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", t
     // Server realm keeps only server-side API calls.
     assert.match(server, /CreateConVar\(/)
     assert.match(server, /GetConVar\("forge_api_value"\)/)
-    assert.ok(server.includes('local files, dirs = file.Find("*.json", "DATA")'))
+    assert.ok(server.includes('local files, dirs = file.Find("*.json", "DATA", "nameasc")'))
     assert.match(server, /util\.TraceLine\(/)
     assert.match(server, /util\.TraceHull\(/)
     assert.match(server, /util\.TraceEntity\(/)
@@ -233,4 +236,40 @@ test("realm tags on everyday API bindings are enforced", t => {
         const p = resolveProject(dir, { offline: true })[0]
         assert.throws(() => build(p, { check: true }), c.error)
     }
+})
+
+test("everyday API declarations match the engine's return and argument shapes", t => {
+    const dir = fixture("api-shapes", `
+      import { Addon, Client, Server, type DFrame } from "@forge/core"
+      @Addon({ name: "api shapes" })
+      export class ApiShapes {
+        @Server()
+        server() {
+          const [bytes, bits] = net.BytesWritten()
+          const [files, dirs] = file.Find("*.json", "DATA", "nameasc")
+          file.Delete("x.json", "DATA")
+          file.CreateDir("dir")
+          const adjusted: boolean = timer.Adjust("x", 1, 2, () => {})
+          sound.Add({
+            name: "x", sound: "y.wav", volume: [0.5, 1], pitch: [90, 110],
+            pitchstart: 100, pitchend: 100,
+          })
+          print(bytes, bits, files.length, dirs.length, adjusted)
+        }
+        @Client()
+        client() {
+          const panel = vgui.Create<DFrame>("x")
+          if (panel !== undefined) panel.SetTitle("x")
+          const definition = vgui.Register("x", { Init() {} }, "DPanel")
+          sound.PlayFile("sound/y.wav", "mono", (channel, code, name) => {
+            if (code === 0 && channel !== undefined) channel.Play()
+            print(code, name ?? "")
+          })
+          print(definition)
+        }
+      }
+    `)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    assert.doesNotThrow(() => build(p, { check: true }))
 })

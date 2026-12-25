@@ -190,3 +190,10 @@ server 12,017 B, total Lua 55,940 B and bootstrap 11,115 B. Build medians in
 this run were 803.75 / 116.29 / 545.61 ms (full / cached / changed); the
 difference from the row above is run noise. The acceptance stand's API command
 runs on the test addon, not the benchmark, so it does not affect these sizes.
+
+After the 0.5 code review, the network module switched Vector/Angle validation
+to the engine's `isvector`/`isangle` predicates (real engine values are
+userdata, not Lua tables) and added a float32 range check. The final benchmark
+measurement is client 43,770 B, server 12,017 B, total Lua 55,930 B and
+bootstrap 11,115 B; build medians were 788.58 / 117.28 / 534.67 ms. This is 10
+bytes smaller than the networking-v2 row. The client guard remains 64,000 B.

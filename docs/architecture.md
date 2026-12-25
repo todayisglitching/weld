@@ -445,7 +445,7 @@ licence before redistributing.
 ## What is verified and what is not
 
 The compiler, resolver, runtime, networking and example outputs are exercised
-by 81 automated tests, including running compiled GLua under Lua 5.1 and
+by 83 automated tests, including running compiled GLua under Lua 5.1 and
 LuaJIT against a mock GMod API. In addition, `pnpm acceptance` (Forge 0.4.1)
 runs a repeatable server-side check on a LinuxGSM Docker Compose Garry's Mod
 server: it builds three independently built plugin providers and a consumer,

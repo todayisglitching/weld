@@ -37,15 +37,16 @@ export class Acceptance {
   @Command("forge_acc_api")
   api() {
     const run = "__ACC_RUN__"
-    const convarName = "forge_acc_config"
-    let cv = GetConVar(convarName)
-    if (cv === undefined) {
-      cv = CreateConVar(convarName, "7", FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY,
-        "Forge acceptance", 0, 10)
-    }
+    // Unique and deliberately not archived: the acceptance stand must not leave
+    // persistent server.vdf entries behind. The FCVAR_ARCHIVE value itself is
+    // checked by the ACC_FCVAR line below.
+    const convarName = "forge_acc_" + run
+    const cv = CreateConVar(convarName, "7", FCVAR_REPLICATED + FCVAR_NOTIFY,
+      "Forge acceptance", 0, 10)
     cv.SetInt(3)
     const value = cv.GetInt()
     const number = GetConVarNumber(convarName, 0)
+    const flags = cv.GetFlags()
 
     const json = util.TableToJSON({ run: run, value: value })
     const parsed = util.JSONToTable<{ run: string; value: number }>(json ?? "{}")
@@ -72,11 +73,17 @@ export class Acceptance {
     const reps = timer.RepsLeft(timerId)
     timer.Remove(timerId)
 
-    Logger.info("ACC_API __ACC_RUN__ " + value + " " + number + " "
+    Logger.info("ACC_API __ACC_RUN__ " + value + " " + number + " " + flags + " "
       + (parsed !== undefined && parsed.value === 3 ? "json-ok" : "json-bad") + " "
       + (trace.Hit ? "hit" : "miss") + " " + (written ? "w" : "w-fail") + " "
       + (read === json ? "r" : "r-fail") + " " + (exists ? "e" : "e-fail") + " "
       + (gone ? "gone" : "notgone") + " " + reps)
+    Logger.info("ACC_FCVAR __ACC_RUN__ " + FCVAR_NONE + " " + FCVAR_UNREGISTERED + " "
+      + FCVAR_GAMEDLL + " " + FCVAR_CLIENTDLL + " " + FCVAR_PROTECTED + " " + FCVAR_SPONLY + " "
+      + FCVAR_ARCHIVE + " " + FCVAR_NOTIFY + " " + FCVAR_USERINFO + " " + FCVAR_PRINTABLEONLY + " "
+      + FCVAR_UNLOGGED + " " + FCVAR_NEVER_AS_STRING + " " + FCVAR_REPLICATED + " " + FCVAR_CHEAT + " "
+      + FCVAR_DEMO + " " + FCVAR_DONTRECORD + " " + FCVAR_NOT_CONNECTED + " " + FCVAR_ARCHIVE_XBOX + " "
+      + FCVAR_SERVER_CAN_EXECUTE + " " + FCVAR_SERVER_CANNOT_QUERY + " " + FCVAR_CLIENTCMD_CAN_EXECUTE)
   }
 
   @Server()

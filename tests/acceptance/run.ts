@@ -137,7 +137,7 @@ function logStat() {
 // boot. When `markers` are given, it also waits for their addon/startup lines
 // or returns early if an error is already logged so the failure is reported
 // without waiting the whole timeout.
-async function restartAndWait(markers: string[], expectedAddons: string[] = [], absent: string[] = []) {
+async function restartAndWait(markers: string[], expectedAddons: string[] = [], absent: string[] = []): Promise<string> {
   const before = readLog()
   const beforeStat = logStat()
   compose(["restart"], BOOT_TIMEOUT)
@@ -145,13 +145,14 @@ async function restartAndWait(markers: string[], expectedAddons: string[] = [], 
   await waitFor(() => {
     const after = readLog()
     if (!after || after === before) return false
-    // LinuxGSM appends shutdown lines to the old log before rotating it. An
-    // append only means the old server is still stopping, even if the old log
-    // already contains boot markers or errors from an earlier session.
-    if (before && after.startsWith(before)) return false
     const stat = logStat()
     if (beforeStat && stat && stat.mtimeMs <= beforeStat.mtimeMs) return false
-    const text = clean(after)
+    // LinuxGSM rotates the console log, but also appends shutdown lines before
+    // it rotates. If the old content is a prefix, only the newly appended part
+    // can be evidence of the new boot; otherwise the whole file is new.
+    const fresh = before && after.startsWith(before) ? after.slice(before.length) : after
+    if (!fresh) return false
+    const text = clean(fresh)
     if (absent.some(marker => text.includes(marker))) return false
     const booted = text.includes("VAC secure mode disabled") || text.includes("Network: IP")
     if (!booted) return false
@@ -164,6 +165,8 @@ async function restartAndWait(markers: string[], expectedAddons: string[] = [], 
     return bootedWithError
   }, BOOT_TIMEOUT, "server boot and Forge startup markers")
   await sleep(750)
+  const after = readLog()
+  return before && after.startsWith(before) ? after.slice(before.length) : after
 }
 
 function verifyInsideAddons(name: string) {
@@ -212,8 +215,7 @@ async function cleanup() {
         fail(`cleanup: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
-    await restartAndWait([], [], [...addonLines(), "ACC_MAIN_START " + runId])
-    const text = clean(readLog())
+    const text = clean(await restartAndWait([], [], [...addonLines(), "ACC_MAIN_START " + runId]))
     for (const name of addonNames) {
       check(!text.includes(`Adding Filesystem Addon 'addons/${name}'`), `cleanup: ${name} is not loaded`)
     }
@@ -258,12 +260,10 @@ async function main() {
   for (const project of projects) deploy(project, join(project.outDir, project.name), addonsDir)
 
   const expectedAddonLines = addonLines()
-  await restartAndWait([
+  let text = clean(await restartAndWait([
     "ACC_A_START " + runId, "ACC_B_START " + runId,
     "ACC_C_START " + runId, "ACC_MAIN_START " + runId,
-  ], expectedAddonLines)
-
-  let text = clean(readLog())
+  ], expectedAddonLines))
   const errors = luaErrors(text)
   check(errors.length === 0, "boot log has no Lua or Forge startup errors")
   for (const error of errors.slice(0, 10)) console.error("  " + redact(error))
@@ -322,7 +322,15 @@ async function main() {
   // sound and timer helpers. The command logs one line only after all succeed.
   send("forge_acc_api")
   const api = await waitForMarker(
-    new RegExp(`ACC_API ${runId} 3 3 json-ok (?:hit|miss) w r e gone 1`), "everyday API command")
+    new RegExp(`ACC_API ${runId} 3 3 (\\d+) json-ok (?:hit|miss) w r e gone 1`), "everyday API command")
+  const convarFlags = Number(api?.[1] ?? 0)
+  check(api !== null && (convarFlags & (8192 + 256)) === (8192 + 256),
+    "ConVar flags include replicated + notify (engine may add its own flags)")
+  const fcvarValues = [0, 1, 4, 8, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536, 131072,
+    4194304, 16777216, 268435456, 536870912, 1073741824]
+  const fcvarLine = `ACC_FCVAR ${runId} ${fcvarValues.join(" ")}`
+  await waitFor(() => clean(readLog()).includes(fcvarLine), MARKER_TIMEOUT, "FCVAR constant values")
+  check(true, "FCVAR constants match the values declared in the SDK")
   check(api !== null, "ConVar, JSON, trace, data file, sound and timer bindings ran on the server")
 
   // Final error scan includes everything the commands and bot produced.

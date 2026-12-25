@@ -56,10 +56,21 @@ function peer(server: boolean) {
         Send() { assert.equal(server, true) },
         Receive(name: string, fn?: Receiver) { receivers.set(name, fn) },
     }
+    const isVector = (value: unknown) => {
+        if (typeof value !== "object" || value === null) return false
+        const v = value as { x?: unknown; y?: unknown; z?: unknown }
+        return typeof v.x === "number" && typeof v.y === "number" && typeof v.z === "number"
+    }
+    const isAngle = (value: unknown) => {
+        if (typeof value !== "object" || value === null) return false
+        const v = value as { p?: unknown; y?: unknown; r?: unknown }
+        return typeof v.p === "number" && typeof v.y === "number" && typeof v.r === "number"
+    }
     runInNewContext(js, {
         exports: sdk, SERVER: server, CLIENT: !server, net,
         util: { AddNetworkString(name: string) { names.push(name) } },
         SysTime: () => now, IsValid: (obj: unknown) => !!obj,
+        isvector: isVector, isangle: isAngle,
         __forgeId: "test", __forgeCleanup: (fn: () => void) => cleanups.push(fn),
     })
     const api = sdk.Network
@@ -163,6 +174,7 @@ test("network v2 rejects bad values before net.Start and bad packets on receive"
     }
     const bad = [
         { ...good, f: NaN }, { ...good, f: Infinity }, { ...good, f: "1" },
+        { ...good, f: 1e39 }, { ...good, f: -1e39 }, { ...good, f: Number.MAX_VALUE },
         { ...good, b: 1 }, { ...good, v: { x: 1, y: 2 } }, { ...good, v: null },
         { ...good, a: { p: 1, y: 2, z: 3 } }, { ...good, a: { x: 1, y: 2, z: 3 } },
         { ...good, s: "abc" }, { ...good, s: 1 },
@@ -284,6 +296,37 @@ test("network v2 types infer payloads and reject wrong field types", () => {
     const program = ts.createProgram([probe], opts, host)
     const errors = ts.getPreEmitDiagnostics(program)
     assert.deepEqual(errors.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")), [])
+})
+
+test("network keeps the one/two-field specialized layout and the wide uint/string path", () => {
+    const client = peer(false), server = peer(true)
+    const one = client.api.message("one", { a: client.api.uint(8) })
+    one.sendToServer({ a: 5 })
+    assert.deepEqual(client.packet().payload.map(e => [e.kind, e.bits, e.value]), [["uint", 8, 5]])
+
+    const two = client.api.message("two", { item: client.api.string(2), amount: client.api.uint(16) })
+    two.sendToServer({ item: "hi", amount: 7 })
+    const twoEntries = client.packet().payload
+    // Keys sort as amount, item: uint16 value, string length, then the data.
+    assert.deepEqual(twoEntries.map(e => e.kind), ["uint", "uint", "data"])
+    assert.deepEqual(twoEntries.map(e => e.bits), [16, 16, 16])
+
+    const wide = client.api.message("wide", {
+        padding: client.api.uint(4), small: client.api.uint(8), text: client.api.string(2),
+    })
+    wide.sendToServer({ padding: 1, small: 2, text: "hi" })
+    const wideEntries = client.packet().payload
+    assert.deepEqual(wideEntries.map(e => e.kind), ["uint", "uint", "uint", "data"])
+    assert.deepEqual(wideEntries.map(e => e.bits), [4, 8, 16, 16])
+
+    const received = server.api.message("wide", {
+        padding: server.api.uint(4), small: server.api.uint(8), text: server.api.string(2),
+    })
+    let delivered: unknown
+    received.onServer((_player: unknown, value: unknown) => { delivered = value })
+    server.deliver("test.wide", wideEntries, bitsOf(wideEntries), { IsPlayer: () => true })
+    assert.deepEqual(JSON.parse(JSON.stringify(delivered)), { padding: 1, small: 2, text: "hi" })
+    client.stop(); server.stop()
 })
 
 test("compiled network v2 addon round-trips new fields under Lua 5.1/LuaJIT", t => {

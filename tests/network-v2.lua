@@ -30,8 +30,34 @@ end
 function ErrorNoHalt(message) errors[#errors + 1] = tostring(message) end
 function IsValid(obj) return obj ~= nil end
 function SysTime() return clock end
-function Vector(x, y, z) return { x = x, y = y, z = z } end
-function Angle(p, y, r) return { p = p, y = y, r = r } end
+
+-- Real GMod Vector/Angle values are engine userdata, not Lua tables. Use
+-- newproxy userdata with indexed components so a TSTL `type(value) == "table"`
+-- check (the regression this test guards against) would reject them.
+local function makeVector(x, y, z)
+    local value = newproxy(true)
+    local meta = getmetatable(value)
+    meta.__index = { x = x, y = y, z = z }
+    meta.__forgeVector = true
+    return value
+end
+local function makeAngle(p, y, r)
+    local value = newproxy(true)
+    local meta = getmetatable(value)
+    meta.__index = { p = p, y = y, r = r }
+    meta.__forgeAngle = true
+    return value
+end
+function Vector(x, y, z) return makeVector(x, y, z) end
+function Angle(p, y, r) return makeAngle(p, y, r) end
+function isvector(value)
+    local meta = type(value) == "userdata" and getmetatable(value)
+    return meta ~= nil and meta.__forgeVector == true
+end
+function isangle(value)
+    local meta = type(value) == "userdata" and getmetatable(value)
+    return meta ~= nil and meta.__forgeAngle == true
+end
 
 hook = {
     Add = function(event, id, callback)

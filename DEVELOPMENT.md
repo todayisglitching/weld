@@ -46,7 +46,7 @@ the generated example tsconfigs and environment metadata directories.
 ## Verification completed
 
 - `pnpm check` — TypeScript no-emit check: passes.
-- `pnpm test` — 81 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
+- `pnpm test` — 83 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
   LuaJIT 2.1.1795119671. Includes:
   - compiler classes, inheritance, generics, decorators and SDK aliasing;
   - realm analysis, final Lua marker checks, physical exclusion, direct hook
@@ -117,7 +117,8 @@ the generated example tsconfigs and environment metadata directories.
   staging graph. Fixed in `packages/compiler/graph.ts`; `tests/artifacts.test.ts`
   has an inline import type regression case. The suite count is 74 in 0.4.1;
   the 0.4.1 acceptance stand is intentionally outside `pnpm test`. The 0.5
-  additions bring the count to 81 (networking v2 and everyday API bindings).
+  additions bring the count to 83 (networking v2, everyday API bindings and
+  the review regressions).
 
 ## Important fix discovered during verification
 
@@ -287,6 +288,34 @@ keep this file free of top-level imports.
   re-verified). Derma and `sound.PlayFile` remain manual client checks.
   Benchmarks are unchanged by this type-only step (client 43,780 B, server
   12,017 B, total 55,940 B).
+- **Independent 0.5 review and fixes**: a read-only review of the networking
+  v2 and everyday API work found and we fixed:
+  - `Network.vector()`/`Network.angle()` rejected real engine values because
+    TSTL lowers `typeof value === "object"` to `type(value) == "table"`;
+    GMod Vector/Angle are userdata. Validation now uses `isvector`/`isangle`
+    and the Lua network test uses `newproxy` userdata (not tables) to guard it.
+  - Float send validation now rejects values outside the finite float32 range,
+    matching what the receiver can decode.
+  - Binding corrections: `file.Find`'s third argument is `FileSort`, not a
+    boolean; `net.BytesWritten()` returns two values (bytes, bits);
+    `SoundInfo` uses the engine's `name`/`sound`/channel/level/volume/pitch/
+    pitchstart/pitchend fields (no invented `sound3d`); `file.CreateDir` returns
+    nothing; `file.Delete` accepts an optional search path; `timer.Adjust`
+    returns boolean and takes optional repetitions/callback; `vgui.Register`
+    returns the panel table; the generic `vgui.Create<T>` returns `T |
+    undefined`; `sound.PlayFile`'s callback channel and error code are
+    optional. DFrame-only methods (`SetTitle`, `Center`, `SetDraggable`,
+    `SetSizable`) moved from `Panel` to `DFrame`.
+  - The acceptance fixture now logs all declared `FCVAR_*` values and the
+    acceptance stand asserts them, and it checks that a created ConVar's flags
+    include replicated + notify. The test ConVar is unique and is not archived.
+  - The earlier acceptance run had left an archived `forge_acc_config` ConVar
+    in `garrysmod/cfg/server.vdf`. The fixture was changed to avoid archive
+    persistence, the entry was removed with the server stopped, and the server
+    was restarted and verified clean (no temp addons, no test convar).
+  - Benchmarks after the fixes: final client 43,770 B, server 12,017 B, total
+    55,930 B, bootstrap 11,115 B; build medians 788.58 / 117.28 / 534.67 ms.
+    The acceptance stand passed again with the new FCVAR/flag checks.
 - **SENT/SWEP** and the remaining 0.5 examples/docs are pending the required
   design review.
 
