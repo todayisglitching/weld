@@ -37,8 +37,44 @@ Fields are sorted by key once when the message is declared. Keep keys ASCII and 
 | --- | --- | --- |
 | `Network.uint(n)` | `net.WriteUInt(value, n)` | integer from 0 through 2ⁿ − 1, n from 1 through 32 |
 | `Network.string(n)` | 16-bit byte length, then `net.WriteData` for nonempty input | 0 through n bytes, n at most 4094 |
+| `Network.float()` | `net.WriteFloat`, IEEE-754 single precision, 32 bits | finite numbers only; NaN and ±Infinity are rejected on send and receive |
+| `Network.bool()` | `net.WriteBool`, 1 bit | `true` or `false` |
+| `Network.vector()` | `net.WriteVector` | finite `x`, `y`, `z`; 54 wire bits as measured with `net.BytesWritten()` |
+| `Network.angle()` | `net.WriteAngle` | finite `p`, `y`, `r`; 54 wire bits as measured with `net.BytesWritten()` |
+| `Network.array(element, n)` | length prefix with the smallest bit width that can encode `n` (at least 1 bit), then `n` elements | 1 through 4096 elements; `element` is one of the scalar types above; no nested arrays |
 
-Strings are [binary Lua strings](https://wiki.facepunch.com/gmod/binary_string). Embedded zero bytes are preserved. Validate text encoding separately when required. An entire schema must fit 1 through 32768 payload bits. The sender checks all fields before opening a net buffer. The receiver checks the length from the engine before each read, rejects truncated values, oversized lengths and trailing bits, and silently drops malformed packets. A valid purchase above is 80 bits. The SDK applies a per-sender, per-channel, one-second fixed window on the server, defaulting to five attempts. Invalid packets also count. Bursts on both sides of a second boundary remain possible. Forge 0.4 compiles one- and two-field schemas into specialized reader/writer paths; larger schemas use the general per-field path. All paths keep the same bounds and validation checks. Keep the aggregate budget of all channels below the [engine networking limits](https://wiki.facepunch.com/gmod/Networking_Usage).
+`Network.array(Network.uint(8), 3)` therefore uses 2 length bits, then one 8-bit value per
+element. The total schema budget is still 32768 payload bits, so array size and element
+width must fit together. Arrays are encoded and decoded in order; every element is
+validated before the sender opens a net buffer, and a malformed length or element rejects
+the whole packet. Nested records and arrays of arrays are not supported in 0.5; a flat
+record with arrays of scalars is the extension point.
+
+Strings are [binary Lua strings](https://wiki.facepunch.com/gmod/binary_string). Embedded zero bytes are preserved. Validate text encoding separately when required. An entire schema must fit 1 through 32768 payload bits. The sender checks all fields before opening a net buffer. The receiver checks the length from the engine before each read, rejects truncated values, oversized lengths and trailing bits, and silently drops malformed packets. A valid purchase above is 80 bits. The SDK applies a per-sender, per-channel, one-second fixed window on the server, defaulting to five attempts. Invalid packets also count. Bursts on both sides of a second boundary remain possible. Forge 0.4 compiles one- and two-field `uint`/`string` schemas into specialized reader/writer paths; schemas using any 0.5 field kind use the general per-field path. All paths keep the same bounds and validation checks. Keep the aggregate budget of all channels below the [engine networking limits](https://wiki.facepunch.com/gmod/Networking_Usage).
+
+The wire format is schema-derived and carries no field names or version. Adding a new field
+kind does not change the encoding of older schemas: a `uint`/`string` message sent by a
+0.4 addon is read byte-for-byte by 0.5, and old addons keep working. A message whose schema
+uses a new kind needs both ends rebuilt together; there is no negotiation or schema
+version on the wire. Two old one- and two-field purchases, for example, keep the same
+80-bit layout.
+
+```ts
+const Move = Network.message("move", {
+  pos: Network.vector(),
+  look: Network.angle(),
+  speed: Network.float(),
+  sprint: Network.bool(),
+  tags: Network.array(Network.string(16), 4),
+})
+```
+
+The 32-bit float stores roughly seven significant decimal digits. It is intended for
+positions, speeds, scales and other gameplay values; do not use it as an exact currency or
+integer counter (use `uint`). Vector and Angle are encoded by the engine's own net
+functions; the 54-bit figures above were measured on the Docker Garry's Mod server in the
+0.5 run with `net.BytesWritten()` (bool 1 bit, float 32 bits, Vector 54 bits, Angle 54
+bits, excluding the message header).
 
 ## Server authority
 

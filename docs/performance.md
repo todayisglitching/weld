@@ -148,9 +148,35 @@ over the same frame sequence in each variant, warm up first and report the
 sample count and frame-time distribution. Keep the offline harness out of the
 game because it defines its own global API and fake network transport.
 
-## Forge 0.4.1
+## Forge 0.4.1 re-measurement and Forge 0.5 networking v2
 
-Forge 0.4.1 adds Git history, the engine acceptance stand and the first
-completed 0.4 server run. It contains no compiler, runtime or SDK changes, so
-the build times and generated sizes above are unchanged. The acceptance stand
-does not change emitted addons.
+The 0.4 table above was recorded during 0.4 development. Re-running the same
+script on the 0.4.1 checkout (0.4.1 contains no compiler, runtime or SDK changes
+since 0.4) measured a different bootstrap and client size, so the 0.5 comparison
+below uses this re-measured baseline:
+
+| Measurement | 0.4.1 baseline | 0.5 networking v2 | Change |
+| --- | ---: | ---: | ---: |
+| Release build from an empty cache | 818.00 ms | 776.81 ms | −41.19 ms |
+| Release build with unchanged inputs | 118.59 ms | 105.83 ms | −12.76 ms |
+| Release build after changing one client method | 546.44 ms | 522.60 ms | −23.84 ms |
+| Bootstrap included in each realm | 11,115 B | 11,115 B | 0 |
+| Benchmark addon loader | 143 B | 143 B | 0 |
+| Benchmark client bundle | 34,940 B | 43,780 B | +8,840 B (+25.3%) |
+| Benchmark server bundle | 12,017 B | 12,017 B | 0 |
+| Benchmark Lua files total | 47,100 B | 55,940 B | +8,840 B |
+
+The 0.4 figures printed earlier in this file (9,598 B bootstrap and 33,266 B
+client) were not reproducible from the 0.4.1 checkout; the table above is the
+measured baseline used here. Build medians moved slightly downward, within normal run
+noise; the bootstrap source is unchanged.
+
+Networking v2 adds float, boolean, Vector, Angle and bounded array support. The
+benchmark client bundle grows by 8,840 bytes because the network module now
+contains the general field validators, writers, readers and array handling in
+addition to the preserved specialized uint/string path. The server bundle in
+the benchmark does not import networking, so it is unchanged. The 64,000-byte
+client guard was not raised, and the benchmark client (43,780 bytes) is still
+below it. The benchmark network case uses the unchanged two-field specialized
+path: Lua 5.1 380.25 → 372.75 ns/op and LuaJIT 23.40 → 23.40 ns/op (noise).
+New field kinds take the general path and are not represented by that case.

@@ -278,10 +278,14 @@ validations.
 
 ## Networking limits
 
-- The supported types are unsigned integers up to 32 bits and byte strings up
-  to 4094 bytes. Schemas are flat records; there are no nested messages,
-  arrays, floats, booleans, optional fields or schema versioning on the wire.
-  A total schema is limited to 32,768 bits.
+- Forge 0.5 supports unsigned integers up to 32 bits, byte strings up to 4094
+  bytes, finite 32-bit floats, booleans, engine Vectors and Angles, and bounded
+  arrays of those scalar types (1–4096 elements). Schemas remain flat records:
+  there are no nested records, arrays of arrays, optional fields or schema
+  versioning on the wire. A total schema is limited to 32,768 bits. Vector and
+  Angle consume 54 wire bits each (measured with `net.BytesWritten()`). Old
+  uint/string schemas keep the same bytes; schemas using new kinds need both
+  ends rebuilt together.
 - One handler per channel per realm. Message names are addon-prefixed and
   lowercased; byte/bit differences between independently built addons are
   protocol errors, not negotiated.

@@ -335,18 +335,21 @@ name.
 [`packages/network/index.ts`](../packages/network/index.ts) compiles each
 message schema into sorted field descriptors (including the declared bit sizes)
 at declaration time. Field keys are sorted once, not at packet time. Forge 0.4
-generates specialized readers and writers for one- and two-field schemas and a
-per-field closure path for larger schemas; all bounds, bit-budget and direction
-checks remain in every path. UInt fields
-are validated for integral range, strings for byte length, the total for a bit
-budget, and direction for the realm. Packets are written only after all fields
-validate, so a rejected payload cannot leave a half-written buffer. The server
-receiver checks the engine-provided bit count before each read and drops
-truncated, oversized or trailing-bit packets. Rate limiting is a fixed
-one-second window per sender and channel, charged even for malformed packets.
-The sender always comes from the engine, not from the payload. JSON and
-`net.WriteTable` are not used. The specialization trades some generated Lua
-size for lower per-packet cost. Limits are documented in
+generates specialized readers and writers for one- and two-field `uint`/`string`
+schemas; Forge 0.5 adds float, boolean, Vector, Angle and bounded arrays and uses
+a general per-field reader/writer path for schemas containing any of those
+kinds. All bounds, bit-budget and direction checks remain in every path. UInt
+fields are validated for integral range, strings for byte length, floats for
+finiteness, vectors and angles for finite components, arrays for bounded length
+and valid elements, the total for a bit budget, and direction for the realm.
+Packets are written only after all fields validate, so a rejected payload cannot
+leave a half-written buffer. The server receiver checks the engine-provided bit
+count before each read and drops truncated, oversized or trailing-bit packets.
+Rate limiting is a fixed one-second window per sender and channel, charged even
+for malformed packets. The sender always comes from the engine, not from the
+payload. JSON and `net.WriteTable` are not used. The specialization trades some
+generated Lua size for lower per-packet cost; the measured cost of networking v2
+is in [performance.md](performance.md). Limits are documented in
 [networking.md](networking.md).
 
 ### Drawing

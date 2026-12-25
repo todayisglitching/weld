@@ -89,6 +89,16 @@ declare namespace net {
   function ReadUInt(this: void, bits: number): number
   function WriteData(this: void, data: string, count: number): void
   function ReadData(this: void, count: number): string | undefined
+  function WriteFloat(this: void, value: number): void
+  function ReadFloat(this: void): number
+  function WriteBool(this: void, value: boolean): void
+  function ReadBool(this: void): boolean
+  function WriteVector(this: void, value: import("./index").Vector): void
+  function ReadVector(this: void): import("./index").Vector
+  function WriteAngle(this: void, value: import("./index").Angle): void
+  function ReadAngle(this: void): import("./index").Angle
+  function BytesWritten(this: void): number
+  function BytesLeft(this: void): [number, number] & { readonly __tstlMultiReturn: unknown }
   function Receive(this: void, name: string, fn: ((this: void, bits: number, sender?: import("./index").Player) => void) | undefined): void
   /** @server */
   function Send(this: void, target: import("./index").Player | import("./index").Player[]): void
