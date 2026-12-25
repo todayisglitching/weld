@@ -55,7 +55,7 @@ export function registration(classes:Map<ts.ClassDeclaration,string>,checker:ts.
   // the merged HookMap signature by @Hook's type constraint; the optional
   // length comes from the tuple so fixed-arity returns can be unpacked with a
   // constant. A non-literal length (e.g. a number[] hook) falls back to the
-  // runtime marker stored by Forge's multi() helper.
+  // runtime marker stored by Weld's multi() helper.
   function hookMultiReturn(type:ts.Type):{arity?:number}|undefined{
     if(type.isUnion()){
       for(const member of type.types){
@@ -64,7 +64,7 @@ export function registration(classes:Map<ts.ClassDeclaration,string>,checker:ts.
       }
       return undefined
     }
-    if(!type.getProperty('__forgeMultiReturn'))return undefined
+    if(!type.getProperty('__weldMultiReturn'))return undefined
     const lengthProperty=checker.getPropertyOfType(type,'length')
     const length=lengthProperty&&checker.getTypeOfSymbol(lengthProperty)
     return {arity:length&&length.isNumberLiteral()?length.value:undefined}
@@ -239,12 +239,12 @@ export function registration(classes:Map<ts.ClassDeclaration,string>,checker:ts.
         const multi=kind==='Hook'&&signature?hookMultiReturn(signature.getReturnType()):undefined
         const cb=multi
           ? 'function(...) local result = '+id+'['+key+']('+id+', ...); if result == nil then return end; '+
-            'return unpack(result, 1, '+(multi.arity??'result.__forgeMultiReturn')+') end'
+            'return unpack(result, 1, '+(multi.arity??'result.__weldMultiReturn')+') end'
           : 'function(...) return '+id+'['+key+']('+id+', ...) end'
         code.push(kind==='Hook'?'listen('+name+', "'+id+'/'+m.name.text+'", '+cb+')':'command('+name+', '+cb+')')
       }
     }
-    code.push('if '+id+'.onStop then __forgeCleanup(function() '+id+':onStop() end) end',
+    code.push('if '+id+'.onStop then __weldCleanup(function() '+id+':onStop() end) end',
       'if '+id+'.onStart then '+id+':onStart() end')
     const info=classDec(c).get('Service')?.arguments[0]
     if(info){
@@ -264,12 +264,12 @@ export function registration(classes:Map<ts.ClassDeclaration,string>,checker:ts.
   }
   const entities=options.entities
   if(entities&&entities.size){
-    // The engine creates real entities/weapons; Forge only builds the template
+    // The engine creates real entities/weapons; Weld only builds the template
     // table. Field initializers run once for the template here, and the engine
     // deep-copies table fields per instance. Methods are copied from the class
     // prototype chain; TSTL internals are skipped. Registration is persistent:
     // there is no unregister API, and re-including the addon re-registers.
-    code.push(`local function __forgeEntityRegister(cls, name, base, kindType, kind)
+    code.push(`local function __weldEntityRegister(cls, name, base, kindType, kind)
     local t = {}
     local proto = cls.prototype
     local obj = setmetatable({}, proto)
@@ -309,7 +309,7 @@ end`)
       const type=meta.type?JSON.stringify(meta.type):'nil', kind=JSON.stringify(meta.kind)
       // A template constructor error is reported with the class name and must
       // not stop other entities or the rest of the addon from registering.
-      code.push('do local ok, err = pcall(__forgeEntityRegister, exports.'+id+', '+name+', '+base+', '+type+', '+kind+'); '+
+      code.push('do local ok, err = pcall(__weldEntityRegister, exports.'+id+', '+name+', '+base+', '+type+', '+kind+'); '+
         'if not ok then report('+JSON.stringify((meta.kind==='sent'?'SENT ':'SWEP ')+meta.name+' failed to register: ')+' .. tostring(err)) end end')
     }
   }

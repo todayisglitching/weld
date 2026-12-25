@@ -1,5 +1,5 @@
-import { Addon, Client, Command, Inject, Optional, Server } from "@forge/core"
-import { Network } from "@forge/network"
+import { Addon, Client, Command, Inject, Optional, Server } from "@weld/core"
+import { Network } from "@weld/network"
 import type { Economy } from "economy"
 
 const Buy = Network.message("buy", {
@@ -10,7 +10,7 @@ const Buy = Network.message("buy", {
 @Client()
 @Addon({ name: "Shop menu" })
 export class Menu {
-  @Command("forge_buy")
+  @Command("weld_buy")
   buy() { Buy.sendToServer({ itemId: "crowbar", amount: 1 }) }
 }
 

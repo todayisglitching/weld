@@ -1,4 +1,4 @@
-import { Logger, Server, Service } from "@forge/core"
+import { Logger, Server, Service } from "@weld/core"
 
 export interface AccA {
   name(): string

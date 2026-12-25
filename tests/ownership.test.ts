@@ -8,12 +8,12 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {build} from "../packages/compiler/index.ts"
 
 test("Hooks.add and Timers.create are owned, survive reload once and are removed on shutdown",t=>{
-  const dir=mkdtempSync(join(tmpdir(),"forge ownership ")), fixture=join(dir,"owned")
+  const dir=mkdtempSync(join(tmpdir(),"weld ownership ")), fixture=join(dir,"owned")
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   mkdirSync(join(fixture,"src"),{recursive:true})
-  writeFileSync(join(fixture,"Forge.toml"),`[package]\nname = "owned"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(fixture,"Weld.toml"),`[package]\nname = "owned"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(fixture,"src/index.ts"),`
-    import { Addon, Hooks, Timers } from "@forge/core";
+    import { Addon, Hooks, Timers } from "@weld/core";
     @Addon({ name: "owned" })
     export class Owned {
       onStart() {

@@ -1,10 +1,10 @@
 # Networking
 
-Declare each channel once at module scope in a shared module so that both ends agree on the schema. The server calls [util.AddNetworkString](https://wiki.facepunch.com/gmod/util.AddNetworkString) automatically. Forge prefixes the channel with the addon ID, inserts a dot and lowercases the result. The SDK limits the resulting name to 127 bytes. Message names should be short stable ASCII identifiers.
+Declare each channel once at module scope in a shared module so that both ends agree on the schema. The server calls [util.AddNetworkString](https://wiki.facepunch.com/gmod/util.AddNetworkString) automatically. Weld prefixes the channel with the addon ID, inserts a dot and lowercases the result. The SDK limits the resulting name to 127 bytes. Message names should be short stable ASCII identifiers.
 
 ```ts
-import { Addon, Client, Command, Server } from "@forge/core"
-import { Network } from "@forge/network"
+import { Addon, Client, Command, Server } from "@weld/core"
+import { Network } from "@weld/network"
 
 const Buy = Network.message("buy", {
   itemId: Network.string(32),
@@ -52,7 +52,7 @@ validated before the sender opens a net buffer, and a malformed length or elemen
 the whole packet. Nested records and arrays of arrays are not supported in 0.5; a flat
 record with arrays of scalars is the extension point.
 
-Strings are [binary Lua strings](https://wiki.facepunch.com/gmod/binary_string). Embedded zero bytes are preserved. Validate text encoding separately when required. An entire schema must fit 1 through 32768 payload bits. The sender checks all fields before opening a net buffer. The receiver checks the length from the engine before each read, rejects truncated values, oversized lengths and trailing bits, and silently drops malformed packets. A valid purchase above is 80 bits. The SDK applies a per-sender, per-channel, one-second fixed window on the server, defaulting to five attempts. Invalid packets also count. Bursts on both sides of a second boundary remain possible. Forge 0.4 compiles one- and two-field `uint`/`string` schemas into specialized reader/writer paths; schemas using any 0.5 field kind use the general per-field path. All paths keep the same bounds and validation checks. Keep the aggregate budget of all channels below the [engine networking limits](https://wiki.facepunch.com/gmod/Networking_Usage).
+Strings are [binary Lua strings](https://wiki.facepunch.com/gmod/binary_string). Embedded zero bytes are preserved. Validate text encoding separately when required. An entire schema must fit 1 through 32768 payload bits. The sender checks all fields before opening a net buffer. The receiver checks the length from the engine before each read, rejects truncated values, oversized lengths and trailing bits, and silently drops malformed packets. A valid purchase above is 80 bits. The SDK applies a per-sender, per-channel, one-second fixed window on the server, defaulting to five attempts. Invalid packets also count. Bursts on both sides of a second boundary remain possible. Weld 0.4 compiles one- and two-field `uint`/`string` schemas into specialized reader/writer paths; schemas using any 0.5 field kind use the general per-field path. All paths keep the same bounds and validation checks. Keep the aggregate budget of all channels below the [engine networking limits](https://wiki.facepunch.com/gmod/Networking_Usage).
 
 The wire format is schema-derived and carries no field names or version. Adding a new field
 kind does not change the encoding of older schemas: a `uint`/`string` message sent by a
@@ -83,4 +83,4 @@ bits, excluding the message header).
 
 The sender comes from the engine. Validate game state, permissions, prices and transaction outcomes in your server code. Never accept a balance or a player identity from the payload.
 
-In [Shop](../examples/shop/src/index.ts), run `forge_buy` in the client console while alive without a crowbar. [Economy](../examples/economy/src/index.ts) starts with 100 credits per SteamID64 for this Lua session. A successful grant costs 25. An already-owned weapon or missing service results in a chat message. A failed grant refunds the debit. The example uses a synchronous grant callback and in-memory credits. It provides no persistence, cross-process transactions or crash recovery. Test with both addons installed, then restart without Economy to check graceful degradation.
+In [Shop](../examples/shop/src/index.ts), run `weld_buy` in the client console while alive without a crowbar. [Economy](../examples/economy/src/index.ts) starts with 100 credits per SteamID64 for this Lua session. A successful grant costs 25. An already-owned weapon or missing service results in a chat message. A failed grant refunds the debit. The example uses a synchronous grant callback and in-memory credits. It provides no persistence, cross-process transactions or crash recovery. Test with both addons installed, then restart without Economy to check graceful degradation.

@@ -19,7 +19,7 @@ concommand = { Add = function() end, Remove = function() end }
 function include(name) return assert(loadfile(root .. name))() end
 function AddCSLuaFile(name) if name then assert(loadfile(root .. name)) end end
 SERVER, CLIENT = true, false
-include("autorun/forge_inherit.lua")
+include("autorun/weld_inherit.lua")
 captured = false
 assert(#errors == 0, table.concat(errors, "\n"))
 assert(table.concat(output, "\n"):find("INHERIT=83", 1, true), table.concat(output, "\n"))

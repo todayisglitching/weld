@@ -1,9 +1,9 @@
 [package]
-name = "forge-acc-m-b"
+name = "weld-acc-m-b"
 version = "0.1.0"
 type = "plugin"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-acc-z-a = { path = "../z-a" }
+weld-core = "0.1"
+weld-acc-z-a = { path = "../z-a" }

@@ -16,7 +16,7 @@ recurring mistakes.
 | Derma | `vgui.Create`, `vgui.Register`, panel tables | Stringly-typed class names; property setup is ten lines of setter calls; `Paint`/`PerformLayout` overrides attached ad hoc; no types for what a panel supports; **panels leak on addon reload** because nothing removes them. |
 | 3D2D | `cam.Start3D2D` / `cam.End3D2D` | Start/End must be balanced and an error between them leaves the render stack broken; scale and angle are found by trial and error; text is blurry when scale and font size disagree; distance culling and billboarding are rewritten in every addon; interaction with the surface (cursor, clicks) requires hand-written ray/plane math. |
 
-Forge today (`@forge/drawing`, ~60 lines) only wraps `surface`/`draw` for HUDs.
+Weld today (`@weld/drawing`, ~60 lines) only wraps `surface`/`draw` for HUDs.
 Derma and 3D2D have no support. The Modern HUD example needs about 90 lines
 including manual unit scaling, a manual `HUDShouldDraw` hook and a hand-written
 layout function.
@@ -30,7 +30,7 @@ Goals:
 - Zero runtime cost for addons that do not use the feature (pay-for-use code
   sections).
 - Per-frame code paths allocate nothing.
-- Lifecycle: everything a Forge addon creates for UI is removed when the addon
+- Lifecycle: everything a Weld addon creates for UI is removed when the addon
   stops or is re-included.
 - Everything stays plain GLua in the output; no retained scene graph at runtime.
 
@@ -108,14 +108,14 @@ rgba("#0e1420eb")      // also "#rrggbb"
 - `px(n)` rounds `n * s` to an **even integer clamped to [8, 128]**. This
   limits the number of distinct engine fonts created across resolution changes.
   Fonts are never freed by the engine, so the cache key
-  `family|px|weight` is shared by all addons using Forge, and the number of
+  `family|px|weight` is shared by all addons using Weld, and the number of
   created fonts is tracked.
 - **W-FONT-COUNT** if one addon creates more than a fixed number of fonts
   (initial target: 24) in a session.
 - `FontId` is an opaque string type (the name passed to `surface.SetFont`).
 - Existing `Draw.font(key, family, size, weight)` keeps working.
 
-Decorator on properties is new for Forge (current realm decorators apply to
+Decorator on properties is new for Weld (current realm decorators apply to
 classes and methods). The compiler must allow `@Font` on fields without
 treating the field initialiser as user code; `title!:` must be definite
 assignment because the compiler writes it.
@@ -315,7 +315,7 @@ Key rules:
   `vgui.Register("<addon>.<ClassName>", PANEL, "DFrame")`; it does **not** use
   TSTL's class prototype machinery. `super.paint(w, h)` lowers to the engine
   base-class call (`self.BaseClass.Paint(self, w, h)`). **[verify]** exact
-  `BaseClass` behaviour with Forge's name prefixing and inheritance from other
+  `BaseClass` behaviour with Weld's name prefixing and inheritance from other
   `@Panel` classes.
 - Lifecycle method names are fixed: `init`, `paint`, `paintOver`, `layout`
   (`PerformLayout`), `think`, `onRemove`. They map to the engine's PascalCase
@@ -422,7 +422,7 @@ For each `@Surface3D` class the compiler generates, in the client bundle:
 2. Safety: in a development build the call is wrapped so that an error in
    `paint` still executes `cam.End3D2D()` before the error is reported
    (`pcall`-style). In a release build the wrapper is the minimal direct code.
-   The development/release distinction uses the existing `forge build` vs
+   The development/release distinction uses the existing `weld build` vs
    `--release` flag; the choice is a compile-time constant, not a runtime
    branch. **[verify]** that error recovery after an error inside Start3D2D
    leaves the engine's render state valid.
@@ -500,14 +500,14 @@ Warnings follow the existing non-fatal policy.
 
 ## 10. Bindings and generated code placement
 
-- `@forge/drawing` keeps `Draw`/`Screen` and gains `Ui`, `Anchor`, `Align`,
+- `@weld/drawing` keeps `Draw`/`Screen` and gains `Ui`, `Anchor`, `Align`,
   `rgb`, `rgba`, `@Font`, `@HudPaint`, `@HideHud`.
-- A new module (`@forge/ui`) holds Derma classes, `@Panel`, `Ui.create/open`
+- A new module (`@weld/ui`) holds Derma classes, `@Panel`, `Ui.create/open`
   and `@Surface3D`. Splitting avoids pulling Derma typings into HUD-only
   addons; the decision may be revisited if two modules prove awkward.
 - All new decorators are compile-time only: the runtime never reads decorator
   metadata. They must be added to the compiler's accepted decorator list
-  (currently only Forge decorators are accepted).
+  (currently only Weld decorators are accepted).
 - Runtime sections (`UiRuntime`, `PanelRegistry`, `Surface3DRuntime`) are
   independent and each included only when referenced from the realm's code.
 
@@ -516,8 +516,8 @@ Warnings follow the existing non-fatal policy.
 - `Draw`, `Screen`, `Draw.font` and existing examples keep working unchanged.
 - `Screen.anchor` and `Draw.measure` (which allocate) remain, with documented
   non-allocating alternatives (`ui.at`, `ui.textWidth/Height`).
-- New decorators are rejected by older compilers with the existing "only Forge
-  decorators are accepted" error; there is no ABI or `Forge.toml` change.
+- New decorators are rejected by older compilers with the existing "only Weld
+  decorators are accepted" error; there is no ABI or `Weld.toml` change.
 - Panel class names are prefixed by addon name, so two addons cannot collide in
   the `vgui.Register` namespace.
 

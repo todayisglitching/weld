@@ -12,19 +12,19 @@ export interface GameColor {
 
 // A GMod getter can be read as a property or called as a method. Both forms
 // lower to the native colon call (player.Nick -> player:Nick(), player.Nick()
-// -> player:Nick()). The hidden __forge_* methods carry the native name for
+// -> player:Nick()). The hidden __weld_* methods carry the native name for
 // TypeScriptToLua via @customName; the compiler rewrites property reads to them.
 export type Accessor<T> = T & (() => T)
 
 export interface MaterialHandle {
-  /** @forgeAccessor __forge_GetName */
+  /** @weldAccessor __weld_GetName */
   readonly GetName: Accessor<string>
   /** @customName GetName */
-  __forge_GetName(): string
-  /** @forgeAccessor __forge_IsError */
+  __weld_GetName(): string
+  /** @weldAccessor __weld_IsError */
   readonly IsError: Accessor<boolean>
   /** @customName IsError */
-  __forge_IsError(): boolean
+  __weld_IsError(): boolean
 }
 /**
  * Minimal GMod VMatrix interface returned by `Entity:GetBoneMatrix`.
@@ -32,22 +32,22 @@ export interface MaterialHandle {
  * VMatrix operations are not modelled and can be added by declaration merging.
  */
 export interface VMatrix {
-  /** @forgeAccessor __forge_GetTranslation */
+  /** @weldAccessor __weld_GetTranslation */
   readonly GetTranslation: Accessor<Vector>
   /** @customName GetTranslation */
-  __forge_GetTranslation(): Vector
-  /** @forgeAccessor __forge_GetAngles */
+  __weld_GetTranslation(): Vector
+  /** @weldAccessor __weld_GetAngles */
   readonly GetAngles: Accessor<Angle>
   /** @customName GetAngles */
-  __forge_GetAngles(): Angle
-  /** @forgeAccessor __forge_IsIdentity */
+  __weld_GetAngles(): Angle
+  /** @weldAccessor __weld_IsIdentity */
   readonly IsIdentity: Accessor<boolean>
   /** @customName IsIdentity */
-  __forge_IsIdentity(): boolean
-  /** @forgeAccessor __forge_GetInverse */
+  __weld_IsIdentity(): boolean
+  /** @weldAccessor __weld_GetInverse */
   readonly GetInverse: Accessor<VMatrix | undefined>
   /** @customName GetInverse */
-  __forge_GetInverse(): VMatrix | undefined
+  __weld_GetInverse(): VMatrix | undefined
   /** Read a 1-based row/column element of the 4x4 matrix. */
   GetField(row: number, column: number): number
   SetTranslation(translation: Vector): void
@@ -72,34 +72,34 @@ export interface Vector {
   Normalize(): void
   /** Sets all components to zero in place. */
   Zero(): void
-  /** @forgeAccessor __forge_Length */
+  /** @weldAccessor __weld_Length */
   readonly Length: Accessor<number>
   /** @customName Length */
-  __forge_Length(): number
-  /** @forgeAccessor __forge_LengthSqr */
+  __weld_Length(): number
+  /** @weldAccessor __weld_LengthSqr */
   readonly LengthSqr: Accessor<number>
   /** @customName LengthSqr */
-  __forge_LengthSqr(): number
-  /** @forgeAccessor __forge_Length2D */
+  __weld_LengthSqr(): number
+  /** @weldAccessor __weld_Length2D */
   readonly Length2D: Accessor<number>
   /** @customName Length2D */
-  __forge_Length2D(): number
-  /** @forgeAccessor __forge_Length2DSqr */
+  __weld_Length2D(): number
+  /** @weldAccessor __weld_Length2DSqr */
   readonly Length2DSqr: Accessor<number>
   /** @customName Length2DSqr */
-  __forge_Length2DSqr(): number
-  /** @forgeAccessor __forge_IsZero */
+  __weld_Length2DSqr(): number
+  /** @weldAccessor __weld_IsZero */
   readonly IsZero: Accessor<boolean>
   /** @customName IsZero */
-  __forge_IsZero(): boolean
-  /** @forgeAccessor __forge_GetNormalized */
+  __weld_IsZero(): boolean
+  /** @weldAccessor __weld_GetNormalized */
   readonly GetNormalized: Accessor<Vector>
   /** @customName GetNormalized */
-  __forge_GetNormalized(): Vector
-  /** @forgeAccessor __forge_Angle */
+  __weld_GetNormalized(): Vector
+  /** @weldAccessor __weld_Angle */
   readonly Angle: Accessor<Angle>
   /** @customName Angle */
-  __forge_Angle(): Angle
+  __weld_Angle(): Angle
 }
 export interface Angle {
   p: number; y: number; r: number
@@ -117,116 +117,116 @@ export interface Angle {
   Zero(): void
   /** Rotates this angle in place around the given axis. */
   RotateAroundAxis(axis: Vector, rotation: number): void
-  /** @forgeAccessor __forge_IsZero */
+  /** @weldAccessor __weld_IsZero */
   readonly IsZero: Accessor<boolean>
   /** @customName IsZero */
-  __forge_IsZero(): boolean
-  /** @forgeAccessor __forge_Forward */
+  __weld_IsZero(): boolean
+  /** @weldAccessor __weld_Forward */
   readonly Forward: Accessor<Vector>
   /** @customName Forward */
-  __forge_Forward(): Vector
-  /** @forgeAccessor __forge_Right */
+  __weld_Forward(): Vector
+  /** @weldAccessor __weld_Right */
   readonly Right: Accessor<Vector>
   /** @customName Right */
-  __forge_Right(): Vector
-  /** @forgeAccessor __forge_Up */
+  __weld_Right(): Vector
+  /** @weldAccessor __weld_Up */
   readonly Up: Accessor<Vector>
   /** @customName Up */
-  __forge_Up(): Vector
+  __weld_Up(): Vector
 }
 export interface Entity {
-  /** @forgeAccessor __forge_IsValid */
+  /** @weldAccessor __weld_IsValid */
   readonly IsValid: Accessor<boolean>
   /** @customName IsValid */
-  __forge_IsValid(): boolean
-  /** @forgeAccessor __forge_EntIndex */
+  __weld_IsValid(): boolean
+  /** @weldAccessor __weld_EntIndex */
   readonly EntIndex: Accessor<number>
   /** @customName EntIndex */
-  __forge_EntIndex(): number
-  /** @forgeAccessor __forge_GetClass */
+  __weld_EntIndex(): number
+  /** @weldAccessor __weld_GetClass */
   readonly GetClass: Accessor<string>
   /** @customName GetClass */
-  __forge_GetClass(): string
-  /** @forgeAccessor __forge_Health */
+  __weld_GetClass(): string
+  /** @weldAccessor __weld_Health */
   readonly Health: Accessor<number>
   /** @customName Health */
-  __forge_Health(): number
-  /** @forgeAccessor __forge_GetMaxHealth */
+  __weld_Health(): number
+  /** @weldAccessor __weld_GetMaxHealth */
   readonly GetMaxHealth: Accessor<number>
   /** @customName GetMaxHealth */
-  __forge_GetMaxHealth(): number
-  /** @forgeAccessor __forge_GetPos */
+  __weld_GetMaxHealth(): number
+  /** @weldAccessor __weld_GetPos */
   readonly GetPos: Accessor<Vector>
   /** @customName GetPos */
-  __forge_GetPos(): Vector
-  /** @forgeAccessor __forge_GetAngles */
+  __weld_GetPos(): Vector
+  /** @weldAccessor __weld_GetAngles */
   readonly GetAngles: Accessor<Angle>
   /** @customName GetAngles */
-  __forge_GetAngles(): Angle
-  /** @forgeAccessor __forge_GetModel */
+  __weld_GetAngles(): Angle
+  /** @weldAccessor __weld_GetModel */
   readonly GetModel: Accessor<string | undefined>
   /** @customName GetModel */
-  __forge_GetModel(): string | undefined
-  /** @forgeAccessor __forge_GetModelScale */
+  __weld_GetModel(): string | undefined
+  /** @weldAccessor __weld_GetModelScale */
   readonly GetModelScale: Accessor<number>
   /** @customName GetModelScale */
-  __forge_GetModelScale(): number
-  /** @forgeAccessor __forge_GetColor */
+  __weld_GetModelScale(): number
+  /** @weldAccessor __weld_GetColor */
   readonly GetColor: Accessor<GameColor>
   /** @customName GetColor */
-  __forge_GetColor(): GameColor
-  /** @forgeAccessor __forge_GetMaterial */
+  __weld_GetColor(): GameColor
+  /** @weldAccessor __weld_GetMaterial */
   readonly GetMaterial: Accessor<string>
   /** @customName GetMaterial */
-  __forge_GetMaterial(): string
-  /** @forgeAccessor __forge_GetCollisionGroup */
+  __weld_GetMaterial(): string
+  /** @weldAccessor __weld_GetCollisionGroup */
   readonly GetCollisionGroup: Accessor<number>
   /** @customName GetCollisionGroup */
-  __forge_GetCollisionGroup(): number
-  /** @forgeAccessor __forge_GetSolid */
+  __weld_GetCollisionGroup(): number
+  /** @weldAccessor __weld_GetSolid */
   readonly GetSolid: Accessor<number>
   /** @customName GetSolid */
-  __forge_GetSolid(): number
-  /** @forgeAccessor __forge_GetGravity */
+  __weld_GetSolid(): number
+  /** @weldAccessor __weld_GetGravity */
   readonly GetGravity: Accessor<number>
   /** @customName GetGravity */
-  __forge_GetGravity(): number
-  /** @forgeAccessor __forge_GetVelocity */
+  __weld_GetGravity(): number
+  /** @weldAccessor __weld_GetVelocity */
   readonly GetVelocity: Accessor<Vector>
   /** @customName GetVelocity */
-  __forge_GetVelocity(): Vector
-  /** @forgeAccessor __forge_GetMoveType */
+  __weld_GetVelocity(): Vector
+  /** @weldAccessor __weld_GetMoveType */
   readonly GetMoveType: Accessor<number>
   /** @customName GetMoveType */
-  __forge_GetMoveType(): number
-  /** @forgeAccessor __forge_GetParent */
+  __weld_GetMoveType(): number
+  /** @weldAccessor __weld_GetParent */
   readonly GetParent: Accessor<Entity>
   /** @customName GetParent */
-  __forge_GetParent(): Entity
-  /** @forgeAccessor __forge_GetOwner */
+  __weld_GetParent(): Entity
+  /** @weldAccessor __weld_GetOwner */
   readonly GetOwner: Accessor<Entity>
   /** @customName GetOwner */
-  __forge_GetOwner(): Entity
-  /** @forgeAccessor __forge_GetPhysicsObject */
+  __weld_GetOwner(): Entity
+  /** @weldAccessor __weld_GetPhysicsObject */
   readonly GetPhysicsObject: Accessor<PhysObj>
   /** @customName GetPhysicsObject */
-  __forge_GetPhysicsObject(): PhysObj
-  /** @forgeAccessor __forge_GetPhysicsObjectCount */
+  __weld_GetPhysicsObject(): PhysObj
+  /** @weldAccessor __weld_GetPhysicsObjectCount */
   readonly GetPhysicsObjectCount: Accessor<number>
   /** @customName GetPhysicsObjectCount */
-  __forge_GetPhysicsObjectCount(): number
-  /** @forgeAccessor __forge_WorldSpaceCenter */
+  __weld_GetPhysicsObjectCount(): number
+  /** @weldAccessor __weld_WorldSpaceCenter */
   readonly WorldSpaceCenter: Accessor<Vector>
   /** @customName WorldSpaceCenter */
-  __forge_WorldSpaceCenter(): Vector
-  /** @forgeAccessor __forge_EyeAngles */
+  __weld_WorldSpaceCenter(): Vector
+  /** @weldAccessor __weld_EyeAngles */
   readonly EyeAngles: Accessor<Angle>
   /** @customName EyeAngles */
-  __forge_EyeAngles(): Angle
-  /** @forgeAccessor __forge_EyePos */
+  __weld_EyeAngles(): Angle
+  /** @weldAccessor __weld_EyePos */
   readonly EyePos: Accessor<Vector>
   /** @customName EyePos */
-  __forge_EyePos(): Vector
+  __weld_EyePos(): Vector
   IsPlayer(): this is Player
   /** @server */
   SetHealth(hp: number): void
@@ -272,50 +272,50 @@ export interface Entity {
   GetBoneMatrix(boneID: number): VMatrix
   /** @client */
   SetBonePosition(bone: number, pos: Vector, ang: Angle): void
-  /** @forgeGet __forge_Health */
+  /** @weldGet __weld_Health */
   readonly health: number
 }
 export interface Weapon extends Entity {
-  /** @forgeAccessor __forge_Clip1 */
+  /** @weldAccessor __weld_Clip1 */
   readonly Clip1: Accessor<number>
   /** @customName Clip1 */
-  __forge_Clip1(): number
-  /** @forgeAccessor __forge_Clip2 */
+  __weld_Clip1(): number
+  /** @weldAccessor __weld_Clip2 */
   readonly Clip2: Accessor<number>
   /** @customName Clip2 */
-  __forge_Clip2(): number
-  /** @forgeAccessor __forge_GetPrimaryAmmoType */
+  __weld_Clip2(): number
+  /** @weldAccessor __weld_GetPrimaryAmmoType */
   readonly GetPrimaryAmmoType: Accessor<number>
   /** @customName GetPrimaryAmmoType */
-  __forge_GetPrimaryAmmoType(): number
-  /** @forgeAccessor __forge_GetMaxClip1 */
+  __weld_GetPrimaryAmmoType(): number
+  /** @weldAccessor __weld_GetMaxClip1 */
   readonly GetMaxClip1: Accessor<number>
   /** @customName GetMaxClip1 */
-  __forge_GetMaxClip1(): number
-  /** @forgeAccessor __forge_GetPrintName */
+  __weld_GetMaxClip1(): number
+  /** @weldAccessor __weld_GetPrintName */
   readonly GetPrintName: Accessor<string>
   /** @customName GetPrintName */
-  __forge_GetPrintName(): string
-  /** @forgeAccessor __forge_GetHoldType */
+  __weld_GetPrintName(): string
+  /** @weldAccessor __weld_GetHoldType */
   readonly GetHoldType: Accessor<string>
   /** @customName GetHoldType */
-  __forge_GetHoldType(): string
-  /** @forgeAccessor __forge_GetNextPrimaryFire */
+  __weld_GetHoldType(): string
+  /** @weldAccessor __weld_GetNextPrimaryFire */
   readonly GetNextPrimaryFire: Accessor<number>
   /** @customName GetNextPrimaryFire */
-  __forge_GetNextPrimaryFire(): number
-  /** @forgeAccessor __forge_GetNextSecondaryFire */
+  __weld_GetNextPrimaryFire(): number
+  /** @weldAccessor __weld_GetNextSecondaryFire */
   readonly GetNextSecondaryFire: Accessor<number>
   /** @customName GetNextSecondaryFire */
-  __forge_GetNextSecondaryFire(): number
-  /** @forgeAccessor __forge_GetSecondaryAmmoType */
+  __weld_GetNextSecondaryFire(): number
+  /** @weldAccessor __weld_GetSecondaryAmmoType */
   readonly GetSecondaryAmmoType: Accessor<number>
   /** @customName GetSecondaryAmmoType */
-  __forge_GetSecondaryAmmoType(): number
-  /** @forgeAccessor __forge_GetMaxClip2 */
+  __weld_GetSecondaryAmmoType(): number
+  /** @weldAccessor __weld_GetMaxClip2 */
   readonly GetMaxClip2: Accessor<number>
   /** @customName GetMaxClip2 */
-  __forge_GetMaxClip2(): number
+  __weld_GetMaxClip2(): number
   SetHoldType(name: string): void
   SetNextPrimaryFire(time: number): void
   SetNextSecondaryFire(time: number): void
@@ -326,144 +326,144 @@ export interface Weapon extends Entity {
   SecondaryAttack(): void
 }
 export interface Player extends Entity {
-  /** @forgeAccessor __forge_Nick */
+  /** @weldAccessor __weld_Nick */
   readonly Nick: Accessor<string>
   /** @customName Nick */
-  __forge_Nick(): string
-  /** @forgeAccessor __forge_SteamID64 */
+  __weld_Nick(): string
+  /** @weldAccessor __weld_SteamID64 */
   readonly SteamID64: Accessor<string>
   /** @customName SteamID64 */
-  __forge_SteamID64(): string
-  /** @forgeAccessor __forge_Alive */
+  __weld_SteamID64(): string
+  /** @weldAccessor __weld_Alive */
   readonly Alive: Accessor<boolean>
   /** @customName Alive */
-  __forge_Alive(): boolean
-  /** @forgeAccessor __forge_Armor */
+  __weld_Alive(): boolean
+  /** @weldAccessor __weld_Armor */
   readonly Armor: Accessor<number>
   /** @customName Armor */
-  __forge_Armor(): number
-  /** @forgeAccessor __forge_GetMaxArmor */
+  __weld_Armor(): number
+  /** @weldAccessor __weld_GetMaxArmor */
   readonly GetMaxArmor: Accessor<number>
   /** @customName GetMaxArmor */
-  __forge_GetMaxArmor(): number
-  /** @forgeAccessor __forge_GetActiveWeapon */
+  __weld_GetMaxArmor(): number
+  /** @weldAccessor __weld_GetActiveWeapon */
   readonly GetActiveWeapon: Accessor<Weapon>
   /** @customName GetActiveWeapon */
-  __forge_GetActiveWeapon(): Weapon
-  /** @forgeAccessor __forge_Team */
+  __weld_GetActiveWeapon(): Weapon
+  /** @weldAccessor __weld_Team */
   readonly Team: Accessor<number>
   /** @customName Team */
-  __forge_Team(): number
-  /** @forgeAccessor __forge_IsAdmin */
+  __weld_Team(): number
+  /** @weldAccessor __weld_IsAdmin */
   readonly IsAdmin: Accessor<boolean>
   /** @customName IsAdmin */
-  __forge_IsAdmin(): boolean
-  /** @forgeAccessor __forge_IsSuperAdmin */
+  __weld_IsAdmin(): boolean
+  /** @weldAccessor __weld_IsSuperAdmin */
   readonly IsSuperAdmin: Accessor<boolean>
   /** @customName IsSuperAdmin */
-  __forge_IsSuperAdmin(): boolean
-  /** @forgeAccessor __forge_IsBot */
+  __weld_IsSuperAdmin(): boolean
+  /** @weldAccessor __weld_IsBot */
   readonly IsBot: Accessor<boolean>
   /** @customName IsBot */
-  __forge_IsBot(): boolean
+  __weld_IsBot(): boolean
   /**
    * @server
-   * @forgeAccessor __forge_IsConnected
+   * @weldAccessor __weld_IsConnected
    */
   readonly IsConnected: Accessor<boolean>
   /**
    * @server
    * @customName IsConnected
    */
-  __forge_IsConnected(): boolean
+  __weld_IsConnected(): boolean
   /**
    * @server
-   * @forgeAccessor __forge_IsTimingOut
+   * @weldAccessor __weld_IsTimingOut
    */
   readonly IsTimingOut: Accessor<boolean>
   /**
    * @server
    * @customName IsTimingOut
    */
-  __forge_IsTimingOut(): boolean
-  /** @forgeAccessor __forge_UserID */
+  __weld_IsTimingOut(): boolean
+  /** @weldAccessor __weld_UserID */
   readonly UserID: Accessor<number>
   /** @customName UserID */
-  __forge_UserID(): number
-  /** @forgeAccessor __forge_SteamID */
+  __weld_UserID(): number
+  /** @weldAccessor __weld_SteamID */
   readonly SteamID: Accessor<string>
   /** @customName SteamID */
-  __forge_SteamID(): string
-  /** @forgeAccessor __forge_Ping */
+  __weld_SteamID(): string
+  /** @weldAccessor __weld_Ping */
   readonly Ping: Accessor<number>
   /** @customName Ping */
-  __forge_Ping(): number
+  __weld_Ping(): number
   /**
    * @server
-   * @forgeAccessor __forge_TimeConnected
+   * @weldAccessor __weld_TimeConnected
    */
   readonly TimeConnected: Accessor<number>
   /**
    * @server
    * @customName TimeConnected
    */
-  __forge_TimeConnected(): number
-  /** @forgeAccessor __forge_GetEyeTrace */
+  __weld_TimeConnected(): number
+  /** @weldAccessor __weld_GetEyeTrace */
   readonly GetEyeTrace: Accessor<TraceResult>
   /** @customName GetEyeTrace */
-  __forge_GetEyeTrace(): TraceResult
-  /** @forgeAccessor __forge_GetEyeTraceNoCursor */
+  __weld_GetEyeTrace(): TraceResult
+  /** @weldAccessor __weld_GetEyeTraceNoCursor */
   readonly GetEyeTraceNoCursor: Accessor<TraceResult>
   /** @customName GetEyeTraceNoCursor */
-  __forge_GetEyeTraceNoCursor(): TraceResult
-  /** @forgeAccessor __forge_GetAimVector */
+  __weld_GetEyeTraceNoCursor(): TraceResult
+  /** @weldAccessor __weld_GetAimVector */
   readonly GetAimVector: Accessor<Vector>
   /** @customName GetAimVector */
-  __forge_GetAimVector(): Vector
-  /** @forgeAccessor __forge_GetFOV */
+  __weld_GetAimVector(): Vector
+  /** @weldAccessor __weld_GetFOV */
   readonly GetFOV: Accessor<number>
   /** @customName GetFOV */
-  __forge_GetFOV(): number
-  /** @forgeAccessor __forge_IsFrozen */
+  __weld_GetFOV(): number
+  /** @weldAccessor __weld_IsFrozen */
   readonly IsFrozen: Accessor<boolean>
   /** @customName IsFrozen */
-  __forge_IsFrozen(): boolean
-  /** @forgeAccessor __forge_GetUserGroup */
+  __weld_IsFrozen(): boolean
+  /** @weldAccessor __weld_GetUserGroup */
   readonly GetUserGroup: Accessor<string>
   /** @customName GetUserGroup */
-  __forge_GetUserGroup(): string
-  /** @forgeAccessor __forge_GetWalkSpeed */
+  __weld_GetUserGroup(): string
+  /** @weldAccessor __weld_GetWalkSpeed */
   readonly GetWalkSpeed: Accessor<number>
   /** @customName GetWalkSpeed */
-  __forge_GetWalkSpeed(): number
-  /** @forgeAccessor __forge_GetRunSpeed */
+  __weld_GetWalkSpeed(): number
+  /** @weldAccessor __weld_GetRunSpeed */
   readonly GetRunSpeed: Accessor<number>
   /** @customName GetRunSpeed */
-  __forge_GetRunSpeed(): number
-  /** @forgeAccessor __forge_GetCrouchedWalkSpeed */
+  __weld_GetRunSpeed(): number
+  /** @weldAccessor __weld_GetCrouchedWalkSpeed */
   readonly GetCrouchedWalkSpeed: Accessor<number>
   /** @customName GetCrouchedWalkSpeed */
-  __forge_GetCrouchedWalkSpeed(): number
-  /** @forgeAccessor __forge_GetMaxSpeed */
+  __weld_GetCrouchedWalkSpeed(): number
+  /** @weldAccessor __weld_GetMaxSpeed */
   readonly GetMaxSpeed: Accessor<number>
   /** @customName GetMaxSpeed */
-  __forge_GetMaxSpeed(): number
-  /** @forgeAccessor __forge_GetJumpPower */
+  __weld_GetMaxSpeed(): number
+  /** @weldAccessor __weld_GetJumpPower */
   readonly GetJumpPower: Accessor<number>
   /** @customName GetJumpPower */
-  __forge_GetJumpPower(): number
-  /** @forgeAccessor __forge_GetObserverMode */
+  __weld_GetJumpPower(): number
+  /** @weldAccessor __weld_GetObserverMode */
   readonly GetObserverMode: Accessor<number>
   /** @customName GetObserverMode */
-  __forge_GetObserverMode(): number
-  /** @forgeAccessor __forge_GetWeapons */
+  __weld_GetObserverMode(): number
+  /** @weldAccessor __weld_GetWeapons */
   readonly GetWeapons: Accessor<Weapon[]>
   /** @customName GetWeapons */
-  __forge_GetWeapons(): Weapon[]
-  /** @forgeAccessor __forge_GetHands */
+  __weld_GetWeapons(): Weapon[]
+  /** @weldAccessor __weld_GetHands */
   readonly GetHands: Accessor<Entity>
   /** @customName GetHands */
-  __forge_GetHands(): Entity
+  __weld_GetHands(): Entity
   HasWeapon(id: string): boolean
   GetAmmoCount(ammo: number | string): number
   /** @server */
@@ -473,7 +473,7 @@ export interface Player extends Entity {
   /** @server */
   SetArmor(value: number): void
   ChatPrint(message: string): void
-  /** @forgeCall ChatPrint */
+  /** @weldCall ChatPrint */
   chat(message: string): void
   /** @server */
   SetTeam(team: number): void
@@ -520,19 +520,19 @@ export interface Player extends Entity {
 type Passive = void | undefined
 /**
  * A tuple of return values for a GMod hook whose engine signature has more
- * than one return value. Build it with `multi(...)`; Forge registers a wrapper
+ * than one return value. Build it with `multi(...)`; Weld registers a wrapper
  * that unpacks it into separate Lua return values. It is not a Lua table in
  * the engine ABI.
  */
-export type HookMultiReturn<T extends unknown[]> = T & { readonly __forgeMultiReturn: number }
+export type HookMultiReturn<T extends unknown[]> = T & { readonly __weldMultiReturn: number }
 /**
  * Returns multiple values from a multi-return GM hook handler:
  * `return multi(activity, sequence)`. Returning nothing remains passive.
  */
 export function multi<T extends unknown[]>(...values: T): HookMultiReturn<T> {
   const result = values as HookMultiReturn<T>
-  const marker = result as {__forgeMultiReturn: number}
-  marker.__forgeMultiReturn = values.length
+  const marker = result as {__weldMultiReturn: number}
+  marker.__weldMultiReturn = values.length
   return result
 }
 /** Plain Lua table with unmodelled structure. */
@@ -701,40 +701,40 @@ export interface CTakeDamageInfo {
   GetDamageType(): number
   SetDamageType(type: number): void
   IsDamageType(dmgType: number): boolean
-  /** @forgeAccessor __forge_GetDamageCustom */
+  /** @weldAccessor __weld_GetDamageCustom */
   readonly GetDamageCustom: Accessor<number>
   /** @customName GetDamageCustom */
-  __forge_GetDamageCustom(): number
+  __weld_GetDamageCustom(): number
   SetDamageCustom(DamageType: number): void
-  /** @forgeAccessor __forge_GetDamageForce */
+  /** @weldAccessor __weld_GetDamageForce */
   readonly GetDamageForce: Accessor<Vector>
   /** @customName GetDamageForce */
-  __forge_GetDamageForce(): Vector
+  __weld_GetDamageForce(): Vector
   SetDamageForce(force: Vector): void
-  /** @forgeAccessor __forge_GetDamagePosition */
+  /** @weldAccessor __weld_GetDamagePosition */
   readonly GetDamagePosition: Accessor<Vector>
   /** @customName GetDamagePosition */
-  __forge_GetDamagePosition(): Vector
+  __weld_GetDamagePosition(): Vector
   SetDamagePosition(pos: Vector): void
-  /** @forgeAccessor __forge_GetReportedPosition */
+  /** @weldAccessor __weld_GetReportedPosition */
   readonly GetReportedPosition: Accessor<Vector>
   /** @customName GetReportedPosition */
-  __forge_GetReportedPosition(): Vector
+  __weld_GetReportedPosition(): Vector
   SetReportedPosition(pos: Vector): void
-  /** @forgeAccessor __forge_GetMaxDamage */
+  /** @weldAccessor __weld_GetMaxDamage */
   readonly GetMaxDamage: Accessor<number>
   /** @customName GetMaxDamage */
-  __forge_GetMaxDamage(): number
+  __weld_GetMaxDamage(): number
   SetMaxDamage(maxDamage: number): void
-  /** @forgeAccessor __forge_GetWeapon */
+  /** @weldAccessor __weld_GetWeapon */
   readonly GetWeapon: Accessor<Entity>
   /** @customName GetWeapon */
-  __forge_GetWeapon(): Entity
+  __weld_GetWeapon(): Entity
   SetWeapon(weapon: Entity): void
-  /** @forgeAccessor __forge_IsFallDamage */
+  /** @weldAccessor __weld_IsFallDamage */
   readonly IsFallDamage: Accessor<boolean>
   /** @customName IsFallDamage */
-  __forge_IsFallDamage(): boolean
+  __weld_IsFallDamage(): boolean
 }
 export interface CUserCmd {
   GetButtons(): number
@@ -751,15 +751,15 @@ export interface CUserCmd {
   SetImpulse(impulse: number): void
   IsForced(): boolean
   ClearMovement(): void
-  /** @forgeAccessor __forge_GetMouseX */
+  /** @weldAccessor __weld_GetMouseX */
   readonly GetMouseX: Accessor<number>
   /** @customName GetMouseX */
-  __forge_GetMouseX(): number
+  __weld_GetMouseX(): number
   SetMouseX(speed: number): void
-  /** @forgeAccessor __forge_GetMouseY */
+  /** @weldAccessor __weld_GetMouseY */
   readonly GetMouseY: Accessor<number>
   /** @customName GetMouseY */
-  __forge_GetMouseY(): number
+  __weld_GetMouseY(): number
   SetMouseY(speed: number): void
 }
 export interface CMoveData {
@@ -777,20 +777,20 @@ export interface CMoveData {
   SetOrigin(pos: Vector): void
   GetAngles(): Angle
   SetAngles(ang: Angle): void
-  /** @forgeAccessor __forge_GetOldAngles */
+  /** @weldAccessor __weld_GetOldAngles */
   readonly GetOldAngles: Accessor<Angle>
   /** @customName GetOldAngles */
-  __forge_GetOldAngles(): Angle
+  __weld_GetOldAngles(): Angle
   SetOldAngles(aimAng: Angle): void
-  /** @forgeAccessor __forge_GetButtons */
+  /** @weldAccessor __weld_GetButtons */
   readonly GetButtons: Accessor<number>
   /** @customName GetButtons */
-  __forge_GetButtons(): number
+  __weld_GetButtons(): number
   SetButtons(buttons: number): void
-  /** @forgeAccessor __forge_GetMoveAngles */
+  /** @weldAccessor __weld_GetMoveAngles */
   readonly GetMoveAngles: Accessor<Angle>
   /** @customName GetMoveAngles */
-  __forge_GetMoveAngles(): Angle
+  __weld_GetMoveAngles(): Angle
   SetMoveAngles(dir: Angle): void
 }
 export interface PhysObj {
@@ -805,37 +805,37 @@ export interface PhysObj {
   EnableGravity(enable: boolean): void
   IsAsleep(): boolean
   Wake(): void
-  /** @forgeAccessor __forge_GetAngles */
+  /** @weldAccessor __weld_GetAngles */
   readonly GetAngles: Accessor<Angle>
   /** @customName GetAngles */
-  __forge_GetAngles(): Angle
+  __weld_GetAngles(): Angle
   SetAngles(angles: Angle): void
-  /** @forgeAccessor __forge_GetAngleVelocity */
+  /** @weldAccessor __weld_GetAngleVelocity */
   readonly GetAngleVelocity: Accessor<Vector>
   /** @customName GetAngleVelocity */
-  __forge_GetAngleVelocity(): Vector
+  __weld_GetAngleVelocity(): Vector
   SetAngleVelocity(angularVelocity: Vector): void
   AddAngleVelocity(angularVelocity: Vector): void
-  /** @forgeAccessor __forge_GetMassCenter */
+  /** @weldAccessor __weld_GetMassCenter */
   readonly GetMassCenter: Accessor<Vector>
   /** @customName GetMassCenter */
-  __forge_GetMassCenter(): Vector
+  __weld_GetMassCenter(): Vector
   ApplyForceOffset(impulse: Vector, position: Vector): void
   ApplyTorqueCenter(angularImpulse: Vector): void
-  /** @forgeAccessor __forge_GetEnergy */
+  /** @weldAccessor __weld_GetEnergy */
   readonly GetEnergy: Accessor<number>
   /** @customName GetEnergy */
-  __forge_GetEnergy(): number
+  __weld_GetEnergy(): number
   /**
    * Returns linear and angular damping as two Lua return values.
    * Destructure the result (`const [linear, angular] = phys.GetDamping()`).
    */
   GetDamping(): [number, number] & { readonly __tstlMultiReturn: unknown }
   SetDamping(linearDamping: number, angularDamping: number): void
-  /** @forgeAccessor __forge_GetMaterial */
+  /** @weldAccessor __weld_GetMaterial */
   readonly GetMaterial: Accessor<string>
   /** @customName GetMaterial */
-  __forge_GetMaterial(): string
+  __weld_GetMaterial(): string
   SetMaterial(materialName: string): void
   SetMass(mass: number): void
 }
@@ -854,106 +854,106 @@ export interface CRecipientFilter {
   RemoveAllPlayers(): void
   /**
    * @server
-   * @forgeAccessor __forge_GetCount
+   * @weldAccessor __weld_GetCount
    */
   readonly GetCount: Accessor<number>
   /**
    * @server
    * @customName GetCount
    */
-  __forge_GetCount(): number
+  __weld_GetCount(): number
 }
 export interface Vehicle extends Entity {
-  /** @forgeAccessor __forge_GetDriver */
+  /** @weldAccessor __weld_GetDriver */
   readonly GetDriver: Accessor<Entity>
   /** @customName GetDriver */
-  __forge_GetDriver(): Entity
+  __weld_GetDriver(): Entity
   GetPassenger(passenger: number): Entity
-  /** @forgeAccessor __forge_GetVehicleClass */
+  /** @weldAccessor __weld_GetVehicleClass */
   readonly GetVehicleClass: Accessor<string>
   /** @customName GetVehicleClass */
-  __forge_GetVehicleClass(): string
+  __weld_GetVehicleClass(): string
   SetVehicleClass(className: string): void
   /**
    * @server
-   * @forgeAccessor __forge_GetWheelCount
+   * @weldAccessor __weld_GetWheelCount
    */
   readonly GetWheelCount: Accessor<number>
   /**
    * @server
    * @customName GetWheelCount
    */
-  __forge_GetWheelCount(): number
+  __weld_GetWheelCount(): number
 }
 export interface NPC extends Entity {
   /**
    * @server
-   * @forgeAccessor __forge_GetNPCState
+   * @weldAccessor __weld_GetNPCState
    */
   readonly GetNPCState: Accessor<number>
   /**
    * @server
    * @customName GetNPCState
    */
-  __forge_GetNPCState(): number
+  __weld_GetNPCState(): number
   /** @server */
   SetNPCState(state: number): void
   /**
    * @server
-   * @forgeAccessor __forge_GetTarget
+   * @weldAccessor __weld_GetTarget
    */
   readonly GetTarget: Accessor<Entity>
   /**
    * @server
    * @customName GetTarget
    */
-  __forge_GetTarget(): Entity
+  __weld_GetTarget(): Entity
   /** @server */
   SetTarget(entity: Entity): void
   /**
    * @server
-   * @forgeAccessor __forge_GetEnemy
+   * @weldAccessor __weld_GetEnemy
    */
   readonly GetEnemy: Accessor<NPC>
   /**
    * @server
    * @customName GetEnemy
    */
-  __forge_GetEnemy(): NPC
+  __weld_GetEnemy(): NPC
   /** @server */
   SetEnemy(enemy: Entity, newenemy: boolean): void
   /**
    * @server
-   * @forgeAccessor __forge_GetSquad
+   * @weldAccessor __weld_GetSquad
    */
   readonly GetSquad: Accessor<string>
   /**
    * @server
    * @customName GetSquad
    */
-  __forge_GetSquad(): string
+  __weld_GetSquad(): string
   /** @server */
   SetSquad(name?: string): void
   /**
    * @server
-   * @forgeAccessor __forge_GetActivity
+   * @weldAccessor __weld_GetActivity
    */
   readonly GetActivity: Accessor<number>
   /**
    * @server
    * @customName GetActivity
    */
-  __forge_GetActivity(): number
+  __weld_GetActivity(): number
   /**
    * @server
-   * @forgeAccessor __forge_GetMovementActivity
+   * @weldAccessor __weld_GetMovementActivity
    */
   readonly GetMovementActivity: Accessor<number>
   /**
    * @server
    * @customName GetMovementActivity
    */
-  __forge_GetMovementActivity(): number
+  __weld_GetMovementActivity(): number
   /** @server */
   SetMovementActivity(activity: number): void
   /** @server */
@@ -970,48 +970,48 @@ export interface Panel {
   SetVisible(visible: boolean): void
   /**
    * @client
-   * @forgeAccessor __forge_IsVisible
+   * @weldAccessor __weld_IsVisible
    */
   readonly IsVisible: Accessor<boolean>
   /**
    * @client
    * @customName IsVisible
    */
-  __forge_IsVisible(): boolean
+  __weld_IsVisible(): boolean
   /** @client */
   SetEnabled(enable: boolean): void
   /**
    * @client
-   * @forgeAccessor __forge_IsEnabled
+   * @weldAccessor __weld_IsEnabled
    */
   readonly IsEnabled: Accessor<boolean>
   /**
    * @client
    * @customName IsEnabled
    */
-  __forge_IsEnabled(): boolean
+  __weld_IsEnabled(): boolean
   /** @client */
   SetText(text: string): void
   /**
    * @client
-   * @forgeAccessor __forge_GetText
+   * @weldAccessor __weld_GetText
    */
   readonly GetText: Accessor<string>
   /**
    * @client
    * @customName GetText
    */
-  __forge_GetText(): string
+  __weld_GetText(): string
   /**
    * @client
-   * @forgeAccessor __forge_GetFont
+   * @weldAccessor __weld_GetFont
    */
   readonly GetFont: Accessor<string>
   /**
    * @client
    * @customName GetFont
    */
-  __forge_GetFont(): string
+  __weld_GetFont(): string
   /** @client */
   SetSize(width: number, height: number): void
   /**
@@ -1032,50 +1032,50 @@ export interface Panel {
   SetZPos(zIndex: number): void
   /**
    * @client
-   * @forgeAccessor __forge_GetZPos
+   * @weldAccessor __weld_GetZPos
    */
   readonly GetZPos: Accessor<number>
   /**
    * @client
    * @customName GetZPos
    */
-  __forge_GetZPos(): number
+  __weld_GetZPos(): number
   /** @client */
   SetTooltip(str?: string): void
   /**
    * @client
-   * @forgeAccessor __forge_GetTooltip
+   * @weldAccessor __weld_GetTooltip
    */
   readonly GetTooltip: Accessor<string | undefined>
   /**
    * @client
    * @customName GetTooltip
    */
-  __forge_GetTooltip(): string | undefined
+  __weld_GetTooltip(): string | undefined
   /** @client */
   SetMouseInputEnabled(mouseInput: boolean): void
   /**
    * @client
-   * @forgeAccessor __forge_IsMouseInputEnabled
+   * @weldAccessor __weld_IsMouseInputEnabled
    */
   readonly IsMouseInputEnabled: Accessor<boolean>
   /**
    * @client
    * @customName IsMouseInputEnabled
    */
-  __forge_IsMouseInputEnabled(): boolean
+  __weld_IsMouseInputEnabled(): boolean
   /** @client */
   RequestFocus(): void
   /**
    * @client
-   * @forgeAccessor __forge_HasFocus
+   * @weldAccessor __weld_HasFocus
    */
   readonly HasFocus: Accessor<boolean>
   /**
    * @client
    * @customName HasFocus
    */
-  __forge_HasFocus(): boolean
+  __weld_HasFocus(): boolean
   /** @client */
   MakePopup(): void
   /** @client */
@@ -1704,11 +1704,11 @@ export interface EngineBase { [method: string]: (this: void, self: any, ...args:
 /**
  * Empty runtime base class for a scripted entity. Extend it so `this` inside
  * the class methods is typed as a GMod entity. It is a compile-time-empty
- * class: the engine, not Forge, creates the real entity from the registered
+ * class: the engine, not Weld, creates the real entity from the registered
  * table.
  */
-export class ForgeEntity {}
-export interface ForgeEntity extends Entity {
+export class WeldEntity {}
+export interface WeldEntity extends Entity {
   /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
   BaseClass: EngineBase
 }
@@ -1718,8 +1718,8 @@ export interface ForgeEntity extends Entity {
  * class methods is typed as a GMod weapon. It is a compile-time-empty class;
  * the engine creates the real weapon from the registered table.
  */
-export class ForgeWeapon {}
-export interface ForgeWeapon extends Weapon {
+export class WeldWeapon {}
+export interface WeldWeapon extends Weapon {
   /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
   BaseClass: EngineBase
 }
@@ -1739,17 +1739,17 @@ export declare function Inject(token: string, version: string, realm?: "server" 
 export declare function Optional(): ParameterDecorator
 
 export namespace Logger {
-  export function info(message: string) { print("[" + __forgeId + "] " + message) }
-  export function warn(message: string) { print("[" + __forgeId + "] WARNING: " + message) }
-  export function error(message: string) { ErrorNoHalt("[" + __forgeId + "] " + message + "\n") }
+  export function info(message: string) { print("[" + __weldId + "] " + message) }
+  export function warn(message: string) { print("[" + __weldId + "] WARNING: " + message) }
+  export function error(message: string) { ErrorNoHalt("[" + __weldId + "] " + message + "\n") }
 }
 
 export namespace Timers {
   export function create(id: string, seconds: number, repetitions: number, fn: (this: void) => void) {
-    const key = __forgeId + "." + id
+    const key = __weldId + "." + id
     timer.Create(key, seconds, repetitions, fn)
     const stop = () => timer.Remove(key)
-    __forgeCleanup(stop)
+    __weldCleanup(stop)
     return stop
   }
 }
@@ -1767,8 +1767,8 @@ function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
     const result: any = fn(...args)
     if (result === null || result === undefined) return noValues()
     if (typeof result === 'object' &&
-      (result as {__forgeMultiReturn?: number}).__forgeMultiReturn !== undefined) {
-      return unpack(result as unknown[], 1, (result as {__forgeMultiReturn: number}).__forgeMultiReturn)
+      (result as {__weldMultiReturn?: number}).__weldMultiReturn !== undefined) {
+      return unpack(result as unknown[], 1, (result as {__weldMultiReturn: number}).__weldMultiReturn)
     }
     return result
   }
@@ -1777,10 +1777,10 @@ function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
 
 export namespace Hooks {
   export function add<K extends keyof HookMap>(name: K, id: string, fn: HookMap[K]) {
-    const key = __forgeId + "." + id
+    const key = __weldId + "." + id
     hook.Add(name, key, wrapHook(fn))
     const stop = () => hook.Remove(name, key)
-    __forgeCleanup(stop)
+    __weldCleanup(stop)
     return stop
   }
 }

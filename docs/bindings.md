@@ -1,11 +1,11 @@
 # Typed GMod bindings
 
-Forge ships a curated TypeScript declaration of the Garry's Mod API in
+Weld ships a curated TypeScript declaration of the Garry's Mod API in
 [packages/core/index.ts](../packages/core/index.ts), with ambient globals in
-[packages/core/native.d.ts](../packages/core/native.d.ts). Forge 0.3 widened
-the object model; Forge 0.4 keeps that surface and completes the typed hook set.
+[packages/core/native.d.ts](../packages/core/native.d.ts). Weld 0.3 widened
+the object model; Weld 0.4 keeps that surface and completes the typed hook set.
 The declaration surface remains a curated subset, not a generated complete API.
-Use declaration merging to add missing methods without patching Forge.
+Use declaration merging to add missing methods without patching Weld.
 
 ## Accessors and methods
 
@@ -18,8 +18,8 @@ player.Nick()
 // both become player:Nick()
 ```
 
-The type is `Accessor<T> = T & (() => T)`. `@forgeAccessor` rewrites reads and
-calls to a hidden `__forge_*` method; `@customName` emits the real GMod method
+The type is `Accessor<T> = T & (() => T)`. `@weldAccessor` rewrites reads and
+calls to a hidden `__weld_*` method; `@customName` emits the real GMod method
 name. Parameterised operations and type predicates remain ordinary methods:
 `player.HasWeapon("weapon_crowbar")`, `player.Give("weapon_crowbar")`,
 `player.IsPlayer()`.
@@ -27,7 +27,7 @@ name. Parameterised operations and type predicates remain ordinary methods:
 The same pattern applies to `Entity`, `Weapon`, `Vehicle`, `NPC`, `Panel`,
 `CTakeDamageInfo`, `CUserCmd`, `CMoveData`, `PhysObj` and other supporting
 types. A method used as a value without `()` does not fail TypeScript in a
-string expression, but Forge emits `W-METHOD-VALUE`.
+string expression, but Weld emits `W-METHOD-VALUE`.
 
 ## What is typed
 
@@ -62,7 +62,7 @@ realm tags for compatibility.
 
 ## Everyday APIs (0.5)
 
-Forge 0.5 adds curated bindings for the APIs a normal addon needs without
+Weld 0.5 adds curated bindings for the APIs a normal addon needs without
 leaving TypeScript for raw Lua. They are type declarations and lowering only:
 no runtime wrapper is inserted for these calls.
 
@@ -70,7 +70,7 @@ no runtime wrapper is inserted for these calls.
 
 `GetConVar`, `GetConVarNumber`, `GetConVarString` and `ConVarExists` are shared.
 `CreateConVar` is marked server-only and `CreateClientConVar` client-only as a
-Forge curation (the engine exposes both creation entry points more widely);
+Weld curation (the engine exposes both creation entry points more widely);
 server addons should create replicated/archived server convars and client
 addons should use the client form. The
 `ConVar` interface exposes `GetName`, `GetString`, `GetInt`, `GetFloat`,
@@ -93,7 +93,7 @@ const current = GetConVar("my_addon_mode")
 if (current !== undefined) current.SetInt(1)
 ```
 
-ConVars are engine-global and persist for the Lua state; Forge does not delete
+ConVars are engine-global and persist for the Lua state; Weld does not delete
 them when an addon stops. Prefix names with the addon name and check
 `GetConVar` before calling `CreateConVar` when a reload might re-run the code.
 
@@ -172,7 +172,7 @@ vgui.Register("my_addon_window", {
 const panel = vgui.Create<DPanel>("my_addon_window")
 ```
 
-Derma is client-only, and Forge does not add an automatic panel registry yet:
+Derma is client-only, and Weld does not add an automatic panel registry yet:
 a root panel you create with `vgui.Create` is not removed when the addon stops.
 Remove it from `onStop` if it should not survive a reload. Assigning a callback
 method such as `button.DoClick = () => ...` compiles to the engine assignment
@@ -193,27 +193,27 @@ design and the rejected alternatives are in
 
 ```ts
 @Sent({ name: "myaddon_crate", base: "base_gmodentity", type: "anim" })
-export class Crate extends ForgeEntity {
+export class Crate extends WeldEntity {
   Durability = 100
   @Server() Use(activator: Player) { /* ... */ }
   @Client() OverlayText() { return "Uses: " + this.GetNWInt("uses", 0) }
 }
 
 @Swep({ name: "weapon_myaddon_gun" })
-export class Gun extends ForgeWeapon {
+export class Gun extends WeldWeapon {
   Primary = { ClipSize: 8, DefaultClip: 8, Automatic: false, Ammo: "Pistol" }
   @Server() PrimaryAttack() { /* ... */ }
 }
 ```
 
-- The class is a template. Forge builds one table (field initializers and a
+- The class is a template. Weld builds one table (field initializers and a
   no-argument constructor run once) and registers it with
   `scripted_ents.Register` or `weapons.Register` in both realms; Garry's Mod
   creates the real entities. Registration comes from the realm bundles; no
   generated `lua/entities/*.lua` or `lua/weapons/*.lua` file is needed (verified
   on a real server by `pnpm acceptance`).
 - Options are inline string literals. `name` is the global engine class name,
-  is not prefixed by Forge and must be unique; SWEP names start with `weapon_`.
+  is not prefixed by Weld and must be unique; SWEP names start with `weapon_`.
   `base` defaults to `base_gmodentity` / `weapon_base`; `type` (SENT only) is
   `anim`, `point` or `brush`, default `anim`.
 - Methods use the engine's exact names. `@Server()`/`@Client()` on a method

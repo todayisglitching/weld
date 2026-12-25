@@ -1,4 +1,4 @@
-import { Addon, Hook, Server, type Player } from "@forge/core";
+import { Addon, Hook, Server, type Player } from "@weld/core";
 import { formatMoney } from "shared-library";
 
 @Addon({ name: "welcome" })

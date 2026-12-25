@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document records the decisions behind Forge 0.4.1 (the 0.4 series),
+This document records the decisions behind Weld 0.5,
 including the research that shaped them. It describes what is implemented, not a target design.
 
 ## Constraints
@@ -12,7 +12,7 @@ including the research that shaped them. It describes what is implemented, not a
 - The runtime should be small, have no permanent `Think` maintenance hook, and
   must not pollute the global Lua environment beyond a narrow, versioned
   plugin registry.
-- Several independently built Forge addons must coexist in the same Lua realm.
+- Several independently built Weld addons must coexist in the same Lua realm.
 - A user should be able to write normal classes, inheritance, generics,
   decorators, access modifiers and module imports and get typed diagnostics
   before the game is started.
@@ -23,7 +23,7 @@ including the research that shaped them. It describes what is implemented, not a
 
 ### TypeScriptToLua is the compiler core
 
-Forge does not implement a TypeScript parser or emitter. It uses the TypeScript
+Weld does not implement a TypeScript parser or emitter. It uses the TypeScript
 compiler API for programs, type checks and decorator/type information, and
 TypeScriptToLua 1.34.0 for GLua emission. TSTL compiles classes to prototype
 tables, supplies the Lua helpers it needs and can bundle modules. Its
@@ -39,7 +39,7 @@ explicit migration, not an uncontrolled floating update. The SDK's optional
 Lua helpers are bundled as `lualib_bundle` inside each realm bundle; no
 `require("lualib_bundle")` escapes to the game filesystem.
 
-A concrete bundler trap was found and fixed. Forge's GMod bindings must be an
+A concrete bundler trap was found and fixed. Weld's GMod bindings must be an
 ambient declaration script for TSTL. When the same globals were declared inside
 a `declare global { ... }` block in a `.d.ts` with top-level imports, TSTL
 treated the `print` declaration as a non-ambient symbol and emitted `____print`
@@ -60,11 +60,11 @@ TypeScriptToLua owns translation.
 
 ### Hook coverage and typed bindings (0.2–0.4)
 
-Forge 0.2 introduced the generated `GM:*` hooks, built from a snapshot of the
+Weld 0.2 introduced the generated `GM:*` hooks, built from a snapshot of the
 GMod Wiki pages (name, argument names/types, return values and realm) and then
-curated. Forge 0.4 completes the set at 267 hooks: the five multi-return hooks
+curated. Weld 0.4 completes the set at 267 hooks: the five multi-return hooks
 are modeled with `HookMultiReturn<[...]>` and are built by `multi(...)` from
-`@forge/core`. `@Hook` registration and `Hooks.add` unpack the branded tuple
+`@weld/core`. `@Hook` registration and `Hooks.add` unpack the branded tuple
 into real Lua multiple return values; returning nothing is passive. Raw native
 `hook.Add` is not wrapped and passes the handler's value through unchanged, so
 multi-return hooks must use `@Hook` or `Hooks.add`. Realm classification lives
@@ -75,12 +75,12 @@ follow the same rules. The full list is [hooks.md](hooks.md).
 Auxiliary hook arguments and general bindings use curated interfaces for
 `CTakeDamageInfo`, `CUserCmd`, `CMoveData`, `PhysObj`, `TraceResult`, `CamData`,
 `Player`, `Entity`, `Weapon`, `Vehicle`, `NPC`, `Panel`, `CRecipientFilter`,
-`Vector`, `Angle`, `GameColor` and `VMatrix`. Forge 0.3 expanded this surface
+`Vector`, `Angle`, `GameColor` and `VMatrix`. Weld 0.3 expanded this surface
 with accessors, mutators, PData on `Player`, and multi-return methods
 (`GetBonePosition`, `GetDamping`, `ToHSV`, `Panel:GetSize`/`GetPos`) that use
-TSTL multi-return tuple types. Forge 0.4 keeps this binding surface; its typed
+TSTL multi-return tuple types. Weld 0.4 keeps this binding surface; its typed
 surface gain is the completed multi-return hook set. Zero-argument getters keep
-the `Accessor<T>` + hidden `__forge_*` pattern; parameterised operations remain
+the `Accessor<T>` + hidden `__weld_*` pattern; parameterised operations remain
 ordinary methods. It is still a curated subset, not the complete GMod API;
 declaration merging is the extension point. Realm tags follow the wiki where
 verified; see [bindings.md](bindings.md). Hook handlers return the documented
@@ -91,13 +91,13 @@ addon/class/method and removed on dispose.
 
 ### Compiler warnings and source inspection (0.3)
 
-Forge 0.3 introduced this separation and Forge 0.4 keeps it: hard errors are
+Weld 0.3 introduced this separation and Weld 0.4 keeps it: hard errors are
 reserved for cases the compiler can prove unsafe (a runtime import across
 realms, a skipped SDK alias rewrite, a dynamic loader for a visible global).
 Warnings mark places where the static model is intentionally conservative or
 where information can be erased:
 
-- `W-METHOD-VALUE` — an interface method from the Forge SDK is read as a value
+- `W-METHOD-VALUE` — an interface method from the Weld SDK is read as a value
   rather than called. `player.Nick` does not warn because it is an accessor;
   `player.IsPlayer` does, because it is a function until called.
 - `W-ANY-CAST` — an explicit `as any`/`as unknown` on a value whose type has
@@ -116,19 +116,19 @@ Warnings use the TypeScript checker, not only syntax patterns: method symbols,
 declared types, JSDoc tags and the merged `HookMap` properties are consulted.
 They never change the exit status or suppress emission.
 
-`forge inspect <file>:<line>:<column>` creates the same TypeScript program and
+`weld inspect <file>:<line>:<column>` creates the same TypeScript program and
 prints the syntax node, inferred type, symbol/alias, declaration location,
 JSDoc lowering tags and inferred realm at a source position. It works even when
 the project has errors, so it can be used to explain why the compiler accepted
-or rejected a construct. See [cli.md](cli.md#forge-inspect-filelinecolumn).
+or rejected a construct. See [cli.md](cli.md#weld-inspect-filelinecolumn).
 
 ### gmod-typescript and hand-written bindings
 
 The MIT-licensed [gmod-typescript](https://github.com/lolleko/gmod-typescript)
-generator and its generated typings were evaluated. Forge 0.4 does not vendor
-those definitions: the generated surface is large, and Forge needs a small,
+generator and its generated typings were evaluated. Weld 0.4 does not vendor
+those definitions: the generated surface is large, and Weld needs a small,
 strictly checked subset with realm markers (`@server`, `@client`) and lowering
-metadata (`@forgeCall`, `@forgeGet`) for the compiler. The shipped
+metadata (`@weldCall`, `@weldGet`) for the compiler. The shipped
 [`native.d.ts`](../packages/core/native.d.ts) is a curated ambient surface,
 not a reimplementation of the whole GMod API. The compiler already consumes
 ordinary TypeScript declarations through `paths`, so generated definitions can
@@ -138,16 +138,16 @@ be added behind the same SDK in a later release without changing user code.
 
 The generated layout follows the documented loading model:
 
-- The server and client have separate Lua states. "Shared" in Forge is a
+- The server and client have separate Lua states. "Shared" in Weld is a
   compile-time classification meaning "included in both bundles", not a third
   engine state.
 - Files under `lua/autorun/` are automatically sent to clients; other client
   files need [AddCSLuaFile](https://wiki.facepunch.com/gmod/Global.AddCSLuaFile).
-  Forge's autorun loader calls `AddCSLuaFile` for the client bundle and
+  Weld's autorun loader calls `AddCSLuaFile` for the client bundle and
   `include` for the server bundle on the server, and includes the client
   bundle on the client. See the
   [Lua loading order](https://wiki.facepunch.com/gmod/Lua_Loading_Order).
-- `lua/autorun` order is not a dependency mechanism. Every Forge addon loads
+- `lua/autorun` order is not a dependency mechanism. Every Weld addon loads
   its own runtime; providers with no external dependency publish during
   autorun. A bundle with any external injection registers as pending, and one
   shared `timer.Simple(0, ...)` scheduler starts ready providers to a fixed
@@ -158,25 +158,25 @@ The generated layout follows the documented loading model:
   sequence. No addon depends on another addon's filename.
 - Clients receive the autorun loader as part of the automatic transfer, and
   the client bundle because of the explicit `AddCSLuaFile`. The cache/download
-  limit for a Lua file is 64 KB compressed; Forge applies a conservative
+  limit for a Lua file is 64 KB compressed; Weld applies a conservative
   64,000-byte *raw* guard to the client bundle before emitting and tells the
   author to split the addon. The loader itself is tiny.
 - [Auto Refresh](https://wiki.facepunch.com/gmod/Auto_Refresh) may reload some
   changed client files in a running game, but it is not a full reload of
-  server state, compiled caches, materials or metadata. `forge dev` only
+  server state, compiled caches, materials or metadata. `weld dev` only
   deploys files; it does not claim otherwise.
 - Gamemodes use the
   [gamemode](https://wiki.facepunch.com/gmod/Gamemode) directory layout. A
-  Forge gamemode emits `gamemodes/<name>/<name>.txt`, `gamemode/init.lua` and
+  Weld gamemode emits `gamemodes/<name>/<name>.txt`, `gamemode/init.lua` and
   `gamemode/cl_init.lua`, derives from `sandbox`, and uses the same split
   bundles.
 - GMod hooks are a chain: returning a non-nil value from a hook short-circuits
-  later handlers. Forge's typed hook signatures distinguish passive hooks from
+  later handlers. Weld's typed hook signatures distinguish passive hooks from
   hooks returning a boolean or string, and generated handlers return the
   method's value unchanged. For multi-return hooks the generated wrapper
   unpacks a `multi(...)` tuple into separate Lua return values; raw `hook.Add`
-  is not wrapped. Forge never silently swallows a user return value.
-  Hook IDs are `forge/<addon>/<class-key>/<method>` so two addons cannot
+  is not wrapped. Weld never silently swallows a user return value.
+  Hook IDs are `weld/<addon>/<class-key>/<method>` so two addons cannot
   collide.
 
 ### Lua 5.1 / LuaJIT
@@ -186,7 +186,7 @@ TSTL is configured for `luaTarget: "5.1"`; the generated code avoids 5.2+
 syntax, and the standalone tests run under the system `lua5.1` and `luajit`.
 Regression tests cover byte lengths in network strings, embedded NUL bytes and
 callback `self` conventions. LZMA wire compression is handled by the engine,
-not Forge; Forge does not send executable code at runtime.
+not Weld; Weld does not send executable code at runtime.
 
 ### Cargo and workspace conventions
 
@@ -204,7 +204,7 @@ tested edge cases are in [packages.md](packages.md).
 ### roblox-ts and other inspirations
 
 roblox-ts demonstrated that compile-time transforms and generated registration
-are a better fit for a game platform than a runtime reflection layer. Forge
+are a better fit for a game platform than a runtime reflection layer. Weld
 uses the same general approach for decorators and DI: decorators are erased and
 replaced by generated Lua registrations and constructor calls. It does not copy
 roblox-ts code and does not attempt a TypeScript runtime.
@@ -218,9 +218,9 @@ packages/
                     output assembly and validation
   package-manager/  manifests, lockfile, path/Git resolution, workspaces
   runtime/          bootstrap.lua included in each emitted realm bundle
-  core/             @forge/core decorators, SDK aliases, native bindings, DI
-  network/          @forge/network binary schema and rate limiting
-  drawing/          @forge/drawing immediate-mode helpers
+  core/             @weld/core decorators, SDK aliases, native bindings, DI
+  network/          @weld/network binary schema and rate limiting
+  drawing/          @weld/drawing immediate-mode helpers
 templates/          addon, gamemode, library, plugin project templates
 examples/           thirteen buildable example projects
 tests/              Node tests, Lua mock engine, benchmarks
@@ -229,15 +229,15 @@ docs/               this documentation
 
 There are intentionally no empty `bindings` or `testing` packages. The typed
 bindings live in `packages/core/native.d.ts`; testing is the repository test
-suite plus the `forge test` command, so a placeholder package would add no
+suite plus the `weld test` command, so a placeholder package would add no
 responsibility. `packages/runtime` contains the Lua bootstrap that is embedded
 into each addon; it has no npm entry point.
 
 ## The build pipeline
 
-1. `Forge.toml` is parsed and validated (`readProject`), and the dependency
+1. `Weld.toml` is parsed and validated (`readProject`), and the dependency
    graph is resolved and locked.
-2. `forge` generates an ordinary `tsconfig.json` for diagnostics and editor
+2. `weld` generates an ordinary `tsconfig.json` for diagnostics and editor
    support.
 3. The compiler builds a TypeScript program over the entry, the SDK and all
    reachable dependencies and validates it strictly.
@@ -255,7 +255,7 @@ into each addon; it has no npm entry point.
 9. The addon directory is assembled from generated files and `assets/`, then
    atomically swapped into place. Release output is reproducible byte for
    byte.
-10. In development mode the TSTL source map is kept under `.forge/` and
+10. In development mode the TSTL source map is kept under `.weld/` and
     metadata maps generated lines to the original TypeScript module. This is
     a debugging aid; the engine does not display TypeScript stack traces.
 
@@ -300,7 +300,7 @@ during analysis. See [dependency-injection.md](dependency-injection.md).
 
 ### Plugin ABI and multiple addons
 
-There is one global registry object, `_G.FORGE_ABI_2`. It contains:
+There is one global registry object, `_G.WELD_ABI_2`. It contains:
 
 - a `services` map of contract token to `{ version, instance, consumers }`;
 - a `stop` map of addon ID to a disposer;
@@ -311,7 +311,7 @@ There is one global registry object, `_G.FORGE_ABI_2`. It contains:
 All other runtime state is local to the addon bundle. A provider must have a
 unique token; duplicate providers fail. Consumers check major/minor/patch
 compatibility against the declared range. A plugin is built as its own addon
-and installed separately; Forge does not dynamically download or execute code
+and installed separately; Weld does not dynamically download or execute code
 during play. The compiler emits required-dependency metadata (token, range
 predicate), provided-token metadata and optional-dependency metadata. The
 scheduler starts ready providers first, then consumers, and repeats until no
@@ -323,7 +323,7 @@ fail with `ErrorNoHalt` and dispose partial registrations. Optional dependencies
 never block on absence or an incompatible published service and resolve to nil.
 The runtime `launch` accepts an optional fifth argument for this metadata;
 older four-argument bundles keep legacy behavior. There is no ABI 1 fallback:
-Forge 0.4 emits only ABI 2, so 0.2 compiled plugins must be rebuilt; the old
+Weld 0.4 emits only ABI 2, so 0.2 compiled plugins must be rebuilt; the old
 runtime in standalone 0.2 addons still creates its own ABI 1 registry but is
 never used by 0.4 code. ABI 2's registry shape and required-dependency contract
 are unchanged, so 0.3 plugin bundles keep the same ABI but lack optional
@@ -334,9 +334,9 @@ name.
 
 [`packages/network/index.ts`](../packages/network/index.ts) compiles each
 message schema into sorted field descriptors (including the declared bit sizes)
-at declaration time. Field keys are sorted once, not at packet time. Forge 0.4
+at declaration time. Field keys are sorted once, not at packet time. Weld 0.4
 generates specialized readers and writers for one- and two-field `uint`/`string`
-schemas; Forge 0.5 adds float, boolean, Vector, Angle and bounded arrays and uses
+schemas; Weld 0.5 adds float, boolean, Vector, Angle and bounded arrays and uses
 a general per-field reader/writer path for schemas containing any of those
 kinds. All bounds, bit-budget and direction checks remain in every path. UInt
 fields are validated for integral range, strings for byte length, floats for
@@ -365,7 +365,7 @@ the caller can cache. See [drawing.md](drawing.md).
 
 ### Performance by construction
 
-Forge 0.4 keeps the direct-lowering design and adds two measured fast paths:
+Weld 0.4 keeps the direct-lowering design and adds two measured fast paths:
 network reader/writer specialization described above, and a `Signal` path that
 mutates its listener list in place outside emits while using copy-on-write
 during an emit. Public `Signal` semantics are unchanged; if a listener throws,
@@ -373,7 +373,7 @@ the depth counter remains nonzero exactly as before, so that instance loses the
 in-place path but not the prior observable behavior.
 
 The SDK lowers `player.health` to `player:Health()` and `player.chat(x)` to
-`player:ChatPrint(x)` at compile time (the `@forgeGet`/`@forgeCall` annotations
+`player:ChatPrint(x)` at compile time (the `@weldGet`/`@weldCall` annotations
 on the declarations drive a direct-property-access rewrite). Zero-argument GMod
 getters such as `Nick`, `Alive`, `Armor` or `GetPrintName` are declared as
 callable accessor properties: both `player.Nick` and `player.Nick()` compile to
@@ -390,7 +390,7 @@ services and network validation against hand-written GLua; see
 
 - A realm is not re-transpiled when its transformed module set, SDK version,
   TypeScript version and relevant TSTL options are unchanged. The cache is
-  `.forge/lua-cache` and is keyed by a content hash. Editing only a server file
+  `.weld/lua-cache` and is keyed by a content hash. Editing only a server file
   can still reuse the client bundle. This is realm-level incremental
   compilation, not a module-level incremental compiler.
 - Output includes only files generated from the manifest, the two realm
@@ -401,13 +401,13 @@ services and network validation against hand-written GLua; see
   two fresh copies of the same project produced identical bytes in the
   reproducibility test.
 - Deployment and output replacement compute a content digest and refuse to
-  overwrite unmanaged or modified directories. `forge clean` removes only
-  output Forge created.
+  overwrite unmanaged or modified directories. `weld clean` removes only
+  output Weld created.
 
 ## Security model and trust
 
 - A server trusts its own installed addons and uses Lua code from them. Clients
-  trust AddCSLuaFile scripts from the server by design of Garry's Mod; Forge
+  trust AddCSLuaFile scripts from the server by design of Garry's Mod; Weld
   does not change that trust model.
 - Network payloads are untrusted client data. Types are a developer
   convenience, not a security boundary; the server example re-validates game
@@ -428,7 +428,7 @@ Direct dependencies (verified in the installed package metadata):
 | --- | --- | --- | --- |
 | TypeScript | 5.9.3 | Apache-2.0 | Type checking and Compiler API |
 | TypeScriptToLua | 1.34.0 | MIT | TypeScript to Lua translation |
-| smol-toml | 1.9.1 | BSD-3-Clause | `Forge.toml` parsing and serialisation |
+| smol-toml | 1.9.1 | BSD-3-Clause | `Weld.toml` parsing and serialisation |
 | semver | 7.8.6 | ISC | Version resolution and ranges |
 | @types/node | 22.20.8 | MIT | Build-time Node types |
 | @types/semver | 7.8.0 | MIT | Build-time semver types |
@@ -438,7 +438,7 @@ TSTL's transitive dependencies are MIT, ISC or BSD-3-Clause (for example
 dependency is included. The Lua interpreter used by tests (`lua51`/LuaJIT) is a
 test tool and is not shipped in an addon. gmod-typescript (MIT) was studied but
 no code from it is vendored. The Garry's Mod Wiki was used as documentation;
-no wiki text is shipped. Forge's own source, templates and examples are part of
+no wiki text is shipped. Weld's own source, templates and examples are part of
 this checkout and have no separate published licence in 0.4; add a project
 licence before redistributing.
 
@@ -446,10 +446,10 @@ licence before redistributing.
 
 The compiler, resolver, runtime, networking and example outputs are exercised
 by 83 automated tests, including running compiled GLua under Lua 5.1 and
-LuaJIT against a mock GMod API. In addition, `pnpm acceptance` (Forge 0.4.1)
+LuaJIT against a mock GMod API. In addition, `pnpm acceptance` (Weld 0.4.1)
 runs a repeatable server-side check on a LinuxGSM Docker Compose Garry's Mod
 server: it builds three independently built plugin providers and a consumer,
-deploys temporary `forge-acc-*` addons in reverse load order, restarts, waits
+deploys temporary `weld-acc-*` addons in reverse load order, restarts, waits
 for boot, and verifies the ABI 2 chain, internal and optional DI, a server
 command, a timer, bot-driven hooks, a multi-return hook and network-string
 registration before removing the addons and restarting clean. The 0.4.1 run

@@ -1,5 +1,5 @@
-import { Addon, Client, Command, Logger, Server, type Player } from "@forge/core"
-import { Network } from "@forge/network"
+import { Addon, Client, Command, Logger, Server, type Player } from "@weld/core"
+import { Network } from "@weld/network"
 
 // Networking v2 field kinds: float (32-bit), bool (1 bit), Vector and Angle
 // (54 bits each) and a bounded array of scalars.
@@ -14,7 +14,7 @@ const Snapshot = Network.message("snapshot", {
 @Server()
 @Addon({ name: "net v2 server" })
 export class NetServer {
-  @Command("forge_example_snapshot")
+  @Command("weld_example_snapshot")
   send(player: Player) {
     if (player === undefined) return
     Snapshot.sendToClient(player, {

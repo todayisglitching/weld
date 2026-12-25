@@ -19,7 +19,7 @@ export interface Project {
 type Table = Record<string, unknown>
 export function table(value: unknown, key: string): Table {
   if (!value || typeof value !== 'object' || Array.isArray(value) || value instanceof Date)
-    throw Error(`Expected [${key}] table in Forge.toml`)
+    throw Error(`Expected [${key}] table in Weld.toml`)
   return value as Table
 }
 
@@ -42,8 +42,8 @@ export function below(dir: string, file: string): boolean {
 }
 
 export function manifest(dir: string): Table {
-  const filename = resolve(dir, 'Forge.toml')
-  if (!existsSync(filename)) throw Error(`No ${filename}. Run forge init to create a project.`)
+  const filename = resolve(dir, 'Weld.toml')
+  if (!existsSync(filename)) throw Error(`No ${filename}. Run weld init to create a project.`)
   try {
     return parse(readFileSync(filename, 'utf8'))
   } catch (error) {
@@ -126,7 +126,7 @@ export function workspace(dir: string): { root: string; dirs: string[] } {
   const data = manifest(dir)
   if (data.workspace !== undefined) return { root: dir, dirs: members(dir, data) }
   for (let root = dirname(dir); root !== dirname(root); root = dirname(root)) {
-    if (!existsSync(resolve(root, 'Forge.toml'))) continue
+    if (!existsSync(resolve(root, 'Weld.toml'))) continue
     const parent = manifest(root)
     if (parent.workspace !== undefined) {
       const dirs = members(root, parent)

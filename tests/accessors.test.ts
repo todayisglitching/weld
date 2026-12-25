@@ -8,12 +8,12 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {build} from "../packages/compiler/index.ts"
 
 test("GMod getters work as properties and as calls", t => {
-  const dir=mkdtempSync(join(tmpdir(),"forge accessors ")), fixture=join(dir,"accessors")
+  const dir=mkdtempSync(join(tmpdir(),"weld accessors ")), fixture=join(dir,"accessors")
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   mkdirSync(join(fixture,"src"),{recursive:true})
-  writeFileSync(join(fixture,"Forge.toml"),`[package]\nname = "accessors"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(fixture,"Weld.toml"),`[package]\nname = "accessors"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(fixture,"src/index.ts"),`
-    import { Addon, Hook, Server, type Player } from "@forge/core";
+    import { Addon, Hook, Server, type Player } from "@weld/core";
     @Addon({ name: "accessors" })
     export class Main {
       @Server() @Hook("PlayerInitialSpawn")
@@ -26,7 +26,7 @@ test("GMod getters work as properties and as calls", t => {
   `)
   const p=resolveProject(fixture,{offline:true})[0]
   const {dir:out}=build(p,{release:true})
-  const server=readFileSync(join(out,"lua/forge_accessors/server.lua"),"utf8")
+  const server=readFileSync(join(out,"lua/weld_accessors/server.lua"),"utf8")
   assert.match(server,/player:Nick\(\)/)
   assert.match(server,/player:Health\(\)/)
   assert.doesNotMatch(server,/tostring\(player\.Nick\)|player\.Nick/)

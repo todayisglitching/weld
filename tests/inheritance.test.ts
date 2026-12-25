@@ -8,12 +8,12 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {build} from "../packages/compiler/index.ts"
 
 test("registered subclasses receive arguments for an inherited constructor", t => {
-  const dir=mkdtempSync(join(tmpdir(),"forge inheritance ")), fixture=join(dir,"inherit")
+  const dir=mkdtempSync(join(tmpdir(),"weld inheritance ")), fixture=join(dir,"inherit")
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   mkdirSync(join(fixture,"src"),{recursive:true})
-  writeFileSync(join(fixture,"Forge.toml"),`[package]\nname = "inherit"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(fixture,"Weld.toml"),`[package]\nname = "inherit"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(fixture,"src/index.ts"),`
-    import { Addon, Logger, Service } from "@forge/core";
+    import { Addon, Logger, Service } from "@weld/core";
     @Service() export class A { value = 41 }
     class PlainBase { constructor(public readonly a: A) {} }
     @Service() export class B { constructor(public readonly a: A) {} }

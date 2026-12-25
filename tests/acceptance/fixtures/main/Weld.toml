@@ -1,0 +1,10 @@
+[package]
+name = "weld-acc-main"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[dependencies]
+weld-core = "0.1"
+weld-network = "0.1"
+weld-acc-a-c = { path = "../a-c" }

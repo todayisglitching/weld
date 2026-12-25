@@ -17,7 +17,7 @@ function me:Nick() return "Alice" end
 function me:Nickname() error("wrong player method") end
 function me:Health() return 90 end
 function me:ChatPrint(text) messages[#messages + 1] = text end
-include("autorun/forge_accessors.lua")
+include("autorun/weld_accessors.lua")
 for _, handlers in pairs(hooks.PlayerInitialSpawn) do handlers(me) end
 assert(messages[1] == "Hello, Alice!", messages[1])
 assert(messages[2] == "Again, Alice.", messages[2])

@@ -10,7 +10,7 @@ import { build } from "../packages/compiler/index.ts"
 const root = fileURLToPath(new URL("../", import.meta.url))
 
 // The root tsconfig only covers the CLI, compiler, package manager and tests.
-// These cases run the real Forge pipeline instead, exercising the generated
+// These cases run the real Weld pipeline instead, exercising the generated
 // project graph, SDK paths, module augmentation, realms and dependencies.
 const examples = [
     "hello-world",
@@ -40,7 +40,7 @@ test("real compiler check passes for every example", () => {
 })
 
 function temporary(t: TestContext) {
-    const dir = mkdtempSync(join(tmpdir(), "forge examples "))
+    const dir = mkdtempSync(join(tmpdir(), "weld examples "))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     return dir
 }
@@ -56,8 +56,8 @@ test("real compiler check passes for every template", t => {
         const template = readFileSync(join(root, "templates", type, "index.ts"), "utf8")
         writeFileSync(join(project, "src", "index.ts"), template.replaceAll("__NAME__", name))
         writeFileSync(
-            join(project, "Forge.toml"),
-            `[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "${type}"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`,
+            join(project, "Weld.toml"),
+            `[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "${type}"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`,
         )
         const projects = resolveProject(project, { offline: true })
         assert.equal(projects.length, 1, `${type}: expected exactly one resolved project`)

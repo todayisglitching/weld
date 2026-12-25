@@ -1,4 +1,4 @@
-import { Addon, Command, Logger, Client } from "@forge/core";
+import { Addon, Command, Logger, Client } from "@weld/core";
 
 @Addon({ name: "hello-world" })
 export class HelloWorld {
@@ -7,8 +7,8 @@ export class HelloWorld {
     }
 
     @Client()
-    @Command("forge_hello")
+    @Command("weld_hello")
     hello() {
-        Logger.info("Hello from Forge!");
+        Logger.info("Hello from Weld!");
     }
 }

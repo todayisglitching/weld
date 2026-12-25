@@ -1,4 +1,4 @@
-import { Service, Server, type Player } from "@forge/core"
+import { Service, Server, type Player } from "@weld/core"
 
 export interface Economy {
   balance(player: Player): number

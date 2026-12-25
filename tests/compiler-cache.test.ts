@@ -8,7 +8,7 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {build,clean} from "../packages/compiler/index.ts"
 
 const source = `
-    import { Addon, Hook, Server } from "@forge/core";
+    import { Addon, Hook, Server } from "@weld/core";
     @Addon({ name: "cache-probe" })
     export class CacheProbe {
       @Server() @Hook("PlayerInitialSpawn")
@@ -16,22 +16,22 @@ const source = `
     }
 `
 function fixture(text = source){
-  const dir=mkdtempSync(join(tmpdir(),"forge cache "))
+  const dir=mkdtempSync(join(tmpdir(),"weld cache "))
   mkdirSync(join(dir,"src"))
-  writeFileSync(join(dir,"Forge.toml"),`[package]\nname = "cache-probe"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(dir,"Weld.toml"),`[package]\nname = "cache-probe"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(dir,"src/index.ts"),text)
   return dir
 }
 const dummy=(i:number)=>i.toString(16).padStart(64,"0")
-const cacheEntries=(dir:string)=>readdirSync(join(dir,".forge","lua-cache"))
-const recordPath=(p:{dir:string,outDir:string,name:string})=>join(p.dir,".forge","build-"+
+const cacheEntries=(dir:string)=>readdirSync(join(dir,".weld","lua-cache"))
+const recordPath=(p:{dir:string,outDir:string,name:string})=>join(p.dir,".weld","build-"+
   createHash("sha256").update(join(p.outDir,p.name)).digest("hex"))
 
 test("Cache retention keeps the newest eight entries and removes orphan maps",t=>{
   const dir=fixture()
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const p=resolveProject(dir,{offline:true})[0]
-  const cache=join(dir,".forge","lua-cache")
+  const cache=join(dir,".weld","lua-cache")
   mkdirSync(cache,{recursive:true})
   const old=Date.now()-100000
   for(let i=0;i<12;i++){
@@ -45,7 +45,7 @@ test("Cache retention keeps the newest eight entries and removes orphan maps",t=
   writeFileSync(join(cache,dummy(99)+".lua.map"),"orphan")
   const first=build(p)
   assert.equal(first.cached,false)
-  const server=JSON.parse(readFileSync(join(dir,".forge","server.json"),"utf8"))
+  const server=JSON.parse(readFileSync(join(dir,".weld","server.json"),"utf8"))
   const serverKey=/lua-cache\/([a-f0-9]{64})\.lua\.map/.exec(server.map)![1]
   const names=cacheEntries(dir)
   const lua=names.filter(name=>/^[a-f0-9]{64}\.lua$/.test(name))
@@ -68,13 +68,13 @@ test("Release builds clear stale metadata and clean removes records, cache tmp a
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const p=resolveProject(dir,{offline:true})[0]
   build(p)
-  assert.ok(existsSync(join(dir,".forge","client.json")))
-  assert.ok(existsSync(join(dir,".forge","server.json")))
+  assert.ok(existsSync(join(dir,".weld","client.json")))
+  assert.ok(existsSync(join(dir,".weld","server.json")))
   build(p,{release:true})
-  assert.ok(!existsSync(join(dir,".forge","client.json")))
-  assert.ok(!existsSync(join(dir,".forge","server.json")))
+  assert.ok(!existsSync(join(dir,".weld","client.json")))
+  assert.ok(!existsSync(join(dir,".weld","server.json")))
 
-  const cache=join(dir,".forge","lua-cache")
+  const cache=join(dir,".weld","lua-cache")
   const record=recordPath(p)
   const stale=join(cache,"compile-stale")
   mkdirSync(stale,{recursive:true})
@@ -86,8 +86,8 @@ test("Release builds clear stale metadata and clean removes records, cache tmp a
   assert.ok(!existsSync(join(p.outDir,p.name)))
   assert.ok(!existsSync(record))
   assert.ok(!existsSync(record+".next"))
-  assert.ok(!existsSync(join(dir,".forge","client.json")))
-  assert.ok(!existsSync(join(dir,".forge","server.json")))
+  assert.ok(!existsSync(join(dir,".weld","client.json")))
+  assert.ok(!existsSync(join(dir,".weld","server.json")))
   assert.ok(!existsSync(stale))
   const names=cacheEntries(dir)
   assert.ok(!names.some(name=>/\.tmp-|^compile-/.test(name)))

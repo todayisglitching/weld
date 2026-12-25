@@ -1,11 +1,11 @@
-# Roadmap for Forge 0.4.1–1.0
+# Roadmap for Weld 0.5–1.0
 
 This roadmap is directional, not a schedule. It is ordered by what a person
 writing a real Garry's Mod addon in TypeScript needs next, not by internal
 architecture themes. Versions through 0.5 are specific and testable; 0.6 and
 later are intentionally coarser and will be rewritten from real feedback.
 
-## Starting point: Forge 0.4
+## Starting point: Weld 0.4
 
 - TypeScript 5.9.3 / TypeScriptToLua 1.34.0; Node.js 22.18+.
 - Physical client/server/shared split, 267 typed GMod hooks, generated DI and
@@ -28,7 +28,7 @@ later are intentionally coarser and will be rewritten from real feedback.
    curated subset of `Player`/`Entity`/`Weapon` etc. exists.
 4. No scripted entities (SENT) or weapons (SWEP).
 5. Errors in game point at generated Lua lines, not TypeScript.
-6. Forge itself is installable only as a source checkout; Windows is untested.
+6. Weld itself is installable only as a source checkout; Windows is untested.
 7. The project directory is not under working version control.
 
 ## Rules for the whole range
@@ -39,7 +39,7 @@ later are intentionally coarser and will be rewritten from real feedback.
 - **ABI 2 is the stable plugin ABI.** A breaking runtime change requires a new
   versioned registry and a migration. ABI 1 does not return.
 - **Versions are independent.** Product version, the SDK dependency contract
-  (`forge-core = "0.1"` today) and the plugin ABI have separate policies. Any
+  (`weld-core = "0.1"` today) and the plugin ABI have separate policies. Any
   contract bump ships with a migration note.
 - **Size and performance are release properties.** Measure generated Lua size
   and build time per release. Never silently truncate a bundle or raise the
@@ -54,7 +54,7 @@ later are intentionally coarser and will be rewritten from real feedback.
 - **Pinned toolchain.** TypeScript and TSTL upgrades are migrations, not
   routine bumps.
 - **No new runtime dependency.** The emitted addon is ordinary GLua.
-  `Forge.toml` and the public decorators remain the stable user surface.
+  `Weld.toml` and the public decorators remain the stable user surface.
 - **Evidence over claims.** Docs may only state "verified" for things that were
   actually run, and must say in which version and how.
 
@@ -64,9 +64,9 @@ later are intentionally coarser and will be rewritten from real feedback.
 | --- | --- | --- |
 | 0.4.1 | Foundation | Git history, CI, 0.4 verified in the engine, repeatable acceptance stand |
 | 0.5 | Real addons | Richer networking, everyday GMod API, SENT/SWEP, examples |
-| 0.6 | Developer experience | Lua→TS error mapping, Windows, installable Forge, Workshop metadata, smaller runtime |
+| 0.6 | Developer experience | Lua→TS error mapping, Windows, installable Weld, Workshop metadata, smaller runtime |
 | 0.7 | Lifecycle | Reliable reload/unload, plugin introspection where justified |
-| 0.8 | Dogfooding | Build real addons with Forge, fix what hurts; scale features only on demand |
+| 0.8 | Dogfooding | Build real addons with Weld, fix what hurts; scale features only on demand |
 | 0.9 | Stabilization | Freeze candidates, security review, migrations |
 | 1.0 | Stability | Frozen contracts, SemVer policy |
 
@@ -94,7 +94,7 @@ command, and the 0.4 server run is recorded in the docs.
 ## 0.5 — Real addons
 
 **Goal:** make it possible to write a normal, non-trivial addon in TypeScript
-without leaving Forge for raw Lua.
+without leaving Weld for raw Lua.
 
 Work in this order; each step has its own tests and a commit.
 
@@ -152,14 +152,14 @@ themselves, and all client behaviour waits for the owner's manual checklist.
 
 ## 0.6 — Developer experience
 
-**Goal:** make failures understandable and Forge easy to install and use.
+**Goal:** make failures understandable and Weld easy to install and use.
 
 - Map generated Lua errors and stack lines back to TypeScript (source maps in
-  `.forge` metadata and a helper command or runtime hook that translates a
+  `.weld` metadata and a helper command or runtime hook that translates a
   pasted error).
 - Real Windows support: CI on Windows, path/line-ending checks, documented
   installation.
-- Installable Forge (`npm`/`pnpm` global install from a published package or
+- Installable Weld (`npm`/`pnpm` global install from a published package or
   tarball) instead of a source checkout only.
 - Safe `addon.json` metadata (title, tags, description, ignore), preview
   image, and a documented Workshop upload workflow.
@@ -169,13 +169,13 @@ themselves, and all client behaviour waits for the owner's manual checklist.
 ## 0.7 — Lifecycle
 
 - Controlled reload/unload at runtime with duplicate-hook protection and
-  explicit state rules, guided by actual `forge dev` pain.
+  explicit state rules, guided by actual `weld dev` pain.
 - Read-only ABI 2 introspection only if 0.5/0.6 work shows a concrete need.
 - DI extensions (mixins, deeper hierarchies) only on a demonstrated use case.
 
 ## 0.8 — Dogfooding
 
-- Build at least two non-trivial addons or a small gamemode with Forge as an
+- Build at least two non-trivial addons or a small gamemode with Weld as an
   outside user would. Fix the friction found. Re-plan 0.9 from these results.
 - Candidates, each only if the dogfooding shows a need: client bundle
   splitting, incremental compilation, a package registry, engine HUD benchmark.
@@ -184,7 +184,7 @@ themselves, and all client behaviour waits for the owner's manual checklist.
 
 - Security review of dependency resolution, lockfiles, generated code and the
   plugin boundary; document what the ABI is not (no sandbox).
-- Freeze candidates: public decorators, `Forge.toml` schema, generated addon
+- Freeze candidates: public decorators, `Weld.toml` schema, generated addon
   layout, SDK contract, plugin ABI. Migration notes for every break.
 
 ## 1.0 — Stability

@@ -1,10 +1,10 @@
-# Forge 0.4.1 — быстрый старт для Arch Linux и Zed
+# Weld 0.5 — быстрый старт для Arch Linux и Zed
 
-Forge компилирует TypeScript в обычный самостоятельный аддон Garry's Mod:
+Weld компилирует TypeScript в обычный самостоятельный аддон Garry's Mod:
 отдельные GLua-бандлы для сервера и клиента, без Node.js и без доработки
 движка в готовом аддоне. Node.js нужен только разработчику во время сборки.
 
-Это выпуск Forge 0.4. Английская документация: [README.md](README.md) и [docs/](docs/).
+Это выпуск Weld 0.4. Английская документация: [README.md](README.md) и [docs/](docs/).
 
 ## Установка
 
@@ -12,30 +12,30 @@ Forge компилирует TypeScript в обычный самостоятел
 sudo pacman -S --needed nodejs pnpm git lua51 luajit
 ```
 
-Склонируйте или скопируйте checkout Forge и установите CLI:
+Склонируйте или скопируйте checkout Weld и установите CLI:
 
 ```fish
-cd /путь/к/forge
+cd /путь/к/weld
 pnpm install
 pnpm add -g .
-forge --version
+weld --version
 ```
 
-Если команда `forge` не найдена, выполните `pnpm setup` один раз и
+Если команда `weld` не найдена, выполните `pnpm setup` один раз и
 перезапустите fish. Без глобальной установки можно запускать
-`node /путь/к/forge/bin/forge.mjs <команда>`.
+`node /путь/к/weld/bin/weld.mjs <команда>`.
 
 ## Первый аддон
 
 ```fish
-forge new my-addon
+weld new my-addon
 cd my-addon
-forge build --release
+weld build --release
 ```
 
-`forge new` создаёт `Forge.toml`, `src/index.ts`, `tsconfig.json`, а также
+`weld new` создаёт `Weld.toml`, `src/index.ts`, `tsconfig.json`, а также
 `.zed/settings.json` и `.zed/tasks.json`. Основной файл проекта —
-`Forge.toml`; TypeScript-настройки и задачи редактора генерируются
+`Weld.toml`; TypeScript-настройки и задачи редактора генерируются
 автоматически.
 
 Откройте проект в Zed:
@@ -44,30 +44,30 @@ forge build --release
 zed .
 ```
 
-Языковой сервер TypeScript (vtsls) сразу видит `@forge/core`,
-`@forge/network`, `@forge/drawing` и локальные зависимости. В меню задач
-Zed есть `Forge: build`, `Forge: dev`, `Forge: check`, `Forge: test`.
+Языковой сервер TypeScript (vtsls) сразу видит `@weld/core`,
+`@weld/network`, `@weld/drawing` и локальные зависимости. В меню задач
+Zed есть `Weld: build`, `Weld: dev`, `Weld: check`, `Weld: test`.
 Форматирование обеспечивает встроенная интеграция Zed с Prettier.
-Для работы задач `forge` должен быть в `PATH`.
+Для работы задач `weld` должен быть в `PATH`.
 
 ## Сборка и установка в Garry's Mod
 
 ```fish
 set -x GARRYSMOD "$HOME/.local/share/Steam/steamapps/common/GarrysMod/garrysmod"
 mkdir -p "$GARRYSMOD/addons"
-forge build --release
-forge dev --addons-dir "$GARRYSMOD/addons"
+weld build --release
+weld dev --addons-dir "$GARRYSMOD/addons"
 ```
 
-Путь также можно записать в `Forge.toml`:
+Путь также можно записать в `Weld.toml`:
 
 ```toml
 [dev]
 addons-dir = "/home/alex/.local/share/Steam/steamapps/common/GarrysMod/garrysmod/addons"
 ```
 
-или задать переменной `FORGE_ADDONS_DIR`. Без пути сборка всё равно работает,
-просто файлы не копируются. `forge dev` следит за исходниками, зависимостями
+или задать переменной `WELD_ADDONS_DIR`. Без пути сборка всё равно работает,
+просто файлы не копируются. `weld dev` следит за исходниками, зависимостями
 и ассетами, пересобирает проект и обновляет файлы аддона. Если компиляция
 упала, последняя удачная сборка и установленный аддон не изменяются.
 Это не полноценный Hot Reload: ограничения Auto Refresh описаны в
@@ -80,9 +80,9 @@ addons-dir = "/home/alex/.local/share/Steam/steamapps/common/GarrysMod/garrysmod
 Проверьте окружение и проект:
 
 ```fish
-forge doctor
-forge check
-forge test
+weld doctor
+weld check
+weld test
 ```
 
 ## Примеры
@@ -99,7 +99,7 @@ forge test
 Собрать всё одной командой:
 
 ```fish
-cd /путь/к/forge
+cd /путь/к/weld
 pnpm examples
 ```
 
@@ -120,7 +120,7 @@ cp -r examples/modern-hud/dist/modern-hud "$GARRYSMOD/addons/"
   декораторам, с физическим исключением чужого кода из бандла;
 - зависимости path и Git, транзитивные зависимости, lock-файл, workspace,
   `--locked` и `--offline`, локальный кэш;
-- 267 типизированных хуков GMod с realm-проверками, типами аргументов и возвратов. Все хуки с несколькими возвращаемыми значениями теперь смоделированы: верните `multi(...)` из `@forge/core`; `@Hook` и `Hooks.add` распакуют кортеж в настоящие множественные return, а пустой return остаётся passive. Сырой `hook.Add` не оборачивается, поэтому для таких хуков используйте `@Hook` или `Hooks.add`;
+- 267 типизированных хуков GMod с realm-проверками, типами аргументов и возвратов. Все хуки с несколькими возвращаемыми значениями теперь смоделированы: верните `multi(...)` из `@weld/core`; `@Hook` и `Hooks.add` распакуют кортеж в настоящие множественные return, а пустой return остаётся passive. Сырой `hook.Add` не оборачивается, поэтому для таких хуков используйте `@Hook` или `Hooks.add`;
 - типизированные сети, Drawing, DI и жизненный цикл; в 0.4 сети для малых
   схем генерируют специализированные чтение/запись, а `Signal` использует
   быстрый путь in-place вне emit и copy-on-write во время emit;
@@ -132,7 +132,7 @@ cp -r examples/modern-hud/dist/modern-hud "$GARRYSMOD/addons/"
   сохраняют прежнее поведение, семантика required-зависимостей не изменилась.
   ABI 1 не поддерживается, плагины 0.2 нужно пересобрать; 0.3-бандлы ABI 2
   остаются совместимыми по ABI;
-- варнинги компилятора для неоднозначных мест и `forge inspect file:line:column`
+- варнинги компилятора для неоднозначных мест и `weld inspect file:line:column`
   для просмотра типа и realm в позиции исходника;
 - расширенный типизированный API (`Player`, `Entity`, `Weapon`, `Vector`,
   `Angle`, `VMatrix`, мульти-возвраты методов и т.д.);
@@ -141,13 +141,13 @@ cp -r examples/modern-hud/dist/modern-hud "$GARRYSMOD/addons/"
 ## Ограничения и статус
 
 - Серверная часть проверена в реальном Garry's Mod (LinuxGSM Docker Compose,
-  `gm_construct`, sandbox) стендом `pnpm acceptance` версии 0.4.1: он
-  собирает временный workspace, разворачивает `forge-acc-*` аддоны в обратном
+  `gm_construct`, sandbox) стендом `pnpm acceptance` версии 0.5: он
+  собирает временный workspace, разворачивает `weld-acc-*` аддоны в обратном
   порядке загрузки, перезапускает сервер и проверяет цепочку ABI 2 A → B → C,
   DI, консольную команду, таймер, хуки для бота (`PlayerInitialSpawn`),
   `PlayerSay`, мультивозвратный `CheckPassword` и регистрацию сетевой строки.
   Ошибок Lua не было; временные аддоны удалены, сервер перезапущен чисто.
-  `test-addon` и `modern-hud` пересобраны из исходников Forge 0.4 после
+  `test-addon` и `modern-hud` пересобраны из исходников Weld 0.4 после
   бэкапа и развёрнуты заново. Клиентскую часть владелец проекта проверял
   вручную в реальном клиенте (до 0.4); автоматического клиентского e2e в
   репозитории пока нет, боты не могут отправлять сетевые пакеты, поэтому

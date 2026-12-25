@@ -1,4 +1,4 @@
-import { Addon, Hook, Logger, Server, type Player } from "@forge/core";
+import { Addon, Hook, Logger, Server, type Player } from "@weld/core";
 
 @Addon({ name: "__NAME__" })
 export class Main {

@@ -1,11 +1,11 @@
-import { Addon, Client, Logger, Sent, Server, ForgeEntity, type Player } from "@forge/core"
+import { Addon, Client, Logger, Sent, Server, WeldEntity, type Player } from "@weld/core"
 
 // A scripted entity is a template: Garry's Mod builds the real entity from the
 // registered table, so fields are defaults and methods use the engine's names.
 // Fields must not reuse an Entity accessor name (Health, Index, ...).
-@Sent({ name: "forge_example_crate", base: "base_gmodentity", type: "anim" })
-export class Crate extends ForgeEntity {
-  PrintName = "Forge example crate"
+@Sent({ name: "weld_example_crate", base: "base_gmodentity", type: "anim" })
+export class Crate extends WeldEntity {
+  PrintName = "Weld example crate"
   Spawnable = true
   Durability = 100
 
@@ -32,5 +32,5 @@ export class Crate extends ForgeEntity {
 // file does by being the entry itself.
 @Addon({ name: "sent example" })
 export class SentExample {
-  onStart() { Logger.info("forge_example_crate registered") }
+  onStart() { Logger.info("weld_example_crate registered") }
 }

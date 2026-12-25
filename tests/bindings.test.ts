@@ -7,9 +7,9 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {build} from "../packages/compiler/index.ts"
 
 function fixture(name:string, source:string){
-  const dir=mkdtempSync(join(tmpdir(),"forge bindings "))
+  const dir=mkdtempSync(join(tmpdir(),"weld bindings "))
   mkdirSync(join(dir,"src"))
-  writeFileSync(join(dir,"Forge.toml"),`[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(dir,"Weld.toml"),`[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(dir,"src/index.ts"),source)
   return dir
 }
@@ -19,7 +19,7 @@ const serverBindings=`
     Addon, Hook, Server, type Player, type Weapon, type Entity, type CTakeDamageInfo,
     type NPC, type Vehicle, type PhysObj, type CRecipientFilter, type CUserCmd,
     type CMoveData,
-  } from "@forge/core";
+  } from "@weld/core";
   @Addon({ name: "bindings" })
   export class Bindings {
     @Server() @Hook("PlayerInitialSpawn")
@@ -273,7 +273,7 @@ test("Curated GMod bindings type-check and lower getters and methods", t => {
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const p=resolveProject(dir,{offline:true})[0]
   const {dir:out}=build(p,{release:true})
-  const server=readFileSync(join(out,"lua/forge_bindings/server.lua"),"utf8").replace(/\s+/g," ")
+  const server=readFileSync(join(out,"lua/weld_bindings/server.lua"),"utf8").replace(/\s+/g," ")
 
   // Zero-argument getters lower to the same colon call in property and call form.
   assert.equal((server.match(/player:Team\(\)/g)??[]).length,2)
@@ -322,11 +322,11 @@ test("Curated GMod bindings type-check and lower getters and methods", t => {
   assert.match(server,/ang:RotateAroundAxis\(\s*Vector\(0, 0, 1\), 45\s*\)/)
   assert.match(server,/ang:IsZero\(\)/)
   assert.match(server,/tint:ToHSV\(\)/)
-  assert.doesNotMatch(server,/__forge_/)
+  assert.doesNotMatch(server,/__weld_/)
 })
 
 const clientBindings=`
-  import { Addon, Client, Hook, type Player, type Panel } from "@forge/core";
+  import { Addon, Client, Hook, type Player, type Panel } from "@weld/core";
   @Client() @Addon({ name: "bindingsclient" })
   export class BindingsClient {
     @Hook("HUDPaint")
@@ -370,8 +370,8 @@ test("Client-only bindings emit in the client bundle", t => {
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const p=resolveProject(dir,{offline:true})[0]
   const {dir:out}=build(p,{release:true})
-  const client=readFileSync(join(out,"lua/forge_bindingsclient/client.lua"),"utf8").replace(/\s+/g," ")
-  const server=readFileSync(join(out,"lua/forge_bindingsclient/server.lua"),"utf8")
+  const client=readFileSync(join(out,"lua/weld_bindingsclient/client.lua"),"utf8").replace(/\s+/g," ")
+  const server=readFileSync(join(out,"lua/weld_bindingsclient/server.lua"),"utf8")
   assert.match(client,/player:SetBonePosition\(\s*0,\s*Vector\(0, 0, 0\),\s*Angle\(0, 0, 0\)\s*\)/)
   assert.match(client,/player:EyeAngles\(\)/)
   assert.match(client,/shotgun:GetHoldType\(\)/)
@@ -381,7 +381,7 @@ test("Client-only bindings emit in the client bundle", t => {
   assert.match(client,/panel:GetPos\(\)/)
   assert.match(client,/panel:GetTooltip\(\)/)
   assert.match(client,/panel:RequestFocus\(\)/)
-  assert.doesNotMatch(client,/__forge_/)
+  assert.doesNotMatch(client,/__weld_/)
   assert.doesNotMatch(server,/SetBonePosition|panel:SetText|SetVisible/)
 })
 
@@ -391,7 +391,7 @@ test("Realm tags on new accessors and methods are enforced", t => {
       name:"server-api-client",
       error:/Forbidden client access to server member (SetTeam|TimeConnected)/,
       source:`
-        import { Addon, Client, type Player } from "@forge/core";
+        import { Addon, Client, type Player } from "@weld/core";
         @Addon({ name: "bad-realm-client" })
         export class Bad {
           @Client() run(player: Player) {
@@ -405,7 +405,7 @@ test("Realm tags on new accessors and methods are enforced", t => {
       name:"client-api-server",
       error:/Forbidden server access to client member (SetBonePosition|SetVisible)/,
       source:`
-        import { Addon, Server, type Player, type Panel } from "@forge/core";
+        import { Addon, Server, type Player, type Panel } from "@weld/core";
         @Addon({ name: "bad-realm-server" })
         export class Bad {
           @Server() run(player: Player, panel: Panel) {

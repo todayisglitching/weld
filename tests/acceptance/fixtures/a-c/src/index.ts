@@ -1,5 +1,5 @@
-import { Inject, Logger, Server, Service } from "@forge/core"
-import type { AccB } from "forge-acc-m-b"
+import { Inject, Logger, Server, Service } from "@weld/core"
+import type { AccB } from "weld-acc-m-b"
 
 export interface AccC {
   value(): string

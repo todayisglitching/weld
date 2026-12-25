@@ -1,12 +1,12 @@
 import {
   Addon, Command, Hook, Inject, Logger, Optional, Server, Service, Timers,
   multi, type HookMultiReturn, type Player,
-} from "@forge/core"
-import { Network } from "@forge/network"
-import type { AccC } from "forge-acc-a-c"
+} from "@weld/core"
+import { Network } from "@weld/network"
+import type { AccC } from "weld-acc-a-c"
 import "./entities"
 
-// `ents` is a GMod global that Forge does not bind; type just what the
+// `ents` is a GMod global that Weld does not bind; type just what the
 // acceptance command needs. `this: void` keeps the dot-call lowering.
 interface AnyEnt {
   Durability: number
@@ -52,19 +52,19 @@ export class Acceptance {
   }
 
   @Server()
-  @Command("forge_acc_ping")
+  @Command("weld_acc_ping")
   ping() { Logger.info("ACC_COMMAND __ACC_RUN__") }
 
   @Server()
-  @Command("forge_acc_api")
+  @Command("weld_acc_api")
   api() {
     const run = "__ACC_RUN__"
     // Unique and deliberately not archived: the acceptance stand must not leave
     // persistent server.vdf entries behind. The FCVAR_ARCHIVE value itself is
     // checked by the ACC_FCVAR line below.
-    const convarName = "forge_acc_" + run
+    const convarName = "weld_acc_" + run
     const cv = CreateConVar(convarName, "7", FCVAR_REPLICATED + FCVAR_NOTIFY,
-      "Forge acceptance", 0, 10)
+      "Weld acceptance", 0, 10)
     cv.SetInt(3)
     const value = cv.GetInt()
     const number = GetConVarNumber(convarName, 0)
@@ -76,7 +76,7 @@ export class Acceptance {
       start: Vector(0, 0, 0), endpos: Vector(0, 0, 100), ignoreworld: false,
     })
 
-    const fileName = "forge_acc_" + run + ".json"
+    const fileName = "weld_acc_" + run + ".json"
     const written = file.Write(fileName, json)
     const read = file.Read(fileName, "DATA")
     const exists = file.Exists(fileName, "DATA")
@@ -85,11 +85,11 @@ export class Acceptance {
 
     sound.Play("ambient/water/water_1.wav", Vector(0, 0, 0), 50, 100, 1)
     sound.Add({
-      name: "forge_acc_sound_" + run, channel: 0, volume: 0.5, level: 75, pitch: 100,
-      sound: "sound/forge/acceptance.wav",
+      name: "weld_acc_sound_" + run, channel: 0, volume: 0.5, level: 75, pitch: 100,
+      sound: "sound/weld/acceptance.wav",
     })
 
-    const timerId = "forge_acc_timer_" + run
+    const timerId = "weld_acc_timer_" + run
     timer.Create(timerId, 60, 1, () => {})
     timer.Adjust(timerId, 30)
     const reps = timer.RepsLeft(timerId)
@@ -109,12 +109,12 @@ export class Acceptance {
   }
 
   @Server()
-  @Command("forge_acc_entities")
+  @Command("weld_acc_entities")
   entities() {
     const run = "__ACC_RUN__"
     const bot = player.GetAll()[0] as unknown as AnyEnt
     // SENT: the engine builds the entity from the registered table.
-    const crate = ents.Create("forge_acc_crate")
+    const crate = ents.Create("weld_acc_crate")
     let sent = "sent-nil"
     if (crate !== undefined) {
       crate.Spawn()
@@ -129,14 +129,14 @@ export class Acceptance {
         + " " + uses
     }
     // SWEP: give it to the bot, fire it, read state back, then strip it.
-    bot.Give("weapon_forge_acc_gun")
-    const weapon = bot.GetWeapon("weapon_forge_acc_gun")
+    bot.Give("weapon_weld_acc_gun")
+    const weapon = bot.GetWeapon("weapon_weld_acc_gun")
     let swep = "swep-nil"
     if (weapon !== undefined && weapon.IsValid()) {
       const clip = weapon.GetMaxClip1()
       weapon.PrimaryAttack()
       swep = weapon.GetClass() + " " + clip + " " + weapon.GetNWInt("shots", -1)
-      bot.StripWeapon("weapon_forge_acc_gun")
+      bot.StripWeapon("weapon_weld_acc_gun")
     }
     Logger.info("ACC_ENTITIES " + run + " " + sent + " | " + swep)
   }

@@ -1,6 +1,6 @@
-import { Addon, Command, Logger, Server } from "@forge/core"
+import { Addon, Command, Logger, Server } from "@weld/core"
 
-const FILE = "forge_example_config.json"
+const FILE = "weld_example_config.json"
 
 interface Config { greeting: string; version: number }
 
@@ -10,7 +10,7 @@ export class ConfigExample {
   // Replicated so clients can read it; not archived so the example leaves no
   // entry in server.vdf.
   private readonly greeting = CreateConVar(
-    "forge_example_greeting", "Hello", FCVAR_REPLICATED + FCVAR_NOTIFY, "Example greeting")
+    "weld_example_greeting", "Hello", FCVAR_REPLICATED + FCVAR_NOTIFY, "Example greeting")
 
   onStart() {
     const stored = file.Read(FILE, "DATA")
@@ -19,7 +19,7 @@ export class ConfigExample {
     Logger.info("greeting is " + this.greeting.GetString())
   }
 
-  @Command("forge_example_save")
+  @Command("weld_example_save")
   save() {
     const config: Config = { greeting: this.greeting.GetString(), version: 1 }
     const json = util.TableToJSON(config, true)

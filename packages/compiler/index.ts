@@ -60,7 +60,7 @@ export function remapTstlErrors(message:string,part:{sources:Record<string,strin
 function transpile(part:Part,release:boolean,cache:string,opt:number,entry:string){
   let manifest:string
   try{manifest=require.resolve('typescript-to-lua/package.json')}
-  catch{throw Error('Missing TypeScriptToLua. Run pnpm install in the Forge checkout.')}
+  catch{throw Error('Missing TypeScriptToLua. Run pnpm install in the Weld checkout.')}
   const pkg=JSON.parse(read(manifest))
   const cli=path.resolve(path.dirname(manifest),typeof pkg.bin==='string'?pkg.bin:pkg.bin.tstl)
   const config={
@@ -113,7 +113,7 @@ function tree(dir:string,assets=false){
 const digest=(files:Map<string,Buffer>)=>hash(JSON.stringify([...files].map(([n,b])=>[n,hash(b)]).sort()))
 function output(p:Project){
   const dir=path.join(p.outDir,p.name)
-  const record=path.join(p.dir,'.forge','build-'+hash(dir))
+  const record=path.join(p.dir,'.weld','build-'+hash(dir))
   const next=record+'.next'
   const current=exists(dir)?digest(tree(dir)):undefined
   if(current){
@@ -127,14 +127,14 @@ function output(p:Project){
   return {dir,record,current}
 }
 function clearMeta(p:Project){
-  for(const realm of ['client','server'])fs.rmSync(path.join(p.dir,'.forge',realm+'.json'),{force:true})
+  for(const realm of ['client','server'])fs.rmSync(path.join(p.dir,'.weld',realm+'.json'),{force:true})
 }
 export function clean(p:Project){
   const {dir,record,current}=output(p)
   if(current){fs.rmSync(dir,{recursive:true});fs.rmSync(record,{force:true})}
   fs.rmSync(record+'.next',{force:true})
   clearMeta(p)
-  const cache=path.join(p.dir,'.forge','lua-cache')
+  const cache=path.join(p.dir,'.weld','lua-cache')
   if(exists(cache)?.isDirectory()){
     for(const f of fs.readdirSync(cache)){
       const target=path.join(cache,f)
@@ -159,10 +159,10 @@ const verifyWarning=(p:Project):CompilerWarning=>({
 })
 
 function assemble(p:Project,graph:ReturnType<typeof analyze>,release:boolean){
-  const cache=path.join(p.dir,'.forge','lua-cache')
+  const cache=path.join(p.dir,'.weld','lua-cache')
   const files=tree(path.join(p.dir,'assets'),true)
   const put=(name:string,text:string)=>files.set(name,Buffer.from(text))
-  const id='forge_'+p.name
+  const id='weld_'+p.name
   const gm=p.name.replaceAll('-','_')
   const game=p.type==='gamemode'
   const root=game?'gamemodes/'+gm+'/gamemode/':'lua/'
@@ -170,7 +170,7 @@ function assemble(p:Project,graph:ReturnType<typeof analyze>,release:boolean){
   for(const realm of ['server','client'] as const){
     const part=graph[realm]
     const {lua,key}=transpile(part,release,cache,p.optimization??2,p.entry)
-    const prefix='local __forgeId = "'+p.name+'"\n'+runtime+'\nlaunch(function()\nlocal exports = (function(...)\n'
+    const prefix='local __weldId = "'+p.name+'"\n'+runtime+'\nlaunch(function()\nlocal exports = (function(...)\n'
     const text=prefix+lua+'\nend)()\n'+part.init+'\nend, '+part.deferred+', '+part.requirements+', '+part.provides+', '+part.optionals+')\n'
     if(realm==='client'&&Buffer.byteLength(text)>64000)
       throw Error('Client bundle exceeds the conservative 64 KB AddCSLuaFile budget. Split this addon.')
@@ -192,7 +192,7 @@ function assemble(p:Project,graph:ReturnType<typeof analyze>,release:boolean){
 }
 // check validates the same emitted artifact as build without touching dist.
 function verifyTree(files:Map<string,Buffer>,strict:boolean){
-  const dir=fs.mkdtempSync(path.join(tmpdir(),'forge-check-'))
+  const dir=fs.mkdtempSync(path.join(tmpdir(),'weld-check-'))
   let unverified=false
   try{
     for(const [name,data] of files){
@@ -208,7 +208,7 @@ function warningsFor(p:Project,graph:ReturnType<typeof analyze>,unverified:boole
   return unverified?[...graph.warnings,verifyWarning(p)]:graph.warnings
 }
 function writeMeta(p:Project,meta:{realm:'server'|'client',value:string}[]){
-  for(const m of meta)writeAtomic(path.join(p.dir,'.forge',m.realm+'.json'),m.value)
+  for(const m of meta)writeAtomic(path.join(p.dir,'.weld',m.realm+'.json'),m.value)
 }
 
 export function build(p:Project,opts:{release?:boolean,check?:boolean}={}){
@@ -231,7 +231,7 @@ export function build(p:Project,opts:{release?:boolean,check?:boolean}={}){
     return {dir,cached:true,warnings:warningsFor(p,graph,unverified)}
   }
   fs.mkdirSync(p.outDir,{recursive:true})
-  const temp=fs.mkdtempSync(path.join(p.outDir,'.forge-'))
+  const temp=fs.mkdtempSync(path.join(p.outDir,'.weld-'))
   const backup=dir+'.previous-'+randomUUID()
   let unverified=false,renamed=false
   try{

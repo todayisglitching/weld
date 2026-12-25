@@ -71,7 +71,7 @@ function peer(server: boolean) {
         util: { AddNetworkString(name: string) { names.push(name) } },
         SysTime: () => now, IsValid: (obj: unknown) => !!obj,
         isvector: isVector, isangle: isAngle,
-        __forgeId: "test", __forgeCleanup: (fn: () => void) => cleanups.push(fn),
+        __weldId: "test", __weldCleanup: (fn: () => void) => cleanups.push(fn),
     })
     const api = sdk.Network
     return {
@@ -253,8 +253,8 @@ test("network v2 enforces the total schema bit budget and keeps channel naming",
 
 test("network v2 types infer payloads and reject wrong field types", () => {
     const source = `
-      import { Network } from "@forge/network"
-      import type { Vector, Angle } from "@forge/core"
+      import { Network } from "@weld/network"
+      import type { Vector, Angle } from "@weld/core"
       declare const v: Vector
       declare const a: Angle
       const msg = Network.message("types", {
@@ -287,7 +287,7 @@ test("network v2 types infer payloads and reject wrong field types", () => {
     const opts: ts.CompilerOptions = {
         moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext,
         strict: true, experimentalDecorators: true, types: [], lib: ["lib.es2020.d.ts"],
-        target: ts.ScriptTarget.ES2020, paths: { "@forge/*": [resolve("packages/*/index.ts")] },
+        target: ts.ScriptTarget.ES2020, paths: { "@weld/*": [resolve("packages/*/index.ts")] },
     }
     const host = ts.createCompilerHost(opts)
     const get = host.getSourceFile
@@ -330,22 +330,22 @@ test("network keeps the one/two-field specialized layout and the wide uint/strin
 })
 
 test("compiled network v2 addon round-trips new fields under Lua 5.1/LuaJIT", t => {
-    const dir = mkdtempSync(join(tmpdir(), "forge netv2 "))
+    const dir = mkdtempSync(join(tmpdir(), "weld netv2 "))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     mkdirSync(join(dir, "src"), { recursive: true })
-    writeFileSync(join(dir, "Forge.toml"), `[package]
+    writeFileSync(join(dir, "Weld.toml"), `[package]
 name = "network-probe"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-network = "0.1"
+weld-core = "0.1"
+weld-network = "0.1"
 `)
     writeFileSync(join(dir, "src/index.ts"), `
-      import { Addon, Client, Command, Logger, Server } from "@forge/core"
-      import { Network } from "@forge/network"
+      import { Addon, Client, Command, Logger, Server } from "@weld/core"
+      import { Network } from "@weld/network"
 
       const Types = Network.message("types", {
         f: Network.float(),
@@ -388,10 +388,10 @@ forge-network = "0.1"
         }
       }
     `)
-    execFileSync(process.execPath, [resolve("bin/forge.mjs"), "build", "--release"], {
+    execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], {
         cwd: dir, stdio: ["ignore", "pipe", "pipe"],
     })
-    const interpreters = process.env.FORGE_LUA ? [process.env.FORGE_LUA] : ["lua5.1", "luajit"]
+    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
     let ran = 0
     for (const lua of interpreters) {
         const result = spawnSync(lua, ["tests/network-v2.lua", dir], { encoding: "utf8" })
@@ -403,5 +403,5 @@ forge-network = "0.1"
         assert.match(result.stdout, /NETWORK_V2_LUA_OK/)
         ran++
     }
-    assert.ok(ran, "Install lua5.1 or luajit, or set FORGE_LUA, to run the compiled network probe")
+    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the compiled network probe")
 })

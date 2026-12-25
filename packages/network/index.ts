@@ -263,7 +263,7 @@ export namespace Network {
   }
 
   export function message<S extends Schema>(name: string, schema: S, options: Options = {}) {
-    const channel = (__forgeId + "." + name).toLowerCase()
+    const channel = (__weldId + "." + name).toLowerCase()
     const toServer = options.direction !== "toClient"
     const rate = options.perSecond ?? 5
     if (!integer(rate, 1000) || rate === 0) throw "Expected a positive network rate <= 1000"
@@ -417,7 +417,7 @@ export namespace Network {
       if (listening) throw "Receiver already registered for " + channel
       listening = true
       net.Receive(channel, fn)
-      __forgeCleanup(() => net.Receive(channel, undefined))
+      __weldCleanup(() => net.Receive(channel, undefined))
     }
 
     return {

@@ -1,5 +1,5 @@
-import { Addon, Client, Hook, type GameColor } from "@forge/core"
-import { Draw, Screen } from "@forge/drawing"
+import { Addon, Client, Hook, type GameColor } from "@weld/core"
+import { Draw, Screen } from "@weld/drawing"
 
 // Disable individual replacements for custom gamemodes.
 const hide = { health: true, armor: true, ammo: true }

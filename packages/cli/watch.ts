@@ -19,7 +19,7 @@ function snapshot(projects: Project[]) {
                     projects.some(p => p.outDir === child)) continue;
                 scan(child, all || name === "assets");
             }
-        } else if (all || /(?:\.ts|Forge\.toml|Forge\.lock)$/.test(file)) {
+        } else if (all || /(?:\.ts|Weld\.toml|Weld\.lock)$/.test(file)) {
             files.push(`${file}:${stat.mtimeNs}:${stat.size}`);
         }
     }
@@ -30,8 +30,8 @@ function snapshot(projects: Project[]) {
         scan(p.dir);
         for (const dep of Object.values(p.dependencies)) visit(dep);
     }
-    scan("Forge.toml");
-    scan("Forge.lock");
+    scan("Weld.toml");
+    scan("Weld.lock");
     for (const p of projects) visit(p);
     for (const dir of sdk) scan(dir);
     return files.join("\n");

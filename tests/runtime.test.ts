@@ -8,10 +8,10 @@ import {analyze} from '../packages/compiler/graph.ts'
 
 const runtime=readFileSync(new URL('../packages/runtime/bootstrap.lua',import.meta.url),'utf8')
 function plan(source:string,name='di'){
-  const dir=mkdtempSync(join(tmpdir(),'forge di '))
+  const dir=mkdtempSync(join(tmpdir(),'weld di '))
   try{
     const entry=join(dir,'index.ts')
-    writeFileSync(entry,'import {Service,Hook,Addon,Inject,Optional,Command} from "@forge/core";\n'+source)
+    writeFileSync(entry,'import {Service,Hook,Addon,Inject,Optional,Command} from "@weld/core";\n'+source)
     return analyze({name,version:'0.1.0',entry,dir,outDir:dir,type:'addon',dependencies:{}}).server
   }finally{rmSync(dir,{force:true,recursive:true})}
 }
@@ -56,7 +56,7 @@ end
 `
 function addon(name:string,part:Part,definitions:string){
   return `do
-local __forgeId=${JSON.stringify(name)}
+local __weldId=${JSON.stringify(name)}
 ${runtime}
 launch(function()
 ${definitions}
@@ -67,7 +67,7 @@ end
 `
 }
 function runLua(program:string,label:string){
-  const dir=mkdtempSync(join(tmpdir(),'forge lua '))
+  const dir=mkdtempSync(join(tmpdir(),'weld lua '))
   try{
     const file=join(dir,'runtime.lua')
     writeFileSync(file,program)
@@ -81,7 +81,7 @@ function runLua(program:string,label:string){
       assert.equal(r.status,0,`${label}: ${lua}: ${r.stderr}`)
       ran++
     }
-    assert.ok(ran,'Install lua5.1 or luajit to run the Forge runtime tests')
+    assert.ok(ran,'Install lua5.1 or luajit to run the Weld runtime tests')
   }finally{rmSync(dir,{force:true,recursive:true})}
 }
 
@@ -156,7 +156,7 @@ assert(aStarted==1 and bStarted==1 and cStarted==1)
 assert(seenB and seenB.tag=="B")
 assert(#errors==0,table.concat(errors,"\\n"))
 shutdown()
-assert(not next(FORGE_ABI_2.services))
+assert(not next(WELD_ABI_2.services))
 `
     runLua(program,`chain ${order}`)
   }
@@ -216,13 +216,13 @@ assert(#errors==2,table.concat(errors,"\\n"))
 local text=table.concat(errors,"\\n")
 assert(text:find("Missing or incompatible plugin: missing_req",1,true))
 assert(text:find("Missing or incompatible plugin: mismatch_req (^2.0.0)",1,true))
-assert(FORGE_ABI_2.services.mismatch_req and FORGE_ABI_2.services.mismatch_req.version[1]==1)
-assert(FORGE_ABI_2.stop.reqMissing==nil and FORGE_ABI_2.stop.reqMismatch==nil)
-assert(FORGE_ABI_2.stop.reqProvider~=nil)
-assert(next(FORGE_ABI_2.pending)==nil)
+assert(WELD_ABI_2.services.mismatch_req and WELD_ABI_2.services.mismatch_req.version[1]==1)
+assert(WELD_ABI_2.stop.reqMissing==nil and WELD_ABI_2.stop.reqMismatch==nil)
+assert(WELD_ABI_2.stop.reqProvider~=nil)
+assert(next(WELD_ABI_2.pending)==nil)
 assert(shutdownHooks()==1,"failed pending addons dispose their shutdown hook")
 shutdown()
-assert(#errors==2 and not next(FORGE_ABI_2.services))
+assert(#errors==2 and not next(WELD_ABI_2.services))
 `
   runLua(program,'required dependencies')
 })
@@ -250,13 +250,13 @@ assert(#errors==2,table.concat(errors,"\\n"))
 local text=table.concat(errors,"\\n")
 assert(text:find("Duplicate provider: dup",1,true))
 assert(text:find("Duplicate command: shared_cmd",1,true))
-assert(FORGE_ABI_2.services.dup and FORGE_ABI_2.services.dup.instance.tag=="B1")
-assert(FORGE_ABI_2.stop.dupB2==nil and FORGE_ABI_2.stop.dupB1~=nil)
-assert(FORGE_ABI_2.stop.dupCmdB==nil and FORGE_ABI_2.stop.dupCmdA~=nil)
+assert(WELD_ABI_2.services.dup and WELD_ABI_2.services.dup.instance.tag=="B1")
+assert(WELD_ABI_2.stop.dupB2==nil and WELD_ABI_2.stop.dupB1~=nil)
+assert(WELD_ABI_2.stop.dupCmdB==nil and WELD_ABI_2.stop.dupCmdA~=nil)
 assert(commands.shared_cmd)
-assert(next(FORGE_ABI_2.pending)==nil)
+assert(next(WELD_ABI_2.pending)==nil)
 shutdown()
-assert(#errors==2 and not next(FORGE_ABI_2.services) and not commands.shared_cmd)
+assert(#errors==2 and not next(WELD_ABI_2.services) and not commands.shared_cmd)
 `
   runLua(program,'duplicates')
 })
@@ -280,20 +280,20 @@ assert(#errors==1,table.concat(errors,"\\n"))
 local text=table.concat(errors,"\\n")
 assert(text:find("Duplicate command: foo",1,true),text)
 assert(commands.foo and not commands.Foo)
-assert(FORGE_ABI_2.commands.foo and not FORGE_ABI_2.commands.Foo)
-assert(FORGE_ABI_2.stop.caseCmdA~=nil and FORGE_ABI_2.stop.caseCmdB==nil)
+assert(WELD_ABI_2.commands.foo and not WELD_ABI_2.commands.Foo)
+assert(WELD_ABI_2.stop.caseCmdA~=nil and WELD_ABI_2.stop.caseCmdB==nil)
 commands.foo()
 assert(ran=="A","duplicate addon replaced the original command")
-FORGE_ABI_2.stop.caseCmdA()
-assert(not commands.foo and not FORGE_ABI_2.commands.foo)
+WELD_ABI_2.stop.caseCmdA()
+assert(not commands.foo and not WELD_ABI_2.commands.foo)
 shutdown()
 assert(#errors==1,table.concat(errors,"\\n"))
-assert(not commands.foo and not FORGE_ABI_2.commands.foo)
+assert(not commands.foo and not WELD_ABI_2.commands.foo)
 `
   runLua(program,'command case')
 })
 
-test('A shared FORGE_ABI_2 with missing fields is normalized without replacing the registry',()=>{
+test('A shared WELD_ABI_2 with missing fields is normalized without replacing the registry',()=>{
   const root=plan(`@Service({provide:"legacy_root",version:"1.0.0"}) export class R {}`,'legacyRoot')
   const provider=plan(`@Service({provide:"legacy_svc",version:"1.0.0"}) export class P {
     constructor(@Inject("legacy_root","^1.0.0") readonly root:object){}
@@ -303,24 +303,24 @@ test('A shared FORGE_ABI_2 with missing fields is normalized without replacing t
   }`,'legacyConsumer')
   const program=`
 ${harness}
-_G.FORGE_ABI_2={services={},stop={},commands={},pending={}}
-local registry=FORGE_ABI_2
+_G.WELD_ABI_2={services={},stop={},commands={},pending={}}
+local registry=WELD_ABI_2
 ${addon('legacyRoot',root,`local exports={c0={prototype={____constructor=function(self) self.tag="root" end}}}`)}
-assert(FORGE_ABI_2==registry,"the existing global registry must be reused")
-assert(type(FORGE_ABI_2.services)=="table" and type(FORGE_ABI_2.stop)=="table")
-assert(type(FORGE_ABI_2.commands)=="table" and type(FORGE_ABI_2.pending)=="table")
-assert(FORGE_ABI_2.sequence==0)
-assert(FORGE_ABI_2.scheduled==false)
-assert(FORGE_ABI_2.shuttingDown==false)
+assert(WELD_ABI_2==registry,"the existing global registry must be reused")
+assert(type(WELD_ABI_2.services)=="table" and type(WELD_ABI_2.stop)=="table")
+assert(type(WELD_ABI_2.commands)=="table" and type(WELD_ABI_2.pending)=="table")
+assert(WELD_ABI_2.sequence==0)
+assert(WELD_ABI_2.scheduled==false)
+assert(WELD_ABI_2.shuttingDown==false)
 ${addon('legacyProvider',provider,`local exports={c0={prototype={____constructor=function(self,root) assert(root and root.tag=="root"); self.tag="provider" end}}}`)}
 ${addon('legacyConsumer',consumer,`local exports={c0={prototype={____constructor=function(self,svc) assert(svc and svc.tag=="provider"); self.tag="consumer" end}}}`)}
-assert(FORGE_ABI_2.sequence>=1)
+assert(WELD_ABI_2.sequence>=1)
 flush()
-assert(FORGE_ABI_2.services.legacy_svc and FORGE_ABI_2.services.legacy_svc.instance.tag=="provider")
+assert(WELD_ABI_2.services.legacy_svc and WELD_ABI_2.services.legacy_svc.instance.tag=="provider")
 assert(#errors==0,table.concat(errors,"\\n"))
 shutdown()
 assert(#errors==0,table.concat(errors,"\\n"))
-assert(not next(FORGE_ABI_2.services))
+assert(not next(WELD_ABI_2.services))
 `
   runLua(program,'legacy registry')
 })
@@ -345,7 +345,7 @@ ${addon('reloadConsumer',consumer,`local exports={c0={prototype={
 flush()
 assert(onStartCount==1 and #errors==0,table.concat(errors,"\\n"))
 local seenV1=consumerInstance.svc
-local oldEntry=FORGE_ABI_2.services.reload_svc
+local oldEntry=WELD_ABI_2.services.reload_svc
 assert(oldEntry and oldEntry.instance==seenV1)
 ${addon('reloadProvider',providerV2,`local exports={c0={prototype={
   ____constructor=function(self) self.tag="v2" end
@@ -358,11 +358,11 @@ assert(text:find("reloadConsumer",1,true),text)
 assert(text:find("reload those addons",1,true),text)
 assert(consumerInstance.svc==seenV1,"the consumer still runs with its original instance")
 assert(onStartCount==1)
-assert(FORGE_ABI_2.stop.reloadConsumer~=nil)
-assert(FORGE_ABI_2.services.reload_svc and FORGE_ABI_2.services.reload_svc.instance.tag=="v2")
+assert(WELD_ABI_2.stop.reloadConsumer~=nil)
+assert(WELD_ABI_2.services.reload_svc and WELD_ABI_2.services.reload_svc.instance.tag=="v2")
 shutdown()
 assert(#errors==1,table.concat(errors,"\\n"))
-assert(not next(FORGE_ABI_2.services))
+assert(not next(WELD_ABI_2.services))
 assert(oldEntry.consumers and not next(oldEntry.consumers))
 `
   runLua(program,'stale consumer warning')
@@ -401,30 +401,30 @@ local pConstructed,qConstructed,sStarted,sStopped,commandRan=0,0,0,0,0
 local pInstance
 ${addon('pendingP',pendingProvider,providerBody)}
 ${addon('pendingQ',pendingConsumer,consumerBody)}
-assert(FORGE_ABI_2.pending.pendingP and FORGE_ABI_2.pending.pendingQ)
+assert(WELD_ABI_2.pending.pendingP and WELD_ABI_2.pending.pendingQ)
 ${addon('pendingP',pendingProvider,providerBody)}
-assert(FORGE_ABI_2.pending.pendingP)
-assert(FORGE_ABI_2.stop.pendingQ)
-FORGE_ABI_2.stop.pendingQ()
-assert(not FORGE_ABI_2.pending.pendingQ and not FORGE_ABI_2.stop.pendingQ)
+assert(WELD_ABI_2.pending.pendingP)
+assert(WELD_ABI_2.stop.pendingQ)
+WELD_ABI_2.stop.pendingQ()
+assert(not WELD_ABI_2.pending.pendingQ and not WELD_ABI_2.stop.pendingQ)
 ${addon('lifecycleRoot',root,`local exports={c0={prototype={____constructor=function(self) self.tag="R" end}}}`)}
 flush()
 assert(pConstructed==1 and qConstructed==0)
-assert(FORGE_ABI_2.services.late and FORGE_ABI_2.services.late.instance==pInstance)
+assert(WELD_ABI_2.services.late and WELD_ABI_2.services.late.instance==pInstance)
 assert(#errors==0,table.concat(errors,"\\n"))
 ${addon('runningS',running,runningBody)}
 assert(sStarted==1 and sStopped==0)
-assert(commands.s_cmd and hooks.Think and hooks.Think["forge/runningS/c0/tick"])
+assert(commands.s_cmd and hooks.Think and hooks.Think["weld/runningS/c0/tick"])
 commands.s_cmd()
 assert(commandRan==1)
 ${addon('runningS',running,runningBody)}
 assert(sStarted==2 and sStopped==1)
-assert(commands.s_cmd and hooks.Think and hooks.Think["forge/runningS/c0/tick"])
+assert(commands.s_cmd and hooks.Think and hooks.Think["weld/runningS/c0/tick"])
 commands.s_cmd()
 assert(commandRan==2)
 shutdown()
 assert(sStopped==2)
-assert(not next(FORGE_ABI_2.services) and not next(FORGE_ABI_2.stop) and not next(FORGE_ABI_2.pending))
+assert(not next(WELD_ABI_2.services) and not next(WELD_ABI_2.stop) and not next(WELD_ABI_2.pending))
 assert(#errors==0,table.concat(errors,"\\n"))
 `
   runLua(program,'pending and running lifecycle')
@@ -462,12 +462,12 @@ ${addon('chainA',a,`local exports={c0={prototype={
 flush()
 assert(aStarts==1 and bStarts==1 and c1Starts==1 and c2Starts==1)
 assert(seen1 and seen2 and seen1==seen2 and seen1.tag=="B")
-assert(FORGE_ABI_2.services.chain_b.instance==seen1)
+assert(WELD_ABI_2.services.chain_b.instance==seen1)
 assert(#errors==0,table.concat(errors,"\\n"))
 flush()
 assert(aStarts==1 and bStarts==1 and c1Starts==1 and c2Starts==1)
 shutdown()
-assert(not next(FORGE_ABI_2.services))
+assert(not next(WELD_ABI_2.services))
 `
   runLua(program,'single instance chain')
 })

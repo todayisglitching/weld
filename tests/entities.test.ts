@@ -6,10 +6,10 @@ import { tmpdir } from "node:os"
 import { execFileSync, spawnSync } from "node:child_process"
 import { analyze } from "../packages/compiler/graph.ts"
 
-const head = 'import { Addon, Client, Server, Sent, Swep, ForgeEntity, ForgeWeapon, Hook, Command } from "@forge/core"\n'
+const head = 'import { Addon, Client, Server, Sent, Swep, WeldEntity, WeldWeapon, Hook, Command } from "@weld/core"\n'
 
 function split(files: Record<string, string>) {
-    const dir = mkdtempSync(join(tmpdir(), "forge entities "))
+    const dir = mkdtempSync(join(tmpdir(), "weld entities "))
     try {
         for (const [file, text] of Object.entries(files)) {
             const path = join(dir, "src", file)
@@ -24,41 +24,41 @@ const one = (body: string) => split({ "index.ts": head + body })
 const text = (files: Map<string, string>) => [...files.values()].join("\n")
 
 const rejects: [string, string, RegExp][] = [
-    ["missing name", `@Sent({ base: "base_anim" }) export class A extends ForgeEntity {}`, /Missing name option|'name' is missing/],
-    ["non-literal options", `const n = "x_a"; @Sent({ name: n }) export class A extends ForgeEntity {}`, /Expected a literal string/],
-    ["unknown option", `@Sent({ name: "x_a", color: "red" }) export class A extends ForgeEntity {}`, /Unknown option|does not exist in type 'SentOptions'/],
-    ["bad sent type", `@Sent({ name: "x_a", type: "ai" }) export class A extends ForgeEntity {}`, /SENT type must be anim, point or brush/],
-    ["swep without weapon_ prefix", `@Swep({ name: "blaster" }) export class W extends ForgeWeapon {}`, /must start with weapon_/],
-    ["constructor parameters", `@Sent({ name: "x_a" }) export class A extends ForgeEntity { constructor(n: number) { super() } }`, /cannot have constructor parameters/],
+    ["missing name", `@Sent({ base: "base_anim" }) export class A extends WeldEntity {}`, /Missing name option|'name' is missing/],
+    ["non-literal options", `const n = "x_a"; @Sent({ name: n }) export class A extends WeldEntity {}`, /Expected a literal string/],
+    ["unknown option", `@Sent({ name: "x_a", color: "red" }) export class A extends WeldEntity {}`, /Unknown option|does not exist in type 'SentOptions'/],
+    ["bad sent type", `@Sent({ name: "x_a", type: "ai" }) export class A extends WeldEntity {}`, /SENT type must be anim, point or brush/],
+    ["swep without weapon_ prefix", `@Swep({ name: "blaster" }) export class W extends WeldWeapon {}`, /must start with weapon_/],
+    ["constructor parameters", `@Sent({ name: "x_a" }) export class A extends WeldEntity { constructor(n: number) { super() } }`, /cannot have constructor parameters/],
     ["inherited constructor parameters", `
-        class Base extends ForgeEntity { constructor(n: number) { super() } }
+        class Base extends WeldEntity { constructor(n: number) { super() } }
         @Sent({ name: "x_a" }) export class A extends Base {}`, /cannot have constructor parameters/],
-    ["accessors", `@Sent({ name: "x_a" }) export class A extends ForgeEntity { get v() { return 1 } }`, /do not support getters or setters/],
-    ["arrow-function field", `@Sent({ name: "x_a" }) export class A extends ForgeEntity { f = () => 1 }`, /function-valued field/],
-    ["@Hook method", `@Sent({ name: "x_a" }) export class A extends ForgeEntity { @Hook("Think") t() {} }`, /not supported on SENT\/SWEP/],
-    ["@Command method", `@Sent({ name: "x_a" }) export class A extends ForgeEntity { @Command("x") t() {} }`, /not supported on SENT\/SWEP/],
-    ["@Addon plus @Sent", `@Addon({ name: "x" }) @Sent({ name: "x_a" }) export class A extends ForgeEntity {}`, /cannot also be @Addon/],
-    ["@Sent plus @Swep", `@Sent({ name: "weapon_a" }) @Swep({ name: "weapon_a" }) export class A extends ForgeEntity {}`, /cannot be both @Sent and @Swep/],
-    ["non-exported class", `@Sent({ name: "x_a" }) class A extends ForgeEntity {}`, /concrete named export/],
-    ["abstract class", `@Sent({ name: "x_a" }) export abstract class A extends ForgeEntity {}`, /concrete named export/],
+    ["accessors", `@Sent({ name: "x_a" }) export class A extends WeldEntity { get v() { return 1 } }`, /do not support getters or setters/],
+    ["arrow-function field", `@Sent({ name: "x_a" }) export class A extends WeldEntity { f = () => 1 }`, /function-valued field/],
+    ["@Hook method", `@Sent({ name: "x_a" }) export class A extends WeldEntity { @Hook("Think") t() {} }`, /not supported on SENT\/SWEP/],
+    ["@Command method", `@Sent({ name: "x_a" }) export class A extends WeldEntity { @Command("x") t() {} }`, /not supported on SENT\/SWEP/],
+    ["@Addon plus @Sent", `@Addon({ name: "x" }) @Sent({ name: "x_a" }) export class A extends WeldEntity {}`, /cannot also be @Addon/],
+    ["@Sent plus @Swep", `@Sent({ name: "weapon_a" }) @Swep({ name: "weapon_a" }) export class A extends WeldEntity {}`, /cannot be both @Sent and @Swep/],
+    ["non-exported class", `@Sent({ name: "x_a" }) class A extends WeldEntity {}`, /concrete named export/],
+    ["abstract class", `@Sent({ name: "x_a" }) export abstract class A extends WeldEntity {}`, /concrete named export/],
     ["duplicate engine names", `
-        @Sent({ name: "x_a" }) export class A extends ForgeEntity {}
-        @Sent({ name: "x_a" }) export class B extends ForgeEntity {}`, /Duplicate SENT\/SWEP class name/],
-    ["invalid engine name", `@Sent({ name: "x-a" }) export class A extends ForgeEntity {}`, /Invalid engine class name/],
+        @Sent({ name: "x_a" }) export class A extends WeldEntity {}
+        @Sent({ name: "x_a" }) export class B extends WeldEntity {}`, /Duplicate SENT\/SWEP class name/],
+    ["invalid engine name", `@Sent({ name: "x-a" }) export class A extends WeldEntity {}`, /Invalid engine class name/],
     ["base class getter", `
-        class Base extends ForgeEntity { get v() { return 1 } }
+        class Base extends WeldEntity { get v() { return 1 } }
         @Sent({ name: "x_a" }) export class A extends Base {}`, /do not support getters or setters/],
     ["base class arrow-function field", `
-        class Base extends ForgeEntity { f = () => 1 }
+        class Base extends WeldEntity { f = () => 1 }
         @Sent({ name: "x_a" }) export class A extends Base {}`, /function-valued field/],
     ["base class @Hook method", `
-        class Base extends ForgeEntity { @Hook("Think") t() {} }
+        class Base extends WeldEntity { @Hook("Think") t() {} }
         @Sent({ name: "x_a" }) export class A extends Base {}`, /not supported on SENT\/SWEP/],
     ["grandparent class accessor", `
-        class Root extends ForgeEntity { get v() { return 1 } }
+        class Root extends WeldEntity { get v() { return 1 } }
         class Base extends Root {}
         @Sent({ name: "x_a" }) export class A extends Base {}`, /do not support getters or setters/],
-    ["class-level @Client", `@Client() @Sent({ name: "x_a" }) export class A extends ForgeEntity {}`, /must be shared/],
+    ["class-level @Client", `@Client() @Sent({ name: "x_a" }) export class A extends WeldEntity {}`, /must be shared/],
 ]
 for (const [name, body, error] of rejects) {
     test(`entities: rejects ${name}`, () => {
@@ -69,27 +69,27 @@ for (const [name, body, error] of rejects) {
 test("entities: rejects a class in a client-only file", () => {
     assert.throws(() => split({
         "index.ts": head + `@Addon({ name: "x" }) export class Main {}\nimport "./client/crate"`,
-        "client/crate.ts": head + `@Sent({ name: "x_a" }) export class A extends ForgeEntity {}`,
+        "client/crate.ts": head + `@Sent({ name: "x_a" }) export class A extends WeldEntity {}`,
     }), /must be shared/)
 })
 
 test("entities: rejects a class not imported in one realm", () => {
     assert.throws(() => split({
         "index.ts": head + `@Addon({ name: "x" }) export class Main {}`,
-        "crate.ts": head + `@Sent({ name: "x_a" }) export class A extends ForgeEntity {}`,
+        "crate.ts": head + `@Sent({ name: "x_a" }) export class A extends WeldEntity {}`,
     }), /crate\.ts.*must be reachable from the entry in both realms/)
 })
 
 test("entities: accepts valid sent and swep and registers per realm", () => {
     const { server, client } = one(`
         @Sent({ name: "x_crate", type: "anim" })
-        export class Crate extends ForgeEntity {
+        export class Crate extends WeldEntity {
             Durability = 100
             @Server() Use() { print("SERVER_USE_9Q1") }
             @Client() Draw() { print("CLIENT_DRAW_7K3") }
         }
         @Swep({ name: "weapon_x_gun" })
-        export class Gun extends ForgeWeapon {
+        export class Gun extends WeldWeapon {
             @Server() PrimaryAttack() { print("SERVER_FIRE_4M8") }
         }
         @Addon({ name: "y" }) export class Y { onStart() {} }
@@ -102,7 +102,7 @@ test("entities: accepts valid sent and swep and registers per realm", () => {
     }
     for (const realm of [server, client]) {
     const start = realm.init.search(/:onStart\(\)/)
-    const register = realm.init.indexOf("pcall(__forgeEntityRegister, exports.")
+    const register = realm.init.indexOf("pcall(__weldEntityRegister, exports.")
     assert.ok(register >= 0 && start >= 0 && register < start, "entities must register before addon onStart")
   }
   assert.match(text(server.files), /SERVER_USE_9Q1/)
@@ -114,15 +114,15 @@ test("entities: accepts valid sent and swep and registers per realm", () => {
 // ---- Generated Lua behaviour under a mock engine (lua5.1 / luajit) ----
 
 const probe = `
-  import { Addon, Client, Server, Sent, Swep, ForgeEntity, ForgeWeapon } from "@forge/core"
+  import { Addon, Client, Server, Sent, Swep, WeldEntity, WeldWeapon } from "@weld/core"
 
-  export class BaseCrate extends ForgeEntity {
+  export class BaseCrate extends WeldEntity {
     Durability = 50
     Describe() { return "base" }
     Hello() { return "hello" }
   }
 
-  @Sent({ name: "forge_test_crate", base: "base_gmodentity", type: "anim" })
+  @Sent({ name: "weld_test_crate", base: "base_gmodentity", type: "anim" })
   export class Crate extends BaseCrate {
     PrintName = "Crate"
     Spawnable = true
@@ -132,14 +132,14 @@ const probe = `
     Initialize() { this.BaseClass.Initialize(this) }
   }
 
-  @Swep({ name: "weapon_forge_test_gun" })
-  export class Gun extends ForgeWeapon {
+  @Swep({ name: "weapon_weld_test_gun" })
+  export class Gun extends WeldWeapon {
     Primary = { ClipSize: 6 }
     @Server() PrimaryAttack() { return "fired" }
   }
 
-  @Sent({ name: "forge_test_broken" })
-  export class Broken extends ForgeEntity {
+  @Sent({ name: "weld_test_broken" })
+  export class Broken extends WeldEntity {
     Origin = this.GetPos()
   }
 
@@ -148,16 +148,16 @@ const probe = `
 `
 
 function fixture(source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "forge entities lua "))
+    const dir = mkdtempSync(join(tmpdir(), "weld entities lua "))
     mkdirSync(join(dir, "src"))
-    writeFileSync(join(dir, "Forge.toml"), `[package]
+    writeFileSync(join(dir, "Weld.toml"), `[package]
 name = "ents-probe"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"
 `)
     writeFileSync(join(dir, "src/index.ts"), source)
     return dir
@@ -166,16 +166,16 @@ forge-core = "0.1"
 test("entities: generated registration executes under Lua 5.1/LuaJIT", t => {
     const dir = fixture(probe)
     t.after(() => rmSync(dir, { recursive: true, force: true }))
-    execFileSync(process.execPath, [resolve("bin/forge.mjs"), "build", "--release"], {
+    execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], {
         cwd: dir, stdio: ["ignore", "pipe", "pipe"],
     })
-    const root = join(dir, "dist/ents-probe/lua/forge_ents-probe")
+    const root = join(dir, "dist/ents-probe/lua/weld_ents-probe")
     const server = readFileSync(join(root, "server.lua"), "utf8")
     const client = readFileSync(join(root, "client.lua"), "utf8")
     assert.doesNotMatch(client, /return "used"/)
     assert.doesNotMatch(server, /return "drawn"/)
 
-    const interpreters = process.env.FORGE_LUA ? [process.env.FORGE_LUA] : ["lua5.1", "luajit"]
+    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
     let ran = 0
     for (const lua of interpreters) {
         const result = spawnSync(lua, ["tests/entities.lua", dir], { encoding: "utf8" })
@@ -187,5 +187,5 @@ test("entities: generated registration executes under Lua 5.1/LuaJIT", t => {
         assert.match(result.stdout, /ENTITIES_LUA_OK/)
         ran++
     }
-    assert.ok(ran, "Install lua5.1 or luajit, or set FORGE_LUA, to run the entity probe")
+    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the entity probe")
 })

@@ -97,10 +97,10 @@ export function checkout(
 ): Checkout {
   if (!/^[a-zA-Z0-9_][a-zA-Z0-9_./-]*$/.test(rev) || rev.includes('..'))
     throw Error(`Invalid Git rev: ${rev}`)
-  if (pin && !commitPattern.test(pin)) throw Error('Invalid Git pin in Forge.lock')
-  const base = resolve(process.env.FORGE_HOME || join(homedir(), '.forge'), 'git', sha(origin))
+  if (pin && !commitPattern.test(pin)) throw Error('Invalid Git pin in Weld.lock')
+  const base = resolve(process.env.WELD_HOME || join(homedir(), '.weld'), 'git', sha(origin))
   const repo = join(base, 'objects.git')
-  const ref = 'refs/forge/' + sha(rev)
+  const ref = 'refs/weld/' + sha(rev)
   const git = (...args: string[]) =>
     execFileSync(
       'git',

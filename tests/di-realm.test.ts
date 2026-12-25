@@ -7,7 +7,7 @@ import { analyze } from "../packages/compiler/graph.ts";
 import type { Project } from "../packages/package-manager/index.ts";
 
 function realms(source: string, extra: Record<string, string> = {}) {
-    const dir = mkdtempSync(join(tmpdir(), "forge di realm "));
+    const dir = mkdtempSync(join(tmpdir(), "weld di realm "));
     const entry = join(dir, "src/index.ts");
     try {
         for (const [file, text] of Object.entries({ "index.ts": source, ...extra })) {
@@ -21,14 +21,14 @@ function realms(source: string, extra: Record<string, string> = {}) {
 }
 
 test("SDK alias tags are rejected on non-SDK dependency declarations", () => {
-    const root = mkdtempSync(join(tmpdir(), "forge di alias "));
+    const root = mkdtempSync(join(tmpdir(), "weld di alias "));
     try {
         const app = join(root, "app"), dep = join(root, "dep");
         mkdirSync(join(app, "src"), { recursive: true });
         mkdirSync(join(dep, "src"), { recursive: true });
         writeFileSync(join(dep, "src/index.ts"), `
             export class Contract {
-                /** @forgeGet Safe; RunString("boom"); X */
+                /** @weldGet Safe; RunString("boom"); X */
                 readonly thing: string = ""
             }
         `);
@@ -41,13 +41,13 @@ test("SDK alias tags are rejected on non-SDK dependency declarations", () => {
         const project: Project = { dir: app, name: "app", version: "0.1.0", type: "addon",
             entry: join(app, "src/index.ts"), outDir: join(root, "dist"), dependencies: { dep: dependency } };
         assert.throws(() => analyze(project),
-            /SDK alias tag @forgeGet is only allowed in Forge SDK declarations/);
+            /SDK alias tag @weldGet is only allowed in Weld SDK declarations/);
     } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("required cross-realm token injections are registered only in the provider realm", () => {
     const { server, client, warnings } = realms(`
-        import { Inject, Service } from "@forge/core";
+        import { Inject, Service } from "@weld/core";
         @Service()
         export class Consumer {
             constructor(@Inject("economy", "^1.0.0", "server") readonly economy: object) {}
@@ -66,7 +66,7 @@ test("required cross-realm token injections are registered only in the provider 
 
 test("optional cross-realm token injections are dropped and pass nil", () => {
     const { server, client, warnings } = realms(`
-        import { Inject, Optional, Service } from "@forge/core";
+        import { Inject, Optional, Service } from "@weld/core";
         @Service()
         export class OptionalConsumer {
             constructor(@Optional() @Inject("economy", "^1.0.0", "server") readonly economy?: object) {}
@@ -84,7 +84,7 @@ test("optional cross-realm token injections are dropped and pass nil", () => {
 
 test("typed @Server @Service parameters prune shared consumers instead of claiming the service is missing", () => {
     const { server, client, warnings } = realms(`
-        import { Server, Service } from "@forge/core";
+        import { Server, Service } from "@weld/core";
         @Server() @Service()
         export class Svc {}
         @Service()
@@ -104,7 +104,7 @@ test("typed @Server @Service parameters prune shared consumers instead of claimi
 
 test("consumers of skipped services are skipped transitively in that realm", () => {
     const { server, client, warnings } = realms(`
-        import { Inject, Service } from "@forge/core";
+        import { Inject, Service } from "@weld/core";
         @Service()
         export class Base {
             constructor(@Inject("economy", "^1.0.0", "server") readonly economy: object) {}
@@ -130,7 +130,7 @@ test("consumers of skipped services are skipped transitively in that realm", () 
 
 test("ordinary same-realm and unqualified injections are unchanged", () => {
     const { server, client } = realms(`
-        import { Inject, Optional, Service } from "@forge/core";
+        import { Inject, Optional, Service } from "@weld/core";
         @Service()
         export class Helper {}
         @Service()
@@ -157,7 +157,7 @@ test("ordinary same-realm and unqualified injections are unchanged", () => {
 
 test("prerelease plugin ranges are rejected while stable ranges still compile", () => {
     assert.throws(() => realms(`
-        import { Inject, Service } from "@forge/core";
+        import { Inject, Service } from "@weld/core";
         @Service()
         export class Bad {
             constructor(@Inject("foo", ">1.0.0-0") readonly foo: object) {}
@@ -165,7 +165,7 @@ test("prerelease plugin ranges are rejected while stable ranges still compile", 
     `), /Prerelease plugin contracts are unsupported/);
     for (const range of ["^1.0.0", "~1.2.3", "1.0.0", ">=1.0.0 <2.0.0"]) {
         const { server } = realms(`
-            import { Inject, Service } from "@forge/core";
+            import { Inject, Service } from "@weld/core";
             @Service()
             export class Good {
                 constructor(@Inject("foo", ${JSON.stringify(range)}) readonly foo: object) {}

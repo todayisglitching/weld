@@ -38,25 +38,25 @@ local function makeVector(x, y, z)
     local value = newproxy(true)
     local meta = getmetatable(value)
     meta.__index = { x = x, y = y, z = z }
-    meta.__forgeVector = true
+    meta.__weldVector = true
     return value
 end
 local function makeAngle(p, y, r)
     local value = newproxy(true)
     local meta = getmetatable(value)
     meta.__index = { p = p, y = y, r = r }
-    meta.__forgeAngle = true
+    meta.__weldAngle = true
     return value
 end
 function Vector(x, y, z) return makeVector(x, y, z) end
 function Angle(p, y, r) return makeAngle(p, y, r) end
 function isvector(value)
     local meta = type(value) == "userdata" and getmetatable(value)
-    return meta ~= nil and meta.__forgeVector == true
+    return meta ~= nil and meta.__weldVector == true
 end
 function isangle(value)
     local meta = type(value) == "userdata" and getmetatable(value)
-    return meta ~= nil and meta.__forgeAngle == true
+    return meta ~= nil and meta.__weldAngle == true
 end
 
 hook = {
@@ -129,7 +129,7 @@ end
 -- Client realm: the @Command sends the message.
 resetWorld()
 SERVER, CLIENT = false, true
-include("autorun/forge_network-probe.lua")
+include("autorun/weld_network-probe.lua")
 assert(commands.net_send, "client command was not registered")
 commands.net_send()
 assert(sent, "net.SendToServer was not called")
@@ -142,7 +142,7 @@ captured = {}
 -- Server realm: replay the captured fields through the receiver.
 resetWorld()
 SERVER, CLIENT = true, false
-_G.FORGE_ABI_2 = nil
+_G.WELD_ABI_2 = nil
 incoming = entries
 local console = print
 local output = {}
@@ -151,7 +151,7 @@ print = function(...)
     for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
     output[#output + 1] = table.concat(parts, " ")
 end
-include("autorun/forge_network-probe.lua")
+include("autorun/weld_network-probe.lua")
 flush()
 assert(registered == "network-probe.types", "server did not register the channel")
 assert(receivers["network-probe.types"], "server receiver was not registered")

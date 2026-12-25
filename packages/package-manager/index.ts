@@ -21,7 +21,7 @@ interface Options {
   offline?: boolean
   update?: boolean
 }
-const sdk = /^(?:forge-|@forge\/)(?:core|network|drawing|bindings)$/
+const sdk = /^(?:weld-|@weld\/)(?:core|network|drawing|bindings)$/
 const sdkVersion = '0.1.0'
 const rel = (dir: string, file: string) => relative(dir, file).replaceAll('\\', '/') || '.'
 
@@ -34,19 +34,19 @@ function rangeCheck(name: string, range: string, version: string) {
 }
 
 function registryError(name: string): never {
-  throw Error(`${name}: no Forge registry is available. Provide a path or git dependency.`)
+  throw Error(`${name}: no Weld registry is available. Provide a path or git dependency.`)
 }
 
 function getPins(lock: string): Record<string, unknown> {
-  const data = table(JSON.parse(lock), 'Forge.lock')
-  if (data.format !== 1) throw Error('Unsupported Forge.lock format')
-  return table(data.git, 'Forge.lock git')
+  const data = table(JSON.parse(lock), 'Weld.lock')
+  if (data.format !== 1) throw Error('Unsupported Weld.lock format')
+  return table(data.git, 'Weld.lock git')
 }
 
 export function resolveProject(dir: string, opts: Options = {}): Project[] {
   if (opts.locked && opts.update) throw Error('Cannot update with --locked')
   const { root, dirs } = workspace(dir)
-  const lockFile = resolve(root, 'Forge.lock')
+  const lockFile = resolve(root, 'Weld.lock')
   const old = existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : ''
   if (opts.locked && !old) throw Error(`Missing ${lockFile} with --locked`)
   const pins = old && !opts.update ? getPins(old) : {}
@@ -110,9 +110,9 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
           const rev = stringField(dep.rev ?? 'HEAD', id + '.rev')
           const key = JSON.stringify([source, rev])
           const pin = git[key] ?? pins[key]
-          if (opts.locked && !pin) throw Error(`${id}: Forge.lock needs updating with --locked`)
+          if (opts.locked && !pin) throw Error(`${id}: Weld.lock needs updating with --locked`)
           if (pin !== undefined && (typeof pin !== 'string' || (/^[a-f0-9]{40}$/.test(rev) && rev !== pin)))
-            throw Error(`${id}: invalid Git pin in Forge.lock`)
+            throw Error(`${id}: invalid Git pin in Weld.lock`)
           const tree = checkout(source, origin, rev, pin, opts.offline)
           git[key] = tree.commit
           child = visit(tree.dir, tree)
@@ -136,7 +136,7 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
     throw Error('Duplicate workspace package name')
   const next = JSON.stringify({ format: 1, git, members }, null, 2) + '\n'
   if (old.replaceAll('\r\n', '\n') !== next) {
-    if (opts.locked) throw Error(`${lockFile} needs updating with --locked. Run forge install.`)
+    if (opts.locked) throw Error(`${lockFile} needs updating with --locked. Run weld install.`)
     atomicWrite(lockFile, next)
   }
   return realpathSync(dir) === root ? resolved : resolved.filter((p) => p.dir === realpathSync(dir))
@@ -154,7 +154,7 @@ export function editDependency(
   opts: EditOptions = {},
 ): void {
   if (opts.locked) throw Error('Cannot edit dependencies with --locked')
-  const file = resolve(dir, 'Forge.toml')
+  const file = resolve(dir, 'Weld.toml')
   const original = readFileSync(file, 'utf8')
   const data = manifest(dir)
   readProject(dir, data)

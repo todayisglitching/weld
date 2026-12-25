@@ -1,8 +1,8 @@
 node_modules/
-.forge/
+.weld/
 dist/
 examples/*/tsconfig.json
-examples/*/Forge.lock
+examples/*/Weld.lock
 examples/*/.zed/
 *.log
 .agents/

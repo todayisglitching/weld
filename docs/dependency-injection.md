@@ -1,6 +1,6 @@
 # Dependency injection and plugin services
 
-Forge has two kinds of reusable code, and they use different mechanisms:
+Weld has two kinds of reusable code, and they use different mechanisms:
 
 - A **library** is code bundled into its consumer. Annotating a class in a
   bundled library with `@Service()` makes a singleton for that consumer, but it
@@ -10,7 +10,7 @@ Forge has two kinds of reusable code, and they use different mechanisms:
   and resolves the instance at startup. One provider per token exists in a Lua
   state; every consumer in that state receives the same instance.
 
-TypeScript interfaces disappear at runtime. Forge therefore never reflects on
+TypeScript interfaces disappear at runtime. Weld therefore never reflects on
 constructor parameter interfaces. For bundled classes it uses the resolved
 TypeScript class symbol and generates a direct constructor call; for external
 plugins it uses an explicit string token plus a SemVer compatibility range.
@@ -18,7 +18,7 @@ plugins it uses an explicit string token plus a SemVer compatibility range.
 ## Bundled services
 
 ```ts
-import { Service, type Player } from "@forge/core"
+import { Service, type Player } from "@weld/core"
 
 @Service()
 export class EconomyService {
@@ -67,7 +67,7 @@ lifecycle as on addon classes. Disposal happens in reverse registration order.
   the bundle it is constructed. Use an external token for a dependency that may
   be absent.
 - A registered subclass without its own constructor inherits the base class
-  constructor's injection metadata: Forge follows `extends` to the base class
+  constructor's injection metadata: Weld follows `extends` to the base class
   declaration and passes the resolved arguments. This works for ordinary class
   bases, including abstract and undecorated bases. If the base is a class
   expression/mixin whose declaration cannot be resolved (or has parameters
@@ -80,7 +80,7 @@ A plugin publishes a contract:
 
 ```ts
 // economy/src/index.ts
-import { Server, Service, type Player } from "@forge/core"
+import { Server, Service, type Player } from "@weld/core"
 
 export interface Economy {
   balance(player: Player): number
@@ -108,7 +108,7 @@ token:
 
 ```ts
 // shop/src/index.ts
-import { Addon, Optional, Inject, Server } from "@forge/core"
+import { Addon, Optional, Inject, Server } from "@weld/core"
 import type { Economy } from "economy"
 
 @Server()
@@ -137,7 +137,7 @@ export class Shop {
   Prerelease contract versions are rejected in ABI 2; providers must publish a
   stable three-component version.
 - A required injection whose provider realm is the opposite realm cannot exist
-  in that bundle: Forge skips the consumer's registration there, transfers the
+  in that bundle: Weld skips the consumer's registration there, transfers the
   skip to its dependents and reports `W-DI-REALM`. Optional opposite-realm
   injections drop their metadata and receive `nil`. Direct class-type
   injections infer the provider realm from the injected `@Service` class
@@ -162,7 +162,7 @@ string on both sides is the intended way to keep contract types aligned. The
 runtime registry also stores the version tuple, so incompatible majors,
 minors or patch ranges fail deterministically. Two providers publishing the
 same token in one Lua state cause a startup error. The ABI registry is
-`_G.FORGE_ABI_2`; its surface is services, stop callbacks, command ownership
+`_G.WELD_ABI_2`; its surface is services, stop callbacks, command ownership
 and scheduler state (`pending`, `sequence`, `scheduled`, `shuttingDown`).
 Service entries track their consumers; removing a provider while consumers
 still hold it reports `Service "<token>" was removed while still used by: ...`
@@ -199,8 +199,8 @@ error and its partial registrations are disposed. This means a provider chain
 across independently built addons starts irrespective of addon/file load order,
 and a provider may itself depend on an external service.
 
-Forge 0.4 emits only ABI 2 and has no ABI 1 fallback. Plugins compiled by
-Forge 0.2 must be rebuilt; the registry name changed and ABI 1 addons cannot
+Weld 0.4 emits only ABI 2 and has no ABI 1 fallback. Plugins compiled by
+Weld 0.2 must be rebuilt; the registry name changed and ABI 1 addons cannot
 share services with 0.4 addons. ABI 2's registry and required-dependency
 contract are unchanged: 0.3 ABI 2 bundles remain compatible, but they carry no
 optional metadata and keep the legacy optional scheduling. The runtime

@@ -6,7 +6,7 @@ below were approved as written; recommendations are in bold.
 
 ## 1. Goal
 
-Let a normal Forge addon define a scripted entity or a SWEP as a TypeScript
+Let a normal Weld addon define a scripted entity or a SWEP as a TypeScript
 class, with:
 
 - a typed engine table (`ENT`/`SWEP`) rather than raw Lua hand-written tables;
@@ -17,16 +17,16 @@ class, with:
   typed `GetNW*`/`SetNW*` methods;
 - correct registration in both Lua realms.
 
-No ABI change, no `Forge.toml` change and no change to existing decorators.
+No ABI change, no `Weld.toml` change and no change to existing decorators.
 
 ## 2. Public API
 
 ```ts
-import { Sent, ForgeEntity, Logger, Server, Client, type Player } from "@forge/core"
+import { Sent, WeldEntity, Logger, Server, Client, type Player } from "@weld/core"
 
-@Sent({ name: "forge_crate", base: "base_gmodentity", type: "anim" })
-export class Crate extends ForgeEntity {
-  PrintName = "Forge crate"
+@Sent({ name: "weld_crate", base: "base_gmodentity", type: "anim" })
+export class Crate extends WeldEntity {
+  PrintName = "Weld crate"
   Spawnable = true
   Model = "models/props_c17/oildrum001.mdl"
   Durability = 100
@@ -53,11 +53,11 @@ export class Crate extends ForgeEntity {
 ```
 
 ```ts
-import { Swep, ForgeWeapon } from "@forge/core"
+import { Swep, WeldWeapon } from "@weld/core"
 
-@Swep({ name: "weapon_forge_blaster", base: "weapon_base" })
-export class Blaster extends ForgeWeapon {
-  PrintName = "Forge blaster"
+@Swep({ name: "weapon_weld_blaster", base: "weapon_base" })
+export class Blaster extends WeldWeapon {
+  PrintName = "Weld blaster"
   Spawnable = true
   ViewModel = "models/weapons/v_pistol.mdl"
   WorldModel = "models/weapons/w_pistol.mdl"
@@ -83,27 +83,27 @@ Swep(options: { name: string; base?: string }): ClassDecorator
 ```
 
 The decorators are deliberately named `Sent`/`Swep`, not `Entity`/`Weapon`.
-`@forge/core` already exports the `Entity`/`Weapon` types, and Garry's Mod has a
+`@weld/core` already exports the `Entity`/`Weapon` types, and Garry's Mod has a
 global `Entity(id)` constructor function; importing a value named `Entity`
 would shadow that global in the addon file. `Sent`/`Swep` are the engine's own
 terms and avoid the collision. (Aliases with the `Entity`/`Weapon` names are
 possible if the owner prefers them; they would carry the same shadowing caveat.)
 
-- `name` is required and is the global engine class name. Forge does not
+- `name` is required and is the global engine class name. Weld does not
   prefix it. Use an addon-unique name (for example `myaddon_crate`). A SWEP
   name must start with `weapon_`.
 - `base` defaults to `base_gmodentity` for `@Sent` and `weapon_base` for
   `@Swep`. The default SENT type is `anim`.
-- `ForgeEntity`/`ForgeWeapon` are empty runtime classes merged with the
+- `WeldEntity`/`WeldWeapon` are empty runtime classes merged with the
   existing `Entity`/`Weapon` interfaces, so `this` inside methods is typed as
   an entity/weapon (including `GetNW*`/`SetNW*`, `BaseClass`, `Remove`, ...).
 - A class may extend another `@Sent`/`@Swep` class instead of
-  `ForgeEntity`/`ForgeWeapon`; it then inherits that class's TypeScript
+  `WeldEntity`/`WeldWeapon`; it then inherits that class's TypeScript
   fields and methods.
 
 ## 3. Class-to-engine-table model
 
-A SENT/SWEP class is a **template**, not an object Forge constructs per spawn.
+A SENT/SWEP class is a **template**, not an object Weld constructs per spawn.
 GMod itself creates real entities and copies the registered table. The
 generated code therefore:
 
@@ -126,7 +126,7 @@ table-valued fields are deep-copied per entity. Therefore:
   in `Initialize` (the normal GMod rule);
 - `BaseClass.Initialize(self)` and `BaseClass.Think(self)` work as in ordinary
   GMod code;
-- no per-entity Forge runtime object or constructor wrapper is needed.
+- no per-entity Weld runtime object or constructor wrapper is needed.
 
 Registration is planned **programmatically from the generated realm bundles**
 (no generated `lua/entities/*.lua` or `lua/weapons/*.lua` files). The client
@@ -148,7 +148,7 @@ Two independent inheritance axes:
   the TypeScript base class.
 
 `super.Initialize()` therefore calls the TypeScript base method, while
-`this.BaseClass.Initialize(this)` calls the engine base. Both are legal. Forge
+`this.BaseClass.Initialize(this)` calls the engine base. Both are legal. Weld
 does not automatically call either one; the class follows normal GMod rules.
 
 ## 5. Realms
@@ -180,7 +180,7 @@ does not automatically call either one; the class follows normal GMod rules.
 - A no-argument constructor (or field initializers) runs once at registration
   to create the template. Constructors with parameters, constructor
   dependency injection, getters/setters and arrow-function field initializers
-  are rejected in entity/weapon classes: they either need a per-instance Forge
+  are rejected in entity/weapon classes: they either need a per-instance Weld
   object or a TSTL instance metatable that the engine table does not have.
 - Class names are global and are never removed by addon stop. Re-including the
   addon re-registers the table; GMod's `Register` updates existing entities.
@@ -202,7 +202,7 @@ addons show the boilerplate is painful.
 ## 8. Compiler changes (after approval)
 
 - `packages/core/index.ts`: `Sent`/`Swep` decorator declarations,
-  `ForgeEntity`/`ForgeWeapon` classes + merged interfaces, `BaseClass`/`Base`/
+  `WeldEntity`/`WeldWeapon` classes + merged interfaces, `BaseClass`/`Base`/
   `Type` typing.
 - `packages/compiler/graph.ts`: accept the two decorators; validate the class
   shape (exported, concrete, named, shared context, no constructor parameters,
@@ -252,7 +252,7 @@ the new part is the table construction and registration.
 ## 11. Decisions for approval
 
 1. Decorators/options: `@Sent({ name, base?, type? })` and
-   `@Swep({ name, base? })`; `ForgeEntity`/`ForgeWeapon` base classes. The
+   `@Swep({ name, base? })`; `WeldEntity`/`WeldWeapon` base classes. The
    names avoid the global `Entity` collision; aliases are optional.
 2. Programmatic registration in both realm bundles (file shims only as a
    fallback if engine testing demands them).

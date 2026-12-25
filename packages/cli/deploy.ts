@@ -5,7 +5,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { Project } from "../package-manager/index.ts";
 
 export function addonsPath(project?: Project, override?: string) {
-    const dir = override ?? process.env.FORGE_ADDONS_DIR ?? project?.addonsDir;
+    const dir = override ?? process.env.WELD_ADDONS_DIR ?? project?.addonsDir;
     if (!dir) return;
     const root = realpathSync(dir);
     if (!lstatSync(root).isDirectory()) throw Error(`Expected an addons directory at ${root}`);
@@ -36,7 +36,7 @@ export function deploy(project: Project, output: string, root: string) {
     for (const [a, b] of [[from, dest], [dest, from], [dest, realpathSync(project.dir)]]) {
         if (a === b || b.startsWith(a + sep)) throw Error(`Overlapping deployment paths: ${a} and ${b}`);
     }
-    const records = resolve(project.dir, ".forge", "deployed");
+    const records = resolve(project.dir, ".weld", "deployed");
     const record = join(records, createHash("sha256").update(dest).digest("hex"));
     const next = fingerprint(from);
     const exists = lstatSync(dest, { throwIfNoEntry: false });
@@ -49,7 +49,7 @@ export function deploy(project: Project, output: string, root: string) {
     }
 
     mkdirSync(records, { recursive: true });
-    const staging = mkdtempSync(join(root, ".forge-"));
+    const staging = mkdtempSync(join(root, ".weld-"));
     const backup = join(staging, "previous");
     const fresh = join(staging, "fresh");
     try {

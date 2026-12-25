@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Forge 0.4.1: TypeScript -> Lua (GLua) toolchain for Garry's Mod addons/gamemodes (strict TS, realm split, DI, plugin ABI 2).
+Weld 0.5: TypeScript -> Lua (GLua) toolchain for Garry's Mod addons/gamemodes (strict TS, realm split, DI, plugin ABI 2).
 Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3, TypeScriptToLua 1.34.0, smol-toml, semver; Lua 5.1/LuaJIT for tests.
 
 ## Start here
@@ -17,7 +17,7 @@ Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3
 - `pnpm check` — `tsc --noEmit` (covers cli, compiler, package-manager, tests only).
 - `pnpm test` — `node --test` on `tests/*.test.ts` (needs `lua5.1`, `luajit`; concurrency=1).
 - Single: `node --test tests/<name>.test.ts`.
-- `pnpm examples` — release build of the 13-example workspace (`Forge.toml`).
+- `pnpm examples` — release build of the 13-example workspace (`Weld.toml`).
 - `pnpm bench` — benchmarks (`tests/benchmarks/run.ts`); only for perf/size changes.
 - `pnpm acceptance` — real GMod Docker server; mutates it. Run only if the user asks.
 - CI (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test` (Linux), `pnpm check` (Windows).
@@ -27,9 +27,9 @@ Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3
 - Realms: `client`/`server`/`shared` are a compile-time split; never add cross-realm runtime imports, dynamic `import()`/`eval`/`require`.
 - `packages/core/native.d.ts` must stay an ambient script: no top-level `import`/`export` (breaks TSTL global names, e.g. `print`).
 - Client Lua bundle limit is 64,000 bytes (`packages/compiler/index.ts`); bootstrap growth costs it.
-- Plugin ABI is 2 only (`_G.FORGE_ABI_2`); ABI changes need a version/compat decision, not a silent edit.
-- SDK dependency contract `forge-core = "0.1"`: don't bump casually.
-- Don't commit unless asked. Never edit `Forge.lock`/`pnpm-lock.yaml` by hand.
+- Plugin ABI is 2 only (`_G.WELD_ABI_2`); ABI changes need a version/compat decision, not a silent edit.
+- SDK dependency contract `weld-core = "0.1"`: don't bump casually.
+- Don't commit unless asked. Never edit `Weld.lock`/`pnpm-lock.yaml` by hand.
 
 ## Keeping the graph current (MANDATORY)
 If you add/remove/rename a file, change exports, dependencies, entrypoints, module/realm boundaries, ABI, or build/test commands, you MUST update `docs/agent-graph.md` (and `AGENTS.md` if needed) in the same iteration, before finishing the task.

@@ -1,4 +1,4 @@
-import { Service } from "@forge/core";
+import { Service } from "@weld/core";
 
 export interface Greeting {
     greet(name: string): string;

@@ -8,7 +8,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -21,7 +21,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -34,7 +34,7 @@
         "type": "plugin",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -47,7 +47,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -60,7 +60,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -73,7 +73,7 @@
         "type": "gamemode",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -86,11 +86,11 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           },
-          "forge-drawing": {
+          "weld-drawing": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -103,11 +103,11 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           },
-          "forge-network": {
+          "weld-network": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -120,7 +120,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -133,7 +133,7 @@
         "type": "library",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -146,7 +146,7 @@
         "type": "plugin",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -160,11 +160,11 @@
           "economy": {
             "path": "../economy"
           },
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           },
-          "forge-network": {
+          "weld-network": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -177,7 +177,7 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -190,7 +190,7 @@
         "type": "library",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
+          "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -201,12 +201,12 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
-          "forge-core": {
-            "range": "0.1",
-            "version": "0.1.0"
-          },
           "shared-library": {
             "path": "../shared-library"
+          },
+          "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
           }
         }
       }

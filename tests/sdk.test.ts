@@ -52,7 +52,7 @@ function peer(server: boolean) {
         exports: sdk, SERVER: server, CLIENT: !server, net,
         util: { AddNetworkString(name: string) { names.push(name) } },
         SysTime: () => now, IsValid: (obj: unknown) => !!obj,
-        __forgeId: "test", __forgeCleanup: (fn: () => void) => cleanups.push(fn)
+        __weldId: "test", __weldCleanup: (fn: () => void) => cleanups.push(fn)
     })
     const api = sdk.Network
     const schema = server
@@ -164,18 +164,18 @@ import { tmpdir } from "node:os"
 import { execFileSync, spawnSync } from "node:child_process"
 
 test("compiled examples run in the mock engine: HUD, services, network, commands and gamemode hooks", t => {
-    const dir = mkdtempSync(join(tmpdir(), "forge sdk "))
+    const dir = mkdtempSync(join(tmpdir(), "weld sdk "))
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     for (const name of ["economy", "shop", "modern-hud", "hello-world", "shared-library", "welcome", "minimal-gamemode", "hook-showcase"]) {
         const cwd = join(dir, name)
-        for (const item of ["Forge.toml", "src"]) {
+        for (const item of ["Weld.toml", "src"]) {
             cpSync(join("examples", name, item), join(cwd, item), { recursive: true })
         }
-        execFileSync(process.execPath, [resolve("bin/forge.mjs"), "build", "--release"], { cwd, stdio: ["ignore", "pipe", "pipe"] })
+        execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], { cwd, stdio: ["ignore", "pipe", "pipe"] })
     }
     // Execute the generated addons in every Lua 5.1-compatible runtime available
-    // in this environment. FORGE_LUA selects a single interpreter explicitly.
-    const interpreters = process.env.FORGE_LUA ? [process.env.FORGE_LUA] : ["lua5.1", "luajit"]
+    // in this environment. WELD_LUA selects a single interpreter explicitly.
+    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
     let ran = 0
     for (const lua of interpreters) {
         const result = spawnSync(lua, ["tests/sdk.lua", dir], { stdio: ["ignore", "pipe", "pipe"] })
@@ -186,13 +186,13 @@ test("compiled examples run in the mock engine: HUD, services, network, commands
         assert.equal(result.status, 0, `${lua}: ${result.stderr.toString()}`)
         ran++
     }
-    assert.ok(ran, "Install lua5.1 or luajit, or set FORGE_LUA, to run compiled examples")
+    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run compiled examples")
 })
 
 test("strict SDK infers payloads and validates hook arguments", () => {
     const source = `
-      import { Hook, type Player } from "@forge/core"
-      import { Network } from "@forge/network"
+      import { Hook, type Player } from "@weld/core"
+      import { Network } from "@weld/network"
       const ping = Network.message("ping", { amount: Network.uint(8), item: Network.string(32) })
       // @ts-expect-error missing item
       ping.sendToServer({ amount: 1 })
@@ -218,7 +218,7 @@ test("strict SDK infers payloads and validates hook arguments", () => {
     const opts: ts.CompilerOptions = {
         moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext,
         strict: true, experimentalDecorators: true, types: [], lib: ["lib.es2020.d.ts"],
-        target: ts.ScriptTarget.ES2020, paths: { "@forge/*": [resolve("packages/*/index.ts")] }
+        target: ts.ScriptTarget.ES2020, paths: { "@weld/*": [resolve("packages/*/index.ts")] }
     }
     const host = ts.createCompilerHost(opts)
     const get = host.getSourceFile
@@ -250,7 +250,7 @@ test("drawing caches fonts and materials and scales to viewport", () => {
     let fonts = 0
     let materials = 0
     runInNewContext(js, {
-        exports: sdk, __forgeId: "hud", ScrW: () => 960, ScrH: () => 600,
+        exports: sdk, __weldId: "hud", ScrW: () => 960, ScrH: () => 600,
         Material: () => { materials++; return {} },
         surface: {
             CreateFont() { fonts++ }, SetFont() {}, GetTextSize() { return [56, 20] }

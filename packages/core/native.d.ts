@@ -3,8 +3,8 @@
 // TypeScriptToLua requires to preserve names such as print and to avoid
 // renaming them while transforming bundled modules.
 
-declare function __forgeCleanup(this: void, fn: (this: void) => void): void
-declare const __forgeId: string
+declare function __weldCleanup(this: void, fn: (this: void) => void): void
+declare const __weldId: string
 declare const SERVER: boolean
 declare const CLIENT: boolean
 declare const GM: { Name: string; Author: string; Base: string }

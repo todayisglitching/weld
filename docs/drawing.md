@@ -1,10 +1,10 @@
 # Drawing a HUD
 
-Use `@forge/drawing` in client code. [Modern HUD](../examples/modern-hud/src/index.ts) shows a complete example.
+Use `@weld/drawing` in client code. [Modern HUD](../examples/modern-hud/src/index.ts) shows a complete example.
 
 ```ts
-import { Addon, Client, Hook } from "@forge/core"
-import { Draw, Screen } from "@forge/drawing"
+import { Addon, Client, Hook } from "@weld/core"
+import { Draw, Screen } from "@weld/drawing"
 
 @Client()
 @Addon({ name: "Vitals" })

@@ -1,9 +1,8 @@
 [package]
-name = "forge-acc-a-c"
+name = "economy"
 version = "0.1.0"
 type = "plugin"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-acc-m-b = { path = "../m-b" }
+weld-core = "0.1"

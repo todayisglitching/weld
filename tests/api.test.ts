@@ -9,7 +9,7 @@ import { resolveProject } from "../packages/package-manager/index.ts"
 import { build } from "../packages/compiler/index.ts"
 
 const probe = `
-  import { Addon, Client, Command, Logger, Server, type DFrame } from "@forge/core"
+  import { Addon, Client, Command, Logger, Server, type DFrame } from "@weld/core"
 
   @Server()
   @Addon({ name: "API server" })
@@ -18,13 +18,13 @@ const probe = `
     @Command("api_probe_server")
     probe() {
       const flags = FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY
-      const cv = CreateConVar("forge_api_value", "1", flags, "Acceptance value", 0, 10)
+      const cv = CreateConVar("weld_api_value", "1", flags, "Acceptance value", 0, 10)
       cv.SetInt(2)
-      const read = GetConVar("forge_api_value")
+      const read = GetConVar("weld_api_value")
       const value = read !== undefined ? read.GetInt() : 0
-      const number = GetConVarNumber("forge_api_value", 0)
-      const text = GetConVarString("forge_api_value", "0")
-      const exists = ConVarExists("forge_api_value")
+      const number = GetConVarNumber("weld_api_value", 0)
+      const text = GetConVarString("weld_api_value", "0")
+      const exists = ConVarExists("weld_api_value")
       Logger.info("API_CV " + value + " " + number + " " + text + " " + (exists ? "yes" : "no"))
 
       const json = util.TableToJSON({ answer: 42 }, true)
@@ -35,28 +35,28 @@ const probe = `
       Logger.info("API_UTIL " + (table !== undefined ? table.answer : 0) + " "
         + (trace.Hit ? "1" : "0") + " " + (hull.Hit ? "1" : "0") + " " + (entityTrace.Hit ? "1" : "0"))
 
-      const data = file.Read("forge_api.json", "DATA")
-      const ok = file.Write("forge_api.json", json)
-      file.Append("forge_api.json", "\\n")
-      const found = file.Exists("forge_api.json", "DATA")
-      const size = file.Size("forge_api.json", "DATA")
-      const time = file.Time("forge_api.json", "DATA")
-      const isDir = file.IsDir("forge_api.json", "DATA")
+      const data = file.Read("weld_api.json", "DATA")
+      const ok = file.Write("weld_api.json", json)
+      file.Append("weld_api.json", "\\n")
+      const found = file.Exists("weld_api.json", "DATA")
+      const size = file.Size("weld_api.json", "DATA")
+      const time = file.Time("weld_api.json", "DATA")
+      const isDir = file.IsDir("weld_api.json", "DATA")
       const [files, dirs] = file.Find("*.json", "DATA", "nameasc")
-      file.CreateDir("forge_api")
-      file.Rename("forge_api.json", "forge_api.bak")
-      file.Delete("forge_api.bak", "DATA")
+      file.CreateDir("weld_api")
+      file.Rename("weld_api.json", "weld_api.bak")
+      file.Delete("weld_api.bak", "DATA")
       Logger.info("API_FILE " + (data !== undefined ? "y" : "n") + " " + (ok ? "y" : "n") + " "
         + (found ? "y" : "n") + " " + size + " " + time + " " + (isDir ? "y" : "n") + " "
         + files.length + " " + dirs.length)
 
       sound.Play("ambient/water/water_1.wav", Vector(0, 0, 0), 75, 100, 1)
       sound.Add({
-        name: "forge_api_sound", channel: 0, volume: [0.5, 1], level: 75, pitch: [90, 110],
-        sound: "sound/forge.wav",
+        name: "weld_api_sound", channel: 0, volume: [0.5, 1], level: 75, pitch: [90, 110],
+        sound: "sound/weld.wav",
       })
-      timer.Adjust("forge_api_timer", 2)
-      const reps = timer.RepsLeft("forge_api_timer")
+      timer.Adjust("weld_api_timer", 2)
+      const reps = timer.RepsLeft("weld_api_timer")
       Logger.info("API_MISC " + reps)
     }
 
@@ -74,7 +74,7 @@ const probe = `
   export class ApiClient {
     onStart() {
       const frame = vgui.Create("DFrame")
-      frame.SetTitle("Forge API")
+      frame.SetTitle("Weld API")
       frame.SetSize(320, 200)
       frame.Center()
       frame.MakePopup()
@@ -93,16 +93,16 @@ const probe = `
       button.DoClick = () => { frame.Remove() }
       button.SetIcon("icon16/cross.png")
       button.DoClick()
-      vgui.Register("forge_api_panel", {
+      vgui.Register("weld_api_panel", {
         Init() { this.SetText("custom") },
         Paint(width, height) { print(width, height) },
         PerformLayout(width, height) { print(width, height) },
       }, "DPanel")
-      const custom = vgui.Create<DFrame>("forge_api_panel")
+      const custom = vgui.Create<DFrame>("weld_api_panel")
       if (custom !== undefined) print(custom.GetName())
-      const cv = CreateClientConVar("forge_api_client", "1", true, false)
+      const cv = CreateClientConVar("weld_api_client", "1", true, false)
       print(cv.GetInt())
-      sound.PlayFile("sound/forge.wav", "mono", (channel, code, name) => {
+      sound.PlayFile("sound/weld.wav", "mono", (channel, code, name) => {
         if (code === 0 && channel !== undefined) channel.Play()
         print(code, name ?? "")
       })
@@ -112,16 +112,16 @@ const probe = `
 `
 
 function fixture(name: string, source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "forge api "))
+    const dir = mkdtempSync(join(tmpdir(), "weld api "))
     mkdirSync(join(dir, "src"))
-    writeFileSync(join(dir, "Forge.toml"), `[package]
+    writeFileSync(join(dir, "Weld.toml"), `[package]
 name = "${name}"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"
 `)
     writeFileSync(join(dir, "src/index.ts"), source)
     return dir
@@ -130,15 +130,15 @@ forge-core = "0.1"
 test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", t => {
     const dir = fixture("api-probe", probe)
     t.after(() => rmSync(dir, { recursive: true, force: true }))
-    execFileSync(process.execPath, [resolve("bin/forge.mjs"), "build", "--release"], {
+    execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], {
         cwd: dir, stdio: ["ignore", "pipe", "pipe"],
     })
-    const server = readFileSync(join(dir, "dist/api-probe/lua/forge_api-probe/server.lua"), "utf8")
-    const client = readFileSync(join(dir, "dist/api-probe/lua/forge_api-probe/client.lua"), "utf8")
+    const server = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/server.lua"), "utf8")
+    const client = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/client.lua"), "utf8")
 
     // Server realm keeps only server-side API calls.
     assert.match(server, /CreateConVar\(/)
-    assert.match(server, /GetConVar\("forge_api_value"\)/)
+    assert.match(server, /GetConVar\("weld_api_value"\)/)
     assert.ok(server.includes('local files, dirs = file.Find("*.json", "DATA", "nameasc")'))
     assert.match(server, /util\.TraceLine\(/)
     assert.match(server, /util\.TraceHull\(/)
@@ -157,7 +157,7 @@ test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", t
     assert.match(client, /ispanel\(frame\)/)
     assert.doesNotMatch(client, /CreateConVar\(|file\.Read|util\.TraceLine|timer\.Adjust/)
 
-    const interpreters = process.env.FORGE_LUA ? [process.env.FORGE_LUA] : ["lua5.1", "luajit"]
+    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
     let ran = 0
     for (const lua of interpreters) {
         const result = spawnSync(lua, ["tests/api.lua", dir], { encoding: "utf8" })
@@ -169,7 +169,7 @@ test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", t
         assert.match(result.stdout, /API_LUA_OK/)
         ran++
     }
-    assert.ok(ran, "Install lua5.1 or luajit, or set FORGE_LUA, to run the API probe")
+    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the API probe")
 })
 
 test("realm tags on everyday API bindings are enforced", t => {
@@ -178,7 +178,7 @@ test("realm tags on everyday API bindings are enforced", t => {
             name: "server-convar-on-client",
             error: /Forbidden client access to server member/,
             source: `
-              import { Addon, Client } from "@forge/core";
+              import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-convar" })
               export class Bad {
                 @Client() run() { CreateConVar("bad_realm", "1") }
@@ -189,7 +189,7 @@ test("realm tags on everyday API bindings are enforced", t => {
             name: "vgui-on-server",
             error: /Forbidden server access to client member/,
             source: `
-              import { Addon, Server } from "@forge/core";
+              import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-vgui" })
               export class Bad {
                 @Server() run() { const frame = vgui.Create("DFrame"); frame.SetTitle("bad") }
@@ -200,7 +200,7 @@ test("realm tags on everyday API bindings are enforced", t => {
             name: "dock-constant-on-server",
             error: /Forbidden server access to client member/,
             source: `
-              import { Addon, Server } from "@forge/core";
+              import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-dock" })
               export class Bad {
                 @Server() run() { print(FILL) }
@@ -211,7 +211,7 @@ test("realm tags on everyday API bindings are enforced", t => {
             name: "sound-file-on-server",
             error: /Forbidden server access to client member/,
             source: `
-              import { Addon, Server } from "@forge/core";
+              import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-sound" })
               export class Bad {
                 @Server() run() { sound.PlayFile("sound/test.wav") }
@@ -222,7 +222,7 @@ test("realm tags on everyday API bindings are enforced", t => {
             name: "client-convar-on-server",
             error: /Forbidden server access to client member/,
             source: `
-              import { Addon, Server } from "@forge/core";
+              import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-client-convar" })
               export class Bad {
                 @Server() run() { CreateClientConVar("bad_client_realm", "1") }
@@ -240,7 +240,7 @@ test("realm tags on everyday API bindings are enforced", t => {
 
 test("everyday API declarations match the engine's return and argument shapes", t => {
     const dir = fixture("api-shapes", `
-      import { Addon, Client, Server, type DFrame } from "@forge/core"
+      import { Addon, Client, Server, type DFrame } from "@weld/core"
       @Addon({ name: "api shapes" })
       export class ApiShapes {
         @Server()

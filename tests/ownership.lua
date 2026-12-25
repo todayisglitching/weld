@@ -37,11 +37,11 @@ SERVER, CLIENT = true, false
 local function shutdown()
     for _, fn in pairs(assert(hooks.ShutDown, "ShutDown hook")) do fn() end
 end
-include("autorun/forge_owned.lua")
+include("autorun/weld_owned.lua")
 assert(hooks.Think and hooks.Think["owned.manual"], "manual hook registered")
 assert(timers["owned.tick"] and timers["owned.tick"].repetitions == 0, "manual timer registered")
 assert(hookCount == 2 and timerCount == 1, "one owned hook and timer")
-assert(loadfile(root .. "forge_owned/server.lua"))()
+assert(loadfile(root .. "weld_owned/server.lua"))()
 assert(hookCount == 2 and timerCount == 1, "reload does not duplicate registrations")
 assert(hooks.Think["owned.manual"] and timers["owned.tick"], "reload restores registrations")
 shutdown()

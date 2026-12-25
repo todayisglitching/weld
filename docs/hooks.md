@@ -1,15 +1,15 @@
 # Typed GMod hooks
 
-Forge 0.4 types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
+Weld 0.4 types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
 Garry's Mod Wiki (`GM:*` pages, retrieved 2026-12-24) and then curated. Hooks marked
 `@client` or `@server` are also enforced by the compiler in explicit client/server code.
 All other hooks are shared and may be registered in either realm.
 
 Hooks whose engine signature returns more than one value return a typed tuple built with
-`multi` from `@forge/core`:
+`multi` from `@weld/core`:
 
 ```ts
-import {Hook, multi} from "@forge/core"
+import {Hook, multi} from "@weld/core"
 
 @Hook("CheckPassword")
 checkPassword(steamID64: string, ipAddress: string, svPassword: string, clPassword: string, name: string) {
@@ -17,7 +17,7 @@ checkPassword(steamID64: string, ipAddress: string, svPassword: string, clPasswo
 }
 ```
 
-Forge registers a wrapper that unpacks that tuple into separate Lua return values, so do
+Weld registers a wrapper that unpacks that tuple into separate Lua return values, so do
 not return a table or array directly. Returning nothing (or `undefined`) keeps the handler
 passive and leaves GMod's default behavior in place. `Hooks.add` uses the same handler
 contract. Register multi-return hooks through `@Hook` or `Hooks.add`: a raw `hook.Add`

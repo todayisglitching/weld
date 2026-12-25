@@ -5,6 +5,6 @@ type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-network = "0.1"
+weld-core = "0.1"
+weld-network = "0.1"
 economy = { path = "../economy" }

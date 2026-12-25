@@ -6,7 +6,7 @@ const materials: Record<string, MaterialHandle> = {}
 /** @client */
 export namespace Draw {
   export function font(key: string, family: string, size: number, weight = 500) {
-    const id = __forgeId + "." + key
+    const id = __weldId + "." + key
     const cacheKey = key + "|" + family + "|" + Math.floor(size) + "|" + weight
     if (!fonts[cacheKey]) {
       surface.CreateFont(id, { font: family, size: Math.floor(size), weight, antialias: true })

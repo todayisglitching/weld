@@ -1,9 +1,9 @@
 [package]
-name = "net-v2"
+name = "modern-hud"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-network = "0.1"
+weld-core = "0.1"
+weld-drawing = "0.1"

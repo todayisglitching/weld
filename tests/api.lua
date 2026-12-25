@@ -227,8 +227,8 @@ end
 -- Server realm: create/read ConVars, use file/util/sound/timer APIs.
 resetPhase()
 SERVER, CLIENT = true, false
-_G.FORGE_ABI_2 = nil
-include("autorun/forge_api-probe.lua")
+_G.WELD_ABI_2 = nil
+include("autorun/weld_api-probe.lua")
 flush()
 assert(commands.api_probe_server, "server command was not registered")
 commands.api_probe_server()
@@ -237,7 +237,7 @@ assert(hasLine("API_CV 2 2 2 yes"), "unexpected ConVar output:\n" .. table.conca
 assert(hasLine("API_UTIL 42 0 0 0"), "unexpected util output:\n" .. table.concat(output, "\n"))
 assert(hasLine("API_FILE n y y 5 123 n 1 0"), "unexpected file output:\n" .. table.concat(output, "\n"))
 assert(hasLine("API_MISC 1"), "unexpected timer output:\n" .. table.concat(output, "\n"))
-local cv = convars["forge_api_value"]
+local cv = convars["weld_api_value"]
 assert(cv, "CreateConVar did not register the convar")
 assert(cv.flags == 8576, "expected archive+replicated+notify flags, got " .. tostring(cv.flags))
 assert(cv.help == "Acceptance value" and cv.min == 0 and cv.max == 10, "convar metadata was not forwarded")
@@ -245,19 +245,19 @@ assert(#soundPlays == 1 and soundPlays[1].name == "ambient/water/water_1.wav",
     "server sound.Play was not called")
 assert(soundPlays[1].position.x == 0 and soundPlays[1].level == 75
     and soundPlays[1].pitch == 100 and soundPlays[1].volume == 1, "sound.Play arguments were wrong")
-assert(#soundAdds == 1 and soundAdds[1].name == "forge_api_sound"
-    and soundAdds[1].info.sound == "sound/forge.wav", "sound.Add was not called")
-assert(adjusted["forge_api_timer"] == 2, "timer.Adjust was not called")
+assert(#soundAdds == 1 and soundAdds[1].name == "weld_api_sound"
+    and soundAdds[1].info.sound == "sound/weld.wav", "sound.Add was not called")
+assert(adjusted["weld_api_timer"] == 2, "timer.Adjust was not called")
 endPhase()
 
 -- Client realm: typed Derma calls, custom panel registration, client ConVar and
 -- sound.PlayFile. The vgui mock records calls; real rendering is manual.
 resetPhase()
 SERVER, CLIENT = false, true
-_G.FORGE_ABI_2 = nil
-include("autorun/forge_api-probe.lua")
+_G.WELD_ABI_2 = nil
+include("autorun/weld_api-probe.lua")
 flush()
-local reg = registered["forge_api_panel"]
+local reg = registered["weld_api_panel"]
 assert(reg and reg.base == "DPanel" and reg.panel, "vgui.Register did not keep the panel definition")
 assert(reg.panel.Paint and reg.panel.PerformLayout, "custom panel methods were not emitted")
 reg.panel.Paint(lastPanel, 100, 50)
@@ -265,7 +265,7 @@ reg.panel.PerformLayout(lastPanel, 100, 50)
 
 assert(#panels == 4, "expected frame, label, button and custom panels, got " .. tostring(#panels))
 local frame, label, button, custom = panels[1], panels[2], panels[3], panels[4]
-assert(frame.name == "DFrame" and frame.title == "Forge API" and frame.width == 320 and frame.height == 200,
+assert(frame.name == "DFrame" and frame.title == "Weld API" and frame.width == 320 and frame.height == 200,
     "DFrame setup was not lowered")
 assert(frame.dock == FILL and frame.margins[1] == 4 and frame.padding[4] == 8
     and frame.layoutInvalidated and frame.centered and frame.popup, "DFrame layout calls were not lowered")
@@ -273,12 +273,12 @@ assert(label.name == "DLabel" and label.text == "Hello" and label.dock == TOP, "
 assert(button.name == "DButton" and button.text == "Close" and button.dock == BOTTOM
     and button.icon == "icon16/cross.png", "DButton setup was not lowered")
 assert(frame.removed and removedCount == 1, "DButton.DoClick assignment did not remove the frame")
-assert(custom.name == "forge_api_panel" and custom.text == "custom", "custom panel Init did not run")
-assert(clientConvars["forge_api_client"] and clientConvars["forge_api_client"].default == "1"
-    and clientConvars["forge_api_client"].shouldSave == true, "CreateClientConVar was not called")
-assert(#soundFilePlays == 1 and soundFilePlays[1].path == "sound/forge.wav"
+assert(custom.name == "weld_api_panel" and custom.text == "custom", "custom panel Init did not run")
+assert(clientConvars["weld_api_client"] and clientConvars["weld_api_client"].default == "1"
+    and clientConvars["weld_api_client"].shouldSave == true, "CreateClientConVar was not called")
+assert(#soundFilePlays == 1 and soundFilePlays[1].path == "sound/weld.wav"
     and soundFilePlays[1].flags == "mono" and channelPlayed, "sound.PlayFile was not called")
-assert(hasLine("forge_api_panel") and hasLine("true") and hasLine("100 50"),
+assert(hasLine("weld_api_panel") and hasLine("true") and hasLine("100 50"),
     "unexpected client output:\n" .. table.concat(output, "\n"))
 endPhase()
 print("API_LUA_OK")

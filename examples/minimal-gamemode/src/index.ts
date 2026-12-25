@@ -1,4 +1,4 @@
-import { Gamemode, Server, Hook, type Player } from "@forge/core";
+import { Gamemode, Server, Hook, type Player } from "@weld/core";
 
 @Gamemode({ name: "minimal-gamemode" })
 export class Game {

@@ -14,7 +14,7 @@ net = {
 }
 function PacketSum() return packet end
 local compiled = {}
-function ForgeCase(name, fn) compiled[name] = fn end
+function WeldCase(name, fn) compiled[name] = fn end
 function ErrorNoHalt(err) error(err) end
 hook = {
     Add = function(event, id, callback)
@@ -27,7 +27,7 @@ local baselineOnly = arg[1] == "--baseline"
 if not baselineOnly then
     local root = assert(arg[1]) .. "/lua/"
     function include(file) return assert(loadfile(root .. file))() end
-    include("autorun/forge_bench.lua")
+    include("autorun/weld_bench.lua")
 end
 
 local hand = {}
@@ -116,7 +116,7 @@ for _, name in ipairs({"player","hud","math","class","service","event","net"}) d
     local paths = {{"hand",hand[name],{},{} }}
     if not baselineOnly then
         local fn = assert(compiled[name], "missing generated " .. name)
-        paths[2] = {"forge",fn,{},{} }
+        paths[2] = {"weld",fn,{},{} }
     end
     for _, case in ipairs(paths) do
         assert(loop(name,case[2],10000) == loop(name,hand[name],10000),name)

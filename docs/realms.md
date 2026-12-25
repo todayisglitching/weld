@@ -1,6 +1,6 @@
 # Client, server and shared code
 
-Garry's Mod has separate server and client Lua states. Forge treats `shared` as
+Garry's Mod has separate server and client Lua states. Weld treats `shared` as
 a compile-time classification: shared code is compiled into *both* realm
 bundles, not into a third state. Each addon is compiled twice and the two
 bundles are independent. Server-realm code is not present in the client file;
@@ -29,7 +29,7 @@ For a source file inside a package:
 4. A file with neither is `shared`.
 
 `.d.ts` files are not affected by the suffix rule. Paths outside the package
-(Forge SDK files themselves) are shared. Files in imported libraries are
+(Weld SDK files themselves) are shared. Files in imported libraries are
 classified the same way, relative to their own package.
 
 Examples:
@@ -59,12 +59,12 @@ narrow it but may not contradict it:
 - A method may be marked `@Shared()` only when its enclosing realm is shared.
 - Using two different realm decorators on one node is an error.
 - A class must allow the compiler to split it. Decorate only classes and
-  methods with Forge realm decorators; other uses are rejected.
+  methods with Weld realm decorators; other uses are rejected.
 
 For example, this is valid in a shared file:
 
 ```ts
-import { Addon, Client, Hook, Server, Shared, type Player } from "@forge/core"
+import { Addon, Client, Hook, Server, Shared, type Player } from "@weld/core"
 
 @Addon({ name: "Example" })
 export class Example {
@@ -99,7 +99,7 @@ or side effects.
 ## Imports and transitive checks
 
 - Only static imports are supported. Dynamic `import()`, `eval`, `require` and
-  `Function` are rejected in Forge code because they defeat physical exclusion
+  `Function` are rejected in Weld code because they defeat physical exclusion
   and the dependency model.
 - A runtime import from client code into server code (or the reverse) is an
   error at the import specifier, with file, line and column. This applies
@@ -150,14 +150,14 @@ call becomes `player:Health()` / `player:ChatPrint(...)`.
 
 Explicit `any`/`unknown` casts erase the type information these checks use.
 For example, `(player as any).SetHealth(999)` is not rejected and
-`(player as any).health` is not lowered. Forge prints a `W-ANY-CAST` warning
+`(player as any).health` is not lowered. Weld prints a `W-ANY-CAST` warning
 when the cast erases SDK realm or lowering metadata, but the warning is not a
 proof: keep SDK values typed and use direct property access. The realm and
 alias guarantees apply to statically typed SDK values.
 
 ## Hooks
 
-`@Hook("Event")` requires a key of the typed `HookMap`. Forge 0.4 ships 267
+`@Hook("Event")` requires a key of the typed `HookMap`. Weld 0.4 ships 267
 Garry's Mod hooks generated from the GMod Wiki, with parameter names, return
 types and a full reference in [hooks.md](hooks.md).
 
@@ -170,7 +170,7 @@ Realm classification is driven by JSDoc tags on the `HookMap` members:
   `PlayerLoadout`;
 - `/** @menu */` — hooks that only run in the main menu. A hook is menu-only
   when it has `@menu` and neither `@client` nor `@server`; registering one from
-  a Forge bundle (which does not run in the menu state) is an error. Hooks
+  a Weld bundle (which does not run in the menu state) is an error. Hooks
   tagged both `@client` and `@menu`, such as `CloseDermaMenus`, remain usable
   client hooks.
 - no tag — shared events such as `Think`, `Tick`, `EntityFireBullets`,
@@ -183,7 +183,7 @@ merged `HookMap`, so custom hooks declared through module augmentation with
 the same tag convention are checked too:
 
 ```ts
-declare module "@forge/core" {
+declare module "@weld/core" {
   interface HookMap {
     /** @client */
     MyHudEvent: (this: void, value: number) => void
@@ -195,7 +195,7 @@ declare module "@forge/core" {
 TypeScript.) The same literal-event check applies to direct
 `Hooks.add("Event", id, fn)` and native `hook.Add("Event", id, fn)` calls in
 explicitly client/server code. A computed event variable is not checked
-statically. Hook IDs are namespaced per addon and class/method; Forge removes
+statically. Hook IDs are namespaced per addon and class/method; Weld removes
 the hook during disposal.
 
 Hook handler returns follow the GMod chain. A handler that returns `undefined`
@@ -220,19 +220,19 @@ The compiler produces a small loader and two bundles:
 ```
 dist/<addon>/
   addon.json
-  lua/autorun/forge_<addon>.lua
-  lua/forge_<addon>/server.lua
-  lua/forge_<addon>/client.lua
+  lua/autorun/weld_<addon>.lua
+  lua/weld_<addon>/server.lua
+  lua/weld_<addon>/client.lua
 ```
 
 The loader is:
 
 ```lua
 if SERVER then
-    AddCSLuaFile("forge_<addon>/client.lua")
-    include("forge_<addon>/server.lua")
+    AddCSLuaFile("weld_<addon>/client.lua")
+    include("weld_<addon>/server.lua")
 else
-    include("forge_<addon>/client.lua")
+    include("weld_<addon>/client.lua")
 end
 ```
 
@@ -250,7 +250,7 @@ and cleanup; no decorator objects exist at runtime.
 
 ## Diagnostics and tested limits
 
-Unsupported or unsafe constructs fail during `forge build`/`forge check`,
+Unsupported or unsafe constructs fail during `weld build`/`weld check`,
 with the TypeScript file and position, rather than producing a bundle that
 fails later in game. Covered errors include:
 

@@ -1,11 +1,11 @@
-import { Logger, Sent, Swep, Server, Client, ForgeEntity, ForgeWeapon } from "@forge/core"
+import { Logger, Sent, Swep, Server, Client, WeldEntity, WeldWeapon } from "@weld/core"
 
 // Scripted entity and weapon used by the acceptance stand. Names are fixed and
 // unique to the stand; the stand removes the addon (and restarts) afterwards.
-@Sent({ name: "forge_acc_crate", type: "anim" })
-export class AccCrate extends ForgeEntity {
+@Sent({ name: "weld_acc_crate", type: "anim" })
+export class AccCrate extends WeldEntity {
   Durability = 100
-  PrintName = "Forge acceptance crate"
+  PrintName = "Weld acceptance crate"
   Spawnable = false
 
   Initialize() {
@@ -23,9 +23,9 @@ export class AccCrate extends ForgeEntity {
   Draw() {}
 }
 
-@Swep({ name: "weapon_forge_acc_gun" })
-export class AccGun extends ForgeWeapon {
-  PrintName = "Forge acceptance gun"
+@Swep({ name: "weapon_weld_acc_gun" })
+export class AccGun extends WeldWeapon {
+  PrintName = "Weld acceptance gun"
   Spawnable = false
   Primary = { ClipSize: 6, DefaultClip: 6, Automatic: false, Ammo: "none" }
   Secondary = { ClipSize: -1, DefaultClip: -1, Automatic: false, Ammo: "none" }

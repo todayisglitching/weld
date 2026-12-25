@@ -1,18 +1,18 @@
 {
-  "name": "forge-gmod",
-  "version": "0.4.1",
+  "name": "weld-gmod",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "bin": {
-    "forge": "bin/forge.mjs"
+    "weld": "bin/weld.mjs"
   },
   "scripts": {
     "check": "tsc --noEmit",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
-    "examples": "node bin/forge.mjs build --release",
+    "examples": "node bin/weld.mjs build --release",
     "bench": "node tests/benchmarks/run.ts",
     "acceptance": "node tests/acceptance/run.ts"
   },

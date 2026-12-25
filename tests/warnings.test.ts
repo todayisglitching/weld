@@ -7,17 +7,17 @@ import {resolveProject} from "../packages/package-manager/index.ts"
 import {analyze} from "../packages/compiler/graph.ts"
 
 function diagnose(source:string){
-  const dir=mkdtempSync(join(tmpdir(),"forge warnings "))
+  const dir=mkdtempSync(join(tmpdir(),"weld warnings "))
   try{
     mkdirSync(join(dir,"src"),{recursive:true})
-    writeFileSync(join(dir,"Forge.toml"),`[package]
+    writeFileSync(join(dir,"Weld.toml"),`[package]
 name = "warn"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"
 `)
     writeFileSync(join(dir,"src/index.ts"),source)
     const p=resolveProject(dir,{offline:true})[0]
@@ -27,7 +27,7 @@ forge-core = "0.1"
 
 test("Warnings call out uncertain SDK lowering, casts and hook usage",()=>{
   const warnings=diagnose(`
-    import { Client, Hook, Hooks, Server, type Player } from "@forge/core";
+    import { Client, Hook, Hooks, Server, type Player } from "@weld/core";
     class A {
       @Server() @Hook("PlayerInitialSpawn")
       join(p: Player) {
@@ -69,7 +69,7 @@ test("Warnings call out uncertain SDK lowering, casts and hook usage",()=>{
 
 test("Assigning a panel callback such as DoClick does not warn as a method value",()=>{
   const warnings=diagnose(`
-    import { Addon, Client } from "@forge/core";
+    import { Addon, Client } from "@weld/core";
     @Client() @Addon({ name: "derma" })
     export class Derma {
       onStart() {

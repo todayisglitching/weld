@@ -17,7 +17,7 @@ Cache status is asserted. The runner reports raw Lua file sizes, their sum,
 and the size of the bootstrap source included in each realm. The latter
 excludes the selected TSTL helpers and generated registration code.
 
-Both `lua5.1` and `luajit` are attempted if present. Set `FORGE_LUA` to
+Both `lua5.1` and `luajit` are attempted if present. Set `WELD_LUA` to
 choose a specific executable. The [Lua harness](../tests/benchmarks/measure.lua)
 loads the generated client via its autorun file and compares with hand-written
 Lua. It uses mock surfaces and net primitives. The seven cases are:
@@ -70,9 +70,9 @@ package warms Node):
 | Benchmark server bundle | 10,500 bytes |
 | Benchmark Lua files total | 43,909 bytes |
 
-Forge 0.3's comparison was 1002.63 ms full, 131.61 ms cached, 675.61 ms
+Weld 0.3's comparison was 1002.63 ms full, 131.61 ms cached, 675.61 ms
 changed; bootstrap 6,158 bytes, client 23,309 bytes, server 7,056 bytes and
-total Lua 30,508 bytes. Forge 0.4 deliberately trades generated Lua size for
+total Lua 30,508 bytes. Weld 0.4 deliberately trades generated Lua size for
 faster network and Signal paths: bootstrap source is 3,440 bytes larger and is
 included in each realm, while the benchmark client is 9,957 bytes larger and
 the server 3,444 bytes larger. Total emitted Lua grew by 13,401 bytes. The
@@ -82,31 +82,31 @@ size is a real cost, not free performance: generated code is larger although
 validation checks, rate limits and public semantics were not removed.
 
 Runtime comparisons (median of seven samples; `hand` is the manual GLua
-reference, `Forge` is generated code):
+reference, `Weld` is generated code):
 
 | Case | API | Lua 5.1 ns/op | Lua 5.1 B/op | LuaJIT ns/op | LuaJIT B/op |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Direct player health read | hand | 44.68 | 0 | 2.52 | 0 |
-| | Forge | 44.60 | 0 | 5.34 | 0 |
+| | Weld | 44.60 | 0 | 5.34 | 0 |
 | Registered HUDPaint callback | hand | 89.92 | 0 | 2.52 | 0 |
-| | Forge | 112.34 | 0 | 9.84 | 0 |
+| | Weld | 112.34 | 0 | 9.84 | 0 |
 | Arithmetic expression | hand | 40.29 | 0 | 0.70 | 0 |
-| | Forge | 40.34 | 0 | 0.70 | 0 |
+| | Weld | 40.34 | 0 | 0.70 | 0 |
 | Construct class and call method | hand | 85.40 | 104 | 0.70 | 0 |
-| | Forge | 142.40 | 104 | 0.65 | 0 |
+| | Weld | 142.40 | 104 | 0.65 | 0 |
 | Call an injected service method | hand | 40.03 | 0 | 0.65 | 0 |
-| | Forge | 44.26 | 0 | 0.66 | 0 |
+| | Weld | 44.26 | 0 | 0.66 | 0 |
 | Create a signal, subscribe once, emit | hand | 154.60 | 168 | 85.10 | 184 |
-| | Forge | 405.65 | 456 | 194.20 | 456 |
+| | Weld | 405.65 | 456 | 194.20 | 456 |
 | Validate and serialize a buy message | hand | 321.35 | 144 | 22.40 | 0 |
-| | Forge | 398.00 | 144 | 24.90 | 0 |
+| | Weld | 398.00 | 144 | 24.90 | 0 |
 
 Allocation figures are heap growth during a GC-paused sample divided by the
 iteration count; they approximate allocations including VM overhead. The
 `metatables/op` probe counted 1.00 for both class paths and 1.00 for the
-Forge signal (the hand signal path had no `setmetatable` call). The event
-Forge path creates a class instance and two closures per operation; the manual
-path uses a table and one closure. The network Forge path validates the two
+Weld signal (the hand signal path had no `setmetatable` call). The event
+Weld path creates a class instance and two closures per operation; the manual
+path uses a table and one closure. The network Weld path validates the two
 known fields directly in its specialized path, and the manual path hard-codes
 the same shape. Larger network schemas use the general descriptor loop and are
 not represented by this two-field case. The HUD path calls through the typed
@@ -118,13 +118,13 @@ not represented by this two-field case. The HUD path calls through the typed
 - Direct SDK reads and simple expressions are within about one nanosecond of
   the manual path in Lua 5.1 (44.60 vs 44.68 ns/op in this run); in LuaJIT the
   absolute differences are in the low-nanosecond range. This is the property
-  Forge targets for `player.health`, `player.chat`, hook callbacks and injected
+  Weld targets for `player.health`, `player.chat`, hook callbacks and injected
   service fields: no per-access wrapper table or lookup.
 - The class and signal convenience layers cost more than hand-written code,
   especially under Lua 5.1. The event path is still the largest relative
-  regression (about 2.6x in Lua 5.1 and 2.3x in LuaJIT), but Forge 0.4 cut it
+  regression (about 2.6x in Lua 5.1 and 2.3x in LuaJIT), but Weld 0.4 cut it
   from 663.75 ns/op on Lua 5.1 and 325.85 ns/op on LuaJIT in 0.3. The in-place
-  fast path outside emits reduced per-operation allocations (Forge 456 vs 680
+  fast path outside emits reduced per-operation allocations (Weld 456 vs 680
   bytes on Lua 5.1; 456 vs 744 on LuaJIT), while copy-on-write during emits
   keeps the subscription semantics. If a listener throws, the depth counter
   stays nonzero as before and that instance loses the fast path; this is
@@ -148,7 +148,7 @@ over the same frame sequence in each variant, warm up first and report the
 sample count and frame-time distribution. Keep the offline harness out of the
 game because it defines its own global API and fake network transport.
 
-## Forge 0.4.1 re-measurement and Forge 0.5 networking v2
+## Weld 0.4.1 re-measurement and Weld 0.5 networking v2
 
 The 0.4 table above was recorded during 0.4 development. Re-running the same
 script on the 0.4.1 checkout (0.4.1 contains no compiler, runtime or SDK changes
@@ -181,7 +181,7 @@ below it. The benchmark network case uses the unchanged two-field specialized
 path: Lua 5.1 380.25 → 372.75 ns/op and LuaJIT 23.40 → 23.40 ns/op (noise).
 New field kinds take the general path and are not represented by that case.
 
-### Forge 0.5 everyday API bindings (step 3)
+### Weld 0.5 everyday API bindings (step 3)
 
 The ConVar, file, util, sound and Derma/vgui bindings are type declarations and
 ambient interfaces only; no runtime wrapper was added. Re-running the benchmark
@@ -198,9 +198,9 @@ measurement is client 43,770 B, server 12,017 B, total Lua 55,930 B and
 bootstrap 11,115 B; build medians were 788.58 / 117.28 / 534.67 ms. This is 10
 bytes smaller than the networking-v2 row. The client guard remains 64,000 B.
 
-### Forge 0.5 scripted entities and weapons (step 4)
+### Weld 0.5 scripted entities and weapons (step 4)
 
-`@Sent`/`@Swep` add `ForgeEntity`/`ForgeWeapon` to the SDK and a generated
+`@Sent`/`@Swep` add `WeldEntity`/`WeldWeapon` to the SDK and a generated
 registration helper that is emitted only for addons that declare an entity or
 weapon. Measured with `pnpm bench` on the benchmark addon, which uses neither:
 client 44,118 B (+348 B against 43,770 B), server 12,017 B (unchanged), total

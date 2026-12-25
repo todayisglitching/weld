@@ -5,5 +5,5 @@ version = "0.1.0"
 entry = "src/index.client.ts"
 
 [dependencies]
-forge-core = "0.1"
-forge-network = "0.1"
+weld-core = "0.1"
+weld-network = "0.1"

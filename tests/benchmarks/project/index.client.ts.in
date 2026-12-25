@@ -1,7 +1,7 @@
-import { Addon, Hook, Service, Signal } from "@forge/core"
-import { Network } from "@forge/network"
+import { Addon, Hook, Service, Signal } from "@weld/core"
+import { Network } from "@weld/network"
 
-declare function ForgeCase(this: void, name: string, fn: (this: void, i: number) => number): void
+declare function WeldCase(this: void, name: string, fn: (this: void, i: number) => number): void
 declare function PacketSum(this: void): number
 
 class Counter {
@@ -28,18 +28,18 @@ export class Bench {
 
     onStart() {
         const player = LocalPlayer()
-        ForgeCase("player", () => player.health)
-        ForgeCase("math", i => Math.floor((i * 3 + 7) / 4))
-        ForgeCase("class", i => new Counter(i).next())
-        ForgeCase("service", i => this.score.apply(i))
-        ForgeCase("event", i => {
+        WeldCase("player", () => player.health)
+        WeldCase("math", i => Math.floor((i * 3 + 7) / 4))
+        WeldCase("class", i => new Counter(i).next())
+        WeldCase("service", i => this.score.apply(i))
+        WeldCase("event", i => {
             const signal = new Signal<number>()
             let result = 0
             signal.on(value => { result = value })
             signal.emit(i)
             return result
         })
-        ForgeCase("net", i => {
+        WeldCase("net", i => {
             Buy.sendToServer({ amount: i % 256, item: "medkit" })
             return PacketSum()
         })

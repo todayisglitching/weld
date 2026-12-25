@@ -8,7 +8,7 @@ import { build } from "../packages/compiler/index.ts";
 import { resolveProject } from "../packages/package-manager/index.ts";
 
 function split(source: string, extra: Record<string, string> = {}) {
-    const dir = mkdtempSync(join(tmpdir(), "forge realms "));
+    const dir = mkdtempSync(join(tmpdir(), "weld realms "));
     const entry = join(dir, "src/index.ts");
     try {
         for (const [file, text] of Object.entries({ "index.ts": source, ...extra })) {
@@ -21,16 +21,16 @@ function split(source: string, extra: Record<string, string> = {}) {
     } finally { rmSync(dir, { recursive: true }); }
 }
 function buildFixture(source: string, extra: Record<string, string> = {}) {
-    const dir = mkdtempSync(join(tmpdir(), "forge realms build "));
+    const dir = mkdtempSync(join(tmpdir(), "weld realms build "));
     mkdirSync(join(dir, "src"), { recursive: true });
-    writeFileSync(join(dir, "Forge.toml"), `[package]
+    writeFileSync(join(dir, "Weld.toml"), `[package]
 name = "realmcheck"
 version = "0.1.0"
 type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"
 `);
     for (const [file, text] of Object.entries({ "index.ts": source, ...extra })) {
         const path = join(dir, "src", file);
@@ -39,7 +39,7 @@ forge-core = "0.1"
     }
     return dir;
 }
-const imports = 'import { Addon, Hook, Server, Shared, Client, Service, type Player } from "@forge/core";\n';
+const imports = 'import { Addon, Hook, Server, Shared, Client, Service, type Player } from "@weld/core";\n';
 const text = (files: Map<string, string>) => [...files.values()].join("\n");
 
 test("Graph physically splits mixed classes, hook registrations and SDK aliases", () => {
@@ -61,7 +61,7 @@ test("Graph physically splits mixed classes, hook registrations and SDK aliases"
     assert.match(server.init, /PlayerInitialSpawn/);
     assert.doesNotMatch(server.init, /HUDPaint/);
     assert.match(text(server.files), /p\.ChatPrint\("SERVER_ONLY_D65"\)/);
-    assert.match(text(client.files), /LocalPlayer\(\)\.__forge_Health\(\)/);
+    assert.match(text(client.files), /LocalPlayer\(\)\.__weld_Health\(\)/);
     for (const { files } of [client, server]) assert.match(text(files), /level \* 321/);
 });
 
@@ -151,7 +151,7 @@ test("Indirect access cannot bypass SDK lowering or realm boundaries", () => {
 
 test("Unused drawing modules are pruned on the server and named type-only imports survive", () => {
     const { client, server } = split(imports + `
-        import { Draw } from "@forge/drawing";
+        import { Draw } from "@weld/drawing";
         import { type User } from "./data.server";
         export type Id = User["id"];
         @Client() @Addon({ name: "drawing" }) export class Panel {
@@ -165,15 +165,15 @@ test("Unused drawing modules are pruned on the server and named type-only import
 
 test("Direct hook registration checks literal events for the current realm", () => {
     assert.throws(() => split(imports + `
-        import { Hooks } from "@forge/core";
+        import { Hooks } from "@weld/core";
         class A { @Client() run() { hook.Add("PlayerInitialSpawn", "x", () => {}) } }
     `), /Forbidden client hook PlayerInitialSpawn/)
     assert.throws(() => split(imports + `
-        import { Hooks } from "@forge/core";
+        import { Hooks } from "@weld/core";
         class A { @Server() boot() { Hooks.add("HUDPaint", "y", () => {}) } }
     `), /Forbidden server hook HUDPaint/)
     split(imports + `
-        import { Hooks } from "@forge/core";
+        import { Hooks } from "@weld/core";
         class A {
             @Client() run() { Hooks.add("HUDPaint", "x", () => {}) }
             @Server() boot() { hook.Add("PlayerInitialSpawn", "y", () => {}) }
@@ -202,14 +202,14 @@ test("Dynamic loading is rejected through parentheses, aliases and constructors"
 
 test("Expanded GMod hooks are typed, realm-tagged and extensible with module augmentation", () => {
     split(imports + `
-        import type { Entity, CTakeDamageInfo, CUserCmd } from "@forge/core";
+        import type { Entity, CTakeDamageInfo, CUserCmd } from "@weld/core";
         class A {
             @Server() @Hook("EntityTakeDamage")
             damage(target: Entity, dmg: CTakeDamageInfo): boolean { dmg.ScaleDamage(0.5); return true }
             @Client() @Hook("CreateMove")
             move(cmd: CUserCmd) { cmd.SetButtons(0) }
             @Shared() @Hook("EntityEmitSound")
-            sound(data: import("@forge/core").EmitSoundInfo) { data.Volume = 0; return true }
+            sound(data: import("@weld/core").EmitSoundInfo) { data.Volume = 0; return true }
         }
     `)
     assert.throws(() => split(imports + `class A { @Client() @Hook("EntityTakeDamage") x() {} }`),
@@ -220,37 +220,37 @@ test("Expanded GMod hooks are typed, realm-tagged and extensible with module aug
         class A { @Server() @Hook("PlayerSay") x(player: Player, text: Player) {} }
     `), /index\.ts\(\d+,\d+\):.*TS\d+/)
     assert.throws(() => split(imports + `
-        declare module "@forge/core" {
+        declare module "@weld/core" {
             interface HookMap {
                 /** @client */
-                ForgeCustomPing: (this: void, value: number) => void
+                WeldCustomPing: (this: void, value: number) => void
             }
         }
-        class A { @Server() @Hook("ForgeCustomPing") x() {} }
-    `), /Forbidden server hook ForgeCustomPing/)
+        class A { @Server() @Hook("WeldCustomPing") x() {} }
+    `), /Forbidden server hook WeldCustomPing/)
     split(imports + `
-        declare module "@forge/core" {
+        declare module "@weld/core" {
             interface HookMap {
                 /** @client */
-                ForgeCustomPing: (this: void, value: number) => void
+                WeldCustomPing: (this: void, value: number) => void
             }
         }
-        class A { @Client() @Hook("ForgeCustomPing") x() {} }
+        class A { @Client() @Hook("WeldCustomPing") x() {} }
     `)
 })
 
-test("Module augmentation resolves against the bundled Forge module through TSTL", t => {
+test("Module augmentation resolves against the bundled Weld module through TSTL", t => {
     const dir = buildFixture(`
-        import { Addon, Client, Hook } from "@forge/core";
-        declare module "@forge/core" {
+        import { Addon, Client, Hook } from "@weld/core";
+        declare module "@weld/core" {
             interface HookMap {
                 /** @client */
-                ForgeCustomPing: (this: void, value: number) => void
+                WeldCustomPing: (this: void, value: number) => void
             }
         }
         @Client() @Addon({ name: "augment" })
         export class Augment {
-            @Hook("ForgeCustomPing")
+            @Hook("WeldCustomPing")
             ping(value: number) { print(value) }
         }
     `);
@@ -265,8 +265,8 @@ test("Value and type-only imports of the same SDK class share one emitted module
         import { read } from "./b";
         export function use() { return read(signal) }
     `, {
-        "a.ts": 'import { Signal } from "@forge/core";\nexport const signal = new Signal<number>();',
-        "b.ts": 'import type { Signal } from "@forge/core";\nexport function read(s: Signal<number>) { return s; }',
+        "a.ts": 'import { Signal } from "@weld/core";\nexport const signal = new Signal<number>();',
+        "b.ts": 'import type { Signal } from "@weld/core";\nexport function read(s: Signal<number>) { return s; }',
     });
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const project = resolveProject(dir, { offline: true })[0];
@@ -294,34 +294,34 @@ test("Menu-only hooks are rejected while client+menu hooks remain usable", () =>
         assert.throws(() => split(imports + `class A { ${body} }`), /Menu-only hook "MenuStart".*menu state/, body);
     }
     assert.throws(() => split(imports + `
-        import { Hooks } from "@forge/core";
+        import { Hooks } from "@weld/core";
         class A { @Client() run() { Hooks.add("MenuStart", "x", () => {}) } }
     `), /Menu-only hook "MenuStart".*menu state/);
     assert.throws(() => split(imports + `
         class A { @Shared() run() { hook.Add("MenuStart", "x", () => {}) } }
     `), /Menu-only hook "MenuStart".*menu state/);
     assert.throws(() => split(imports + `
-        declare module "@forge/core" {
+        declare module "@weld/core" {
             interface HookMap {
                 /** @menu */
-                ForgeMenuOnly: (this: void) => void
+                WeldMenuOnly: (this: void) => void
             }
         }
-        class A { @Client() @Hook("ForgeMenuOnly") run() {} }
-    `), /Menu-only hook "ForgeMenuOnly".*menu state/);
+        class A { @Client() @Hook("WeldMenuOnly") run() {} }
+    `), /Menu-only hook "WeldMenuOnly".*menu state/);
     split(imports + 'class A { @Client() @Hook("CloseDermaMenus") run() {} }');
     split(imports + `
-        import { Hooks } from "@forge/core";
+        import { Hooks } from "@weld/core";
         class A { @Client() run() { Hooks.add("CloseDermaMenus", "x", () => {}) } }
     `);
 });
 
 test("Command literal identifiers accept a plus prefix", () => {
     split(imports + `
-        import { Command } from "@forge/core";
+        import { Command } from "@weld/core";
         @Addon({ name: "commands" })
         export class Commands {
-            @Command("+forge_x") run() {}
+            @Command("+weld_x") run() {}
         }
     `);
 });

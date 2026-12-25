@@ -7,21 +7,21 @@ import { addonsPath, deploy } from "./deploy.ts";
 import { watch } from "./watch.ts";
 
 const version = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
-const help = `Forge ${version} · TypeScript for Garry's Mod
+const help = `Weld ${version} · TypeScript for Garry's Mod
 
-  forge new <name> [--type addon|gamemode|library|plugin]
-  forge init [--name <name>] [--type <type>]
-  forge add <path|url|name> [--git <url>] [--rev <revision>]
-  forge remove <name> | update | tree
-  forge install        Resolve dependencies, deploy if an addons path is set
-  forge build          Build into the configured output directory
-  forge check          Check project without writing an addon
-  forge dev            Watch, rebuild and optionally deploy
-  forge watch          Watch and rebuild locally
-  forge test           Build, parse Lua and run local tests/*.lua
-  forge clean          Remove generated outputs
-  forge doctor         Check local tools and configuration
-  forge inspect <file>:<line>:<column>  Ask the TypeScript checker for the type at a position
+  weld new <name> [--type addon|gamemode|library|plugin]
+  weld init [--name <name>] [--type <type>]
+  weld add <path|url|name> [--git <url>] [--rev <revision>]
+  weld remove <name> | update | tree
+  weld install        Resolve dependencies, deploy if an addons path is set
+  weld build          Build into the configured output directory
+  weld check          Check project without writing an addon
+  weld dev            Watch, rebuild and optionally deploy
+  weld watch          Watch and rebuild locally
+  weld test           Build, parse Lua and run local tests/*.lua
+  weld clean          Remove generated outputs
+  weld doctor         Check local tools and configuration
+  weld inspect <file>:<line>:<column>  Ask the TypeScript checker for the type at a position
 
   --release   --locked   --offline   --addons-dir <path>   --no-color
   -h, --help   -v, --version`;
@@ -32,7 +32,7 @@ function log(message: string) {
 }
 function report(error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(colors ? `\x1b[31mforge: ${message}\x1b[0m` : `forge: ${message}`);
+    console.error(colors ? `\x1b[31mweld: ${message}\x1b[0m` : `weld: ${message}`);
 }
 function printWarnings(warnings: readonly { file: string; line: number; column: number; code: string; message: string }[]) {
     for (const warning of warnings) {
@@ -59,29 +59,29 @@ async function doctor(override?: string) {
     };
     check(major > 22 || major === 22 && minor >= 18, process.version, "Install Node.js 22.18+ or 24 LTS.");
     check(available("git", ["--version"]), "Git", "Install git for git dependencies.");
-    check(Boolean(interpreter()), "Lua 5.1 / LuaJIT", "Install lua51 or luajit to use forge test.");
+    check(Boolean(interpreter()), "Lua 5.1 / LuaJIT", "Install lua51 or luajit to use weld test.");
     let manifestAvailable = true;
     for (const dep of ["typescript", "typescript-to-lua", "smol-toml", "semver"]) {
         try {
             log(`OK  ${dep} (${import.meta.resolve(dep)})`);
         } catch {
             if (dep === "smol-toml" || dep === "semver") manifestAvailable = false;
-            check(false, dep, "Run pnpm install in the Forge checkout.");
+            check(false, dep, "Run pnpm install in the Weld checkout.");
         }
     }
     if (!manifestAvailable) return;
     const { projectDirs, readProject } = await import("../package-manager/index.ts");
-    const projects = existsSync("Forge.toml") ? projectDirs(process.cwd()).map(dir => readProject(dir)) : [];
-    if (!projects.length) console.log("No project here. Use forge new <name> to start.");
-    for (const p of projects) check(existsSync(p.entry), p.entry, "Fix [package].entry in Forge.toml.");
+    const projects = existsSync("Weld.toml") ? projectDirs(process.cwd()).map(dir => readProject(dir)) : [];
+    if (!projects.length) console.log("No project here. Use weld new <name> to start.");
+    for (const p of projects) check(existsSync(p.entry), p.entry, "Fix [package].entry in Weld.toml.");
     for (const p of projects.length ? projects : [undefined]) {
         try {
             const dir = addonsPath(p, override);
             if (dir) log(`OK  Writable addons path: ${dir}`);
-            else console.log("Local builds only. Set FORGE_ADDONS_DIR or [dev] addons-dir for deployment.");
+            else console.log("Local builds only. Set WELD_ADDONS_DIR or [dev] addons-dir for deployment.");
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            report(`Addons directory — ${message}. Create it or update --addons-dir, FORGE_ADDONS_DIR or [dev] addons-dir.`);
+            report(`Addons directory — ${message}. Create it or update --addons-dir, WELD_ADDONS_DIR or [dev] addons-dir.`);
             process.exitCode = 1;
         }
     }
@@ -95,18 +95,18 @@ function luaFiles(root: string) {
 }
 function test(p: Project, output: string) {
     const lua = interpreter();
-    if (!lua) throw Error("Install Lua 5.1 or LuaJIT for forge test.");
+    if (!lua) throw Error("Install Lua 5.1 or LuaJIT for weld test.");
     const scripts = luaFiles(output);
     const tests = luaFiles(join(p.dir, "tests"));
     for (const file of scripts) {
-        const result = spawnSync(lua, ["-e", 'assert(loadfile(os.getenv("FORGE_FILE")))'], {
-            cwd: p.dir, stdio: "inherit", env: { ...process.env, FORGE_FILE: file },
+        const result = spawnSync(lua, ["-e", 'assert(loadfile(os.getenv("WELD_FILE")))'], {
+            cwd: p.dir, stdio: "inherit", env: { ...process.env, WELD_FILE: file },
         });
         if (result.status !== 0) throw Error(`Invalid Lua: ${file}`);
     }
     for (const file of tests) {
         const result = spawnSync(lua, [file], {
-            cwd: p.dir, stdio: "inherit", env: { ...process.env, FORGE_OUTPUT: output },
+            cwd: p.dir, stdio: "inherit", env: { ...process.env, WELD_OUTPUT: output },
         });
         if (result.status !== 0) throw Error(`Test failed: ${file}`);
     }
@@ -130,7 +130,7 @@ async function main() {
     });
     if (flags.version) return console.log(version);
     if (!command || flags.help) return console.log(help);
-    if (extra.length || arg && !["new", "add", "remove", "inspect"].includes(command)) throw Error("Unexpected argument. See forge --help.");
+    if (extra.length || arg && !["new", "add", "remove", "inspect"].includes(command)) throw Error("Unexpected argument. See weld --help.");
     const target = flags["addons-dir"];
     if (command === "doctor") return doctor(target);
     const { editDependency, projectDirs, readProject, resolveProject } = await import("../package-manager/index.ts");
@@ -144,15 +144,15 @@ async function main() {
     }
     const cwd = process.cwd();
     if (command === "inspect") {
-        if (!arg) throw Error("Usage: forge inspect <file>:<line>:<column>");
+        if (!arg) throw Error("Usage: weld inspect <file>:<line>:<column>");
         const match = /^(.*):(\d+):(\d+)$/.exec(arg);
-        if (!match) throw Error("Usage: forge inspect <file>:<line>:<column>");
+        if (!match) throw Error("Usage: weld inspect <file>:<line>:<column>");
         const file = resolvePath(cwd, match[1]);
         if (!existsSync(file)) throw Error(`File not found: ${match[1]}`);
         const line = Number(match[2]), column = Number(match[3]);
         const project = projectDirs(cwd).map(dir => readProject(dir))
             .filter(p => file.startsWith(p.dir + sep)).sort((a, b) => b.dir.length - a.dir.length)[0];
-        if (!project) throw Error(`File is not inside a Forge package: ${match[1]}`);
+        if (!project) throw Error(`File is not inside a Weld package: ${match[1]}`);
         const info = inspectType(project, file, line, column);
         console.log(`${info.file}:${info.line}:${info.column}`);
         console.log(info.sourceLine);
@@ -171,11 +171,11 @@ async function main() {
         return log("Cleaned generated outputs.");
     }
     if (!["add", "remove", "tree", "install", "update", "dev", "watch", "check", "test", "build"].includes(command)) {
-        throw Error(`Unknown command '${command}'. See forge --help.`);
+        throw Error(`Unknown command '${command}'. See weld --help.`);
     }
-    if (flags.locked && ["add", "remove", "update"].includes(command)) throw Error(`${command} changes Forge.lock. Omit --locked.`);
+    if (flags.locked && ["add", "remove", "update"].includes(command)) throw Error(`${command} changes Weld.lock. Omit --locked.`);
     if (command === "add" || command === "remove") {
-        if (!arg) throw Error(`Usage: forge ${command} <dependency>`);
+        if (!arg) throw Error(`Usage: weld ${command} <dependency>`);
         editDependency(cwd, command, arg, flags);
     }
     const resolve = () => resolveProject(cwd, { locked: flags.locked, offline: flags.offline, update: command === "update" });
@@ -184,7 +184,7 @@ async function main() {
             if (command === "tree") { tree(p); continue; }
             configure(p);
             if (["add", "remove", "update"].includes(command)) { log(`Resolved ${p.name}`); continue; }
-            const deployable = p.type !== "library" && (target || process.env.FORGE_ADDONS_DIR || p.addonsDir);
+            const deployable = p.type !== "library" && (target || process.env.WELD_ADDONS_DIR || p.addonsDir);
             if (command === "install" && !deployable) { log(`Resolved ${p.name}`); continue; }
             const check = command === "check";
             const { dir, cached, warnings } = build(p, { release: flags.release, check });

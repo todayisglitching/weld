@@ -10,7 +10,7 @@ const files=(root:string)=>!existsSync(root)?[]:readdirSync(root,{recursive:true
   .map(f=>join(f.parentPath,f.name).slice(root.length+1).replaceAll("\\","/")).sort()
 
 const mixed=`
-    import { Addon, Client, Hook, Server, Shared, Logger, type Player } from "@forge/core";
+    import { Addon, Client, Hook, Server, Shared, Logger, type Player } from "@weld/core";
     @Addon({ name: "Artifacts" })
     export class Artifacts {
       @Server() @Hook("PlayerInitialSpawn")
@@ -24,9 +24,9 @@ const mixed=`
     }
 `
 function fixture(source:string){
-  const dir=mkdtempSync(join(tmpdir(),"forge artifact "))
+  const dir=mkdtempSync(join(tmpdir(),"weld artifact "))
   mkdirSync(join(dir,"src"))
-  writeFileSync(join(dir,"Forge.toml"),`[package]\nname = "artifact"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nforge-core = "0.1"\n`)
+  writeFileSync(join(dir,"Weld.toml"),`[package]\nname = "artifact"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
   writeFileSync(join(dir,"src/index.ts"),source)
   return dir
 }
@@ -34,15 +34,15 @@ function fixture(source:string){
 test("Final Lua excludes opposite realm implementations and bundles only assets",(t)=>{
   const dir=fixture(mixed)
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  mkdirSync(join(dir,"assets/materials/forge"),{recursive:true})
-  writeFileSync(join(dir,"assets/materials/forge/probe.vmt"),'"VertexLitGeneric" { }')
+  mkdirSync(join(dir,"assets/materials/weld"),{recursive:true})
+  writeFileSync(join(dir,"assets/materials/weld/probe.vmt"),'"VertexLitGeneric" { }')
   writeFileSync(join(dir,"tests.lua"),"not shipped")
   writeFileSync(join(dir,"notes.txt"),"not shipped")
   const p=resolveProject(dir,{offline:true})[0]
   const {dir:out}=build(p,{release:true})
-  const client=readFileSync(join(out,"lua/forge_artifact/client.lua"),"utf8")
-  const server=readFileSync(join(out,"lua/forge_artifact/server.lua"),"utf8")
-  const loader=readFileSync(join(out,"lua/autorun/forge_artifact.lua"),"utf8")
+  const client=readFileSync(join(out,"lua/weld_artifact/client.lua"),"utf8")
+  const server=readFileSync(join(out,"lua/weld_artifact/server.lua"),"utf8")
+  const loader=readFileSync(join(out,"lua/autorun/weld_artifact.lua"),"utf8")
   // Physical exclusion, verified on emitted GLua and not only on staged TypeScript.
   assert.doesNotMatch(client,/SERVER_IMPL_9f51c7|SERVER_CHAT_9f51c7|PlayerInitialSpawn/)
   assert.doesNotMatch(server,/CLIENT_IMPL_4a08de|CLIENT_PAINT_4a08de|HUDPaint/)
@@ -51,10 +51,10 @@ test("Final Lua excludes opposite realm implementations and bundles only assets"
   for(const part of [client,server]) assert.match(part,/SHARED_IMPL_7d32/)
   // Native aliases lower to direct colon calls.
   assert.match(server,/ChatPrint\("SERVER_CHAT_9f51c7"\)/)
-  assert.match(loader,/AddCSLuaFile\("forge_artifact\/client\.lua"\)/)
-  assert.match(loader,/include\("forge_artifact\/server\.lua"\)/)
+  assert.match(loader,/AddCSLuaFile\("weld_artifact\/client\.lua"\)/)
+  assert.match(loader,/include\("weld_artifact\/server\.lua"\)/)
   const names=files(out)
-  assert.ok(names.includes("materials/forge/probe.vmt"))
+  assert.ok(names.includes("materials/weld/probe.vmt"))
   assert.ok(names.includes("addon.json"))
   assert.ok(!names.some(n=>n.endsWith(".ts")||n.endsWith("tests.lua")||n.endsWith("notes.txt")))
 })
@@ -92,25 +92,25 @@ test("check validates assets, emission and the client size guard without writing
   build(p,{check:true})
   assert.ok(!existsSync(join(dir,"dist")))
 
-  const big=fixture(`import { Addon, Client, Hook } from "@forge/core";\n@Client() @Addon({ name: "big" }) export class Big { @Hook("HUDPaint") paint() { print("${"x".repeat(65000)}") } }\n`)
+  const big=fixture(`import { Addon, Client, Hook } from "@weld/core";\n@Client() @Addon({ name: "big" }) export class Big { @Hook("HUDPaint") paint() { print("${"x".repeat(65000)}") } }\n`)
   t.after(()=>rmSync(big,{recursive:true,force:true}))
   const pb=resolveProject(big,{offline:true})[0]
   assert.throws(()=>build(pb,{check:true}),/64 KB/)
   assert.ok(!existsSync(join(big,"dist")))
 })
 
-test("inline import() types resolve through the emitted Forge module graph", t => {
+test("inline import() types resolve through the emitted Weld module graph", t => {
   const dir=fixture(`
-    import { Addon, Hook, Server } from "@forge/core";
+    import { Addon, Hook, Server } from "@weld/core";
     @Addon({ name: "inline-types" })
     export class InlineTypes {
       @Server() @Hook("EntityEmitSound")
-      sound(data: import("@forge/core").EmitSoundInfo): boolean | undefined {
+      sound(data: import("@weld/core").EmitSoundInfo): boolean | undefined {
         if (data.Volume === 0) return true;
         return undefined;
       }
       @Server() @Hook("EntityTakeDamage")
-      damage(target: import("@forge/core").Entity, info: import("@forge/core").CTakeDamageInfo): boolean | undefined {
+      damage(target: import("@weld/core").Entity, info: import("@weld/core").CTakeDamageInfo): boolean | undefined {
         info.ScaleDamage(2);
         return undefined;
       }
@@ -119,7 +119,7 @@ test("inline import() types resolve through the emitted Forge module graph", t =
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   const p=resolveProject(dir,{offline:true})[0]
   const {dir:out}=build(p,{release:true})
-  const server=readFileSync(join(out,"lua/forge_artifact/server.lua"),"utf8")
+  const server=readFileSync(join(out,"lua/weld_artifact/server.lua"),"utf8")
   assert.match(server,/info:ScaleDamage\(2\)/)
 })
 

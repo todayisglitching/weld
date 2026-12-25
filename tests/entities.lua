@@ -54,20 +54,20 @@ end
 local function load(isServer)
     reset()
     SERVER, CLIENT = isServer, not isServer
-    _G.FORGE_ABI_2 = nil
-    include("autorun/forge_ents-probe.lua")
+    _G.WELD_ABI_2 = nil
+    include("autorun/weld_ents-probe.lua")
     for _, fn in ipairs(queue) do fn() end
     queue = {}
     -- The broken entity's template constructor errors; it must be reported with
     -- its class name and must not stop the other entities from registering.
     local unexpected = {}
     for _, message in ipairs(errors) do
-        if not tostring(message):find("forge_test_broken", 1, true) then
+        if not tostring(message):find("weld_test_broken", 1, true) then
             unexpected[#unexpected + 1] = tostring(message)
         end
     end
     assert(#unexpected == 0, "Lua errors:\n" .. table.concat(unexpected, "\n"))
-    assert(#errors == 1, "expected one error for forge_test_broken, got " .. #errors)
+    assert(#errors == 1, "expected one error for weld_test_broken, got " .. #errors)
 end
 
 local function only(list, name)
@@ -96,8 +96,8 @@ for _, realm in ipairs({ "server", "client" }) do
 
     assert(#sents == 1, realm .. ": expected one SENT registration, got " .. #sents)
     assert(#sweps == 1, realm .. ": expected one SWEP registration, got " .. #sweps)
-    local crate = assert(only(sents, "forge_test_crate"), realm .. ": crate not registered")
-    local gun = assert(only(sweps, "weapon_forge_test_gun"), realm .. ": gun not registered")
+    local crate = assert(only(sents, "weld_test_crate"), realm .. ": crate not registered")
+    local gun = assert(only(sweps, "weapon_weld_test_gun"), realm .. ": gun not registered")
 
     -- Metadata and defaults.
     assert(crate.Base == "base_gmodentity", realm .. ": SENT Base " .. tostring(crate.Base))
@@ -128,17 +128,17 @@ for _, realm in ipairs({ "server", "client" }) do
         assert(gun.PrimaryAttack == nil, "client table leaked server method PrimaryAttack")
     end
 
-    assert(only(sents, "forge_test_broken") == nil, realm .. ": broken entity was registered")
+    assert(only(sents, "weld_test_broken") == nil, realm .. ": broken entity was registered")
 
     assertCleanTable(crate, realm .. " crate")
     assertCleanTable(gun, realm .. " gun")
 
     -- Re-running the addon file (reload) re-registers without error.
-    include("autorun/forge_ents-probe.lua")
+    include("autorun/weld_ents-probe.lua")
     for _, fn in ipairs(queue) do fn() end
     queue = {}
     for _, message in ipairs(errors) do
-        assert(tostring(message):find("forge_test_broken", 1, true),
+        assert(tostring(message):find("weld_test_broken", 1, true),
             realm .. " reload errors:\n" .. tostring(message))
     end
     assert(#sents >= 1 and #sweps >= 1, realm .. ": reload did not re-register")

@@ -11,7 +11,7 @@ function AddCSLuaFile(name)
 end
 local function start(name)
     root = base .. "/" .. name .. "/dist/" .. name .. "/lua/"
-    include("autorun/forge_" .. name .. ".lua")
+    include("autorun/weld_" .. name .. ".lua")
 end
 local function startGamemode(name, folder)
     root = base .. "/" .. name .. "/dist/" .. name .. "/gamemodes/" .. folder .. "/gamemode/"
@@ -124,25 +124,25 @@ assert(labels.CRITICAL and labels.Test and labels["10 / 42"] and fonts == 2)
 me.weapon = nil
 start("shop")
 flush()
-commands.forge_buy()
+commands.weld_buy()
 assert(sent and packet[1][1] == 1 and packet[2][1] == 7 and packet[3][1] == "crowbar")
 event("ShutDown")
-assert(not commands.forge_buy)
+assert(not commands.weld_buy)
 local logged, console = {}, print
 print = function(...) logged[#logged + 1] = table.concat({...}, " ") end
 start("hello-world")
-assert(commands.forge_hello)
-commands.forge_hello()
-assert(#logged == 2 and logged[1]:find("Hello World loaded", 1, true) and logged[2]:find("Hello from Forge!", 1, true))
+assert(commands.weld_hello)
+commands.weld_hello()
+assert(#logged == 2 and logged[1]:find("Hello World loaded", 1, true) and logged[2]:find("Hello from Weld!", 1, true))
 print = console
 event("ShutDown")
-assert(not commands.forge_hello and #errors == 0)
+assert(not commands.weld_hello and #errors == 0)
 start("hook-showcase")
 assert(event("HUDShouldDraw", "CHudCrosshair") == false)
 assert(event("HUDShouldDraw", "CHudHealth") == nil)
 event("ShutDown")
 
-SERVER, CLIENT, FORGE_ABI_2 = true, false, nil
+SERVER, CLIENT, WELD_ABI_2 = true, false, nil
 start("shop")
 flush()
 assert(registered == channel)

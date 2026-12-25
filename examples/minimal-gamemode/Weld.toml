@@ -5,4 +5,4 @@ type = "gamemode"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"

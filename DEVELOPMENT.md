@@ -1,26 +1,26 @@
-# Forge development state
+# Weld development state
 
 Last updated: 2026-12-25 (Asia/Yakutsk). This file exists so work can resume
-without reconstructing the state of the Forge 0.4.1 release.
+without reconstructing the state of the Weld 0.5 release.
 
 ## Current state
 
-Forge 0.4.1 is implemented and builds eight examples and all four project
-templates. The bundled SDK dependency contract remains `forge-core = "0.1"`
+Weld 0.5 is implemented and builds eight examples and all four project
+templates. The bundled SDK dependency contract remains `weld-core = "0.1"`
 (version 0.1.0), so existing manifests keep resolving. Plugin ABI 1 was
-removed in 0.3: Forge 0.4 emits only ABI 2. ABI 2 now also carries
+removed in 0.3: Weld 0.4 emits only ABI 2. ABI 2 now also carries
 optional-dependency metadata; required-dependency semantics and diagnostics are
 unchanged, and 0.3 ABI 2 plugin bundles keep the same ABI but have no optional
 metadata and retain legacy optional scheduling. Plugins compiled by 0.2 must be
 rebuilt to share services with 0.4 addons. The main flows work end to end in
 this checkout:
 
-- `forge new` / `forge init` / `forge build` / `forge build --release` /
-  `forge check` / `forge dev` / `forge watch` / `forge clean` / `forge test` /
-  `forge doctor` / `forge inspect`;
-- `forge add` / `forge remove` / `forge update` / `forge tree` / `forge install`;
+- `weld new` / `weld init` / `weld build` / `weld build --release` /
+  `weld check` / `weld dev` / `weld watch` / `weld clean` / `weld test` /
+  `weld doctor` / `weld inspect`;
+- `weld add` / `weld remove` / `weld update` / `weld tree` / `weld install`;
 - path and Git dependencies, transitive resolution, cycles, version conflicts,
-  workspaces, `Forge.lock`, `--locked`, `--offline`, Git cache and deterministic
+  workspaces, `Weld.lock`, `--locked`, `--offline`, Git cache and deterministic
   resolution;
 - strict TypeScript front end with realm analysis, generated registration,
   client/server physical split, emitted-Lua marker tests and a 64,000-byte
@@ -33,13 +33,13 @@ this checkout:
 - Zed/VS Code-compatible generated `tsconfig.json` and Zed settings/tasks;
 - docs and README files, Rust-style English docs and a Russian quick start.
 
-`pnpm add -g .` has been run in this environment; `/home/alex/.local/share/pnpm/bin/forge`
+`pnpm add -g .` has been run in this environment; `/home/alex/.local/share/pnpm/bin/weld`
 points at this checkout. Dependencies are installed in `node_modules` from
 `pnpm-lock.yaml` (TypeScript 5.9.3, TypeScriptToLua 1.34.0, smol-toml 1.9.1,
 semver 7.8.6, Node type packages).
 
 The project is under Git. `git init` succeeded in this workspace; the baseline
-commit is `Forge 0.4` (3dc96fa), followed by logical commits for the acceptance
+commit is `Weld 0.4` (3dc96fa), followed by logical commits for the acceptance
 stand and later stages. `.gitignore` excludes `node_modules`, build output,
 the generated example tsconfigs and environment metadata directories.
 
@@ -57,8 +57,8 @@ the generated example tsconfigs and environment metadata directories.
     optional/required contracts, ABI 2 dependency-ordered startup chains,
     reverse load order, pending-startup cancellation and mock ABI fixtures;
   - manual hook/timer ownership, inherited-constructor DI instantiation,
-    `forge check` emission/asset/size validation, doctor diagnostics,
-    `W-*` warning diagnostics and `forge inspect`;
+    `weld check` emission/asset/size validation, doctor diagnostics,
+    `W-*` warning diagnostics and `weld inspect`;
   - networking serialization/deserialization, bounds, malformed packets, rate
     limits and sender separation;
   - compiled examples executed in a mock GMod API: HUD, Economy/Shop, hello
@@ -68,7 +68,7 @@ the generated example tsconfigs and environment metadata directories.
     watch/deploy safety and inspect.
 - `pnpm acceptance` — the engine acceptance stand (see below) passes against
   the local Docker Garry's Mod server. It builds and deploys temporary
-  `forge-acc-*` addons, verifies the ABI 2 A→B→C chain, DI, command, timer,
+  `weld-acc-*` addons, verifies the ABI 2 A→B→C chain, DI, command, timer,
   bot hook, multi-return hook and network-string registration, then removes the
   addons and restarts the server clean. The 0.4.1 run passed.
 - `pnpm examples` (release build of the workspace): all eight examples build.
@@ -81,17 +81,17 @@ the generated example tsconfigs and environment metadata directories.
   generated Lua is the deliberate specialization tradeoff for network/Signal
   speed; the benchmark client stays below the 64 KB guard.
 - Template smoke test (also automated): a fresh project of each type (`addon`,
-  `gamemode`, `library`, `plugin`) and `forge init` on an existing directory
+  `gamemode`, `library`, `plugin`) and `weld init` on an existing directory
   were built successfully.
 - Minimum Node.js 22.18.0 was downloaded from nodejs.org and used to run
-  `forge --version`, `forge check` on the workspace and a fresh project
+  `weld --version`, `weld check` on the workspace and a fresh project
   creation plus release build; all succeeded.
 - **Live server validation** via `/home/alex/Servers/gmod` Docker Compose
-  (LinuxGSM image, `gm_construct`, sandbox, port 27015, healthy). The Forge
+  (LinuxGSM image, `gm_construct`, sandbox, port 27015, healthy). The Weld
   0.4.1 run is the documented `pnpm acceptance` stand. It builds a temporary
   workspace with three independently built providers deployed in reverse load
-  order (`forge-acc-a-c`, `forge-acc-m-b`, `forge-acc-z-a`) plus
-  `forge-acc-main`, restarts the server and waits for boot. The log showed the
+  order (`weld-acc-a-c`, `weld-acc-m-b`, `weld-acc-z-a`) plus
+  `weld-acc-main`, restarts the server and waits for boot. The log showed the
   A→B→C ABI 2 chain started in dependency order, the consumer received bundled
   DI and the optional external service, a server console command ran, a timer
   fired, a bot triggered `PlayerInitialSpawn`, `PlayerSay` and `CheckPassword`
@@ -99,8 +99,8 @@ the generated example tsconfigs and environment metadata directories.
   and the network string was registered. No Lua errors appeared. The stand
   removed its addons and restarted the server clean. The owner's `test-addon`
   and `modern-hud` were backed up under
-  `$HOME/Servers/gmod/backup-forge/2026-12-25/`, rebuilt from source with
-  Forge 0.4 and redeployed; a clean boot logged `[test-addon] test-addon ready`
+  `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
+  Weld 0.4 and redeployed; a clean boot logged `[test-addon] test-addon ready`
   and no Lua errors. Bots cannot send network payloads, so real network
   traffic and client rendering remain manual checks.
 - **Earlier live checks (0.2/0.3)**: temporary addons verified
@@ -113,7 +113,7 @@ the generated example tsconfigs and environment metadata directories.
   AddCSLuaFile, real network traffic and Auto Refresh; those remain manual
   checks. See `docs/limitations.md` for the checklist.
 - A live-test build exposed one compiler bug in 0.2: inline
-  `import("@forge/core")` type references were not rewritten in the TSTL
+  `import("@weld/core")` type references were not rewritten in the TSTL
   staging graph. Fixed in `packages/compiler/graph.ts`; `tests/artifacts.test.ts`
   has an inline import type regression case. The suite count is 74 in 0.4.1;
   the 0.4.1 acceptance stand is intentionally outside `pnpm test`. The 0.5
@@ -131,7 +131,7 @@ inline `import("./index")` types and top-level `declare` statements (plus
 the logger output and would catch the regression. Any new global binding must
 keep this file free of top-level imports.
 
-## Forge 0.2 additions
+## Weld 0.2 additions
 
 - At 0.2, `HookMap` covered generated single-return GMod hooks from the GMod
   Wiki (see `/tmp/gmod-hooks.json` during the session and the committed
@@ -155,7 +155,7 @@ keep this file free of top-level imports.
 - Tests: added type/realm tests for new hooks, custom HookMap augmentation and
   the getter/accessor lowerings; the suite then had 38 tests.
 
-## Forge 0.3 additions
+## Weld 0.3 additions
 
 - **Compiler warnings** (`W-METHOD-VALUE`, `W-ANY-CAST`, `W-HOOK-DYNAMIC`,
   `W-HOOK-SHARED`, `W-HOOK-PARAM`, `W-REALM-GUARD`) collected in
@@ -163,10 +163,10 @@ keep this file free of top-level imports.
   `warnings`, and printed by CLI `build`/`check`/`dev`. Warnings use the
   TypeScript checker for method symbols, casts, hook parameter types and
   declared types.
-- **`forge inspect <file>:<line>:<column>`** in `packages/cli/index.ts` +
+- **`weld inspect <file>:<line>:<column>`** in `packages/cli/index.ts` +
   `inspectType()` in `graph.ts`: syntax node, inferred type, symbol/alias,
   declaration, JSDoc lowering tags and inferred realm at a source position.
-- **Plugin ABI 2** (`_G.FORGE_ABI_2`) implemented by the ABI subagent in
+- **Plugin ABI 2** (`_G.WELD_ABI_2`) implemented by the ABI subagent in
   `packages/compiler/registration.ts`, `packages/compiler/index.ts` and
   `packages/runtime/bootstrap.lua`: required-token metadata, provided-token
   metadata, one shared `timer.Simple(0)` scheduler, provider-first fixed-point
@@ -178,20 +178,20 @@ keep this file free of top-level imports.
   CRecipientFilter, Vector, Angle, Color and VMatrix methods; multi-return
   methods use the TSTL `__tstlMultiReturn` tuple marker.
 - At 0.3 the version was 0.3.0, the generated tsconfig header was
-  `// Generated by Forge 0.3`, and the test count was 50. Examples were rebuilt
+  `// Generated by Weld 0.3`, and the test count was 50. Examples were rebuilt
   with ABI 2. The user's local addon `/home/alex/Projects/test-addon` was
   rebuilt too; deployed copies of `test-addon`/`modern-hud` on the compose
   server are still 0.2 builds.
 - `docs/bindings.md` and the updated hooks/DI/architecture/limitations docs
   described the 0.3 surface. The roadmap now covers 0.5–1.0.
 
-## Forge 0.4.1 additions
+## Weld 0.4.1 additions
 
-- **Git history**: `git init` succeeded; baseline commit `Forge 0.4` and
+- **Git history**: `git init` succeeded; baseline commit `Weld 0.4` and
   logical commits per verified stage.
 - **Engine acceptance stand**: `pnpm acceptance` (implemented in
   `tests/acceptance/run.ts` with fixtures under `tests/acceptance/fixtures/`).
-  It builds a temporary Forge workspace, deploys `forge-acc-*` addons to the
+  It builds a temporary Weld workspace, deploys `weld-acc-*` addons to the
   Docker server, restarts and waits for boot, parses a per-run-tagged console
   log, drives a bot and console commands, asserts the ABI/DI/command/timer/hook/
   multi-return/network-registration markers, and always removes the temporary
@@ -202,23 +202,23 @@ keep this file free of top-level imports.
   server, including reverse-order ABI 2 chain, DI, commands, timers, hooks,
   multi-return hooks and bot-driven events. No 0.4 compiler/runtime bug was
   found, so no product code changed in 0.4.1 beyond the version bump. The
-  owner's `test-addon` and `modern-hud` were rebuilt from source with Forge 0.4
+  owner's `test-addon` and `modern-hud` were rebuilt from source with Weld 0.4
   and redeployed after a backup under
-  `$HOME/Servers/gmod/backup-forge/2026-12-25/`.
+  `$HOME/Servers/gmod/backup-weld/2026-12-25/`.
 - **CI**: added a `windows-check` job running `pnpm check`; it has not been
   executed in this environment (no Windows runner). Full Windows work remains
   for 0.6.
 - **Docs**: README, limitations, DEVELOPMENT and this file's verification
   status now distinguish the 0.4.1 server run from mock tests and from the
   still-manual client checklist. Product version is 0.4.1; the generated
-  tsconfig header remains `// Generated by Forge 0.4`.
+  tsconfig header remains `// Generated by Weld 0.4`.
 
-## Forge 0.4 additions
+## Weld 0.4 additions
 
 - **All 267 GMod hooks are typed.** The five multi-return hooks
   (`CalcMainActivity`, `CalcViewModelView`, `CheckPassword`,
   `GetMotionBlurValues`, `PlayerCanHearPlayersVoice`) are now in `HookMap`.
-  User API: return `multi(...)` from `@forge/core`. A multi-return signature
+  User API: return `multi(...)` from `@weld/core`. A multi-return signature
   returns `HookMultiReturn<[...]> | Passive`; `@Hook` registration and
   `Hooks.add` unpack the branded tuple into real Lua multiple returns.
   Returning nothing (or `undefined`) is passive. A custom multi-return hook
@@ -233,7 +233,7 @@ keep this file free of top-level imports.
   the earliest-registered blocked entry (registration sequence tie-breaker).
   The runtime `launch` accepts an optional fifth argument; older four-argument
   bundles keep legacy behavior. Required-dependency semantics and diagnostics,
-  the `_G.FORGE_ABI_2` shape and ABI 2 compatibility are unchanged.
+  the `_G.WELD_ABI_2` shape and ABI 2 compatibility are unchanged.
 - **Network reader/writer specialization.** One- and two-field schemas get
   specialized generated readers and writers with all bounds, bit-budget,
   direction and rate-limit checks retained. Larger schemas use the general
@@ -246,12 +246,12 @@ keep this file free of top-level imports.
   nonzero, preserving prior observable behavior at the cost of that Signal
   instance losing the fast path; this is deliberately not a behavior change.
 - **Release bookkeeping.** Product version is 0.4.0; generated tsconfig header
-  is `// Generated by Forge 0.4`; tests remain 50 (no new tests, per user
+  is `// Generated by Weld 0.4`; tests remain 50 (no new tests, per user
   request). `docs/roadmap.md` now covers 0.5–1.0, and `docs/performance.md`
   records the final 0.4 numbers and the generated-code size tradeoff. No new
   live Garry's Mod validation was run for 0.4.
 
-## Forge 0.5 additions (in progress)
+## Weld 0.5 additions
 
 - **Networking v2** (`packages/network/index.ts`, `packages/core/native.d.ts`):
   added `Network.float()` (32-bit IEEE-754, finite only), `Network.bool()`
@@ -279,7 +279,7 @@ keep this file free of top-level imports.
   minimal Derma/vgui (`vgui.Create` overloads, `vgui.Register` with
   `PanelDefinition`, expanded `Panel`, `DFrame/DPanel/DButton/DLabel`, dock
   constants, `ispanel`). Tests: `tests/api.test.ts` + `tests/api.lua`.
-  The engine acceptance stand's `forge_acc_api` command now exercises ConVar,
+  The engine acceptance stand's `weld_acc_api` command now exercises ConVar,
   data file, JSON/trace, sound and timer bindings on the real server; it
   passed. The server run found two binding errors in the first implementation:
   `ConVar:SetValue` does not exist (the engine exposes
@@ -309,7 +309,7 @@ keep this file free of top-level imports.
   - The acceptance fixture now logs all declared `FCVAR_*` values and the
     acceptance stand asserts them, and it checks that a created ConVar's flags
     include replicated + notify. The test ConVar is unique and is not archived.
-  - The earlier acceptance run had left an archived `forge_acc_config` ConVar
+  - The earlier acceptance run had left an archived `weld_acc_config` ConVar
     in `garrysmod/cfg/server.vdf`. The fixture was changed to avoid archive
     persistence, the entry was removed with the server stopped, and the server
     was restarted and verified clean (no temp addons, no test convar).
@@ -317,13 +317,13 @@ keep this file free of top-level imports.
     55,930 B, bootstrap 11,115 B; build medians 788.58 / 117.28 / 534.67 ms.
     The acceptance stand passed again with the new FCVAR/flag checks.
 - **SENT/SWEP** (roadmap step 4, design approved 2026-12-25 in
-  `docs/design-sent-swep.md`): `@Sent`/`@Swep` decorators, `ForgeEntity`/
-  `ForgeWeapon`, compile-time validation in `compiler/graph.ts`
+  `docs/design-sent-swep.md`): `@Sent`/`@Swep` decorators, `WeldEntity`/
+  `WeldWeapon`, compile-time validation in `compiler/graph.ts`
   (`scanEntityClass`) and a generated per-realm `scripted_ents.Register`/
   `weapons.Register` helper in `compiler/registration.ts`. Tests:
   `tests/entities.test.ts` (validation cases, generated-bundle realm checks)
   and `tests/entities.lua` (Lua 5.1/LuaJIT mock engine). The acceptance stand's
-  `forge_acc_entities` command spawned a real SENT, used it, gave a real SWEP
+  `weld_acc_entities` command spawned a real SENT, used it, gave a real SWEP
   to a bot and fired it on the Docker server and passed: registration from the
   realm bundles is sufficient, no `lua/entities` or `lua/weapons` shim files are
   needed. Defects found on the way: the `____` internal-name filter compared two
@@ -331,7 +331,7 @@ keep this file free of top-level imports.
   was untyped; the design's `Health` field collided with the `Entity.Health`
   accessor (renamed `Durability`); assigning `button.DoClick = ...` produced a
   false `W-METHOD-VALUE` warning (fixed, regression test in
-  `tests/warnings.test.ts`). Cost: the empty `ForgeEntity`/`ForgeWeapon`
+  `tests/warnings.test.ts`). Cost: the empty `WeldEntity`/`WeldWeapon`
   runtime classes add 348 B to every client bundle (bench client 43,770 B ->
   44,118 B; the design predicted none). Accepted for now; stripping the
   `extends` clause in the compiler would remove it.
@@ -353,8 +353,8 @@ to `player:Nick()`.
 The SDK now exposes zero-argument native getters (Nick, SteamID64, Alive,
 Armor, Health, GetPos, GetAngles, weapon getters and others) as callable
 accessor properties. The user-facing type is `Accessor<T> = T & (() => T)`;
-the compiler's `@forgeAccessor` rewrite sends both `player.Nick` and
-`player.Nick()` to a hidden `__forge_*` method declaration, and TSTL's
+the compiler's `@weldAccessor` rewrite sends both `player.Nick` and
+`player.Nick()` to a hidden `__weld_*` method declaration, and TSTL's
 `@customName` emits the real GMod method name. `player.health` still lowers to
 `player:Health()`. No runtime wrapper or Lua-side substitution is involved.
 Regression test: `tests/accessors.test.ts` builds an addon with property and
@@ -374,7 +374,7 @@ pass. All reported issues were addressed:
    class-expression/mixin bases fail with a request for an explicit constructor.
    Regression test: `tests/inheritance.test.ts` builds and runs a three-level
    inheritance chain and an undecorated base under Lua 5.1 and LuaJIT.
-2. **Major — `forge check` only ran analysis.** It now performs TSTL emission,
+2. **Major — `weld check` only ran analysis.** It now performs TSTL emission,
    asset validation, the client size guard and Lua syntax validation in a temp
    directory, without touching `dist` or deployment. The CLI guide was updated;
    `tests/artifacts.test.ts` covers unsupported assets, an oversized client and
@@ -386,7 +386,7 @@ pass. All reported issues were addressed:
    methods with those names. `tests/realms.test.ts` covers the forms.
 4. **Minor — explicit `any` casts bypass realm/alias checks.** This is a
    TypeScript escape hatch and is now explicitly documented as outside the
-   static guarantee in `docs/realms.md` and `docs/limitations.md`. Forge 0.3
+   static guarantee in `docs/realms.md` and `docs/limitations.md`. Weld 0.3
    also emits `W-ANY-CAST` when such a cast erases SDK metadata, but it remains
    a non-fatal warning rather than an error.
 5. **Minor — `doctor` printed a raw ENOENT for an invalid addons path.** It now
@@ -420,12 +420,12 @@ network or ABI defects beyond these; its live-GMod coverage was also absent.
   resolver/lockfile/workspaces, Git snapshot cache.
 - `packages/cli/{index,scaffold,deploy,watch}.ts` — commands, templates,
   deployment, polling watcher.
-- `bin/forge.mjs` — CLI entry; imports `packages/cli/index.ts` (Node 22.18+
+- `bin/weld.mjs` — CLI entry; imports `packages/cli/index.ts` (Node 22.18+
   type stripping).
-- Generated project layout: `lua/autorun/forge_<name>.lua`,
-  `lua/forge_<name>/{server,client}.lua`, `addon.json` with type
+- Generated project layout: `lua/autorun/weld_<name>.lua`,
+  `lua/weld_<name>/{server,client}.lua`, `addon.json` with type
   `ServerContent` (or `gamemode` for gamemode projects).
-- Plugin ABI global: `_G.FORGE_ABI_2` with `services`, `stop`, `commands`,
+- Plugin ABI global: `_G.WELD_ABI_2` with `services`, `stop`, `commands`,
   `pending`, `sequence` and `scheduled`. Only this narrow table is global.
 
 ## Known limitations and follow-up work
@@ -454,18 +454,18 @@ The authoritative list is `docs/limitations.md`; follow-up items are in
 ## Quick commands for resuming
 
 ```sh
-cd /home/alex/Projects/forge
+cd /home/alex/Projects/weld
 pnpm install                 # only if node_modules is missing
 pnpm check
 pnpm test
 pnpm acceptance              # Docker engine stand; restarts the local server
-pnpm examples                # forge build --release for the workspace
+pnpm examples                # weld build --release for the workspace
 pnpm bench                   # standalone Lua 5.1/LuaJIT benchmarks
-forge --version
-forge doctor
+weld --version
+weld doctor
 
 # Real project smoke test in a scratch directory
-forge new probe
+weld new probe
 cd probe
-forge build --release
+weld build --release
 ```

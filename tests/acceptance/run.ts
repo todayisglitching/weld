@@ -1,14 +1,14 @@
 // Engine acceptance stand for the local Docker Garry's Mod server.
 //
 // This is deliberately separate from `pnpm test`: it needs Docker, modifies the
-// server's addon directory with temporary forge-acc-* addons, restarts the
+// server's addon directory with temporary weld-acc-* addons, restarts the
 // server, drives bots and console commands, and restores the server afterwards.
 //
 // Run: pnpm acceptance
-// Optional environment: FORGE_GMOD_SERVER_DIR (directory containing compose.yaml).
+// Optional environment: WELD_GMOD_SERVER_DIR (directory containing compose.yaml).
 //
 // Safety rules implemented here:
-// - only addons named forge-acc-* are deployed or removed;
+// - only addons named weld-acc-* are deployed or removed;
 // - a removal always verifies that the target is a real directory inside the
 //   server's addons directory;
 // - full console logs are never printed; only matched assertion/error lines;
@@ -32,7 +32,7 @@ import { deploy } from "../../packages/cli/deploy.ts"
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url))
 const fixtures = join(repoRoot, "tests", "acceptance", "fixtures")
 const members = ["z-a", "m-b", "a-c", "main"]
-const serverDir = process.env.FORGE_GMOD_SERVER_DIR ?? join(homedir(), "Servers", "gmod")
+const serverDir = process.env.WELD_GMOD_SERVER_DIR ?? join(homedir(), "Servers", "gmod")
 const addonsDir = realpathSync(join(serverDir, "addons"))
 const logFile = join(serverDir, "runtime", "log", "console", "gmodserver-console.log")
 
@@ -108,7 +108,7 @@ function luaErrors(text: string) {
   return clean(text)
     .split("\n")
     .map(line => line.trim())
-    .filter(line => /^\[ERROR\]/.test(line) || line.includes("[Forge/"))
+    .filter(line => /^\[ERROR\]/.test(line) || line.includes("[Weld/"))
 }
 
 async function waitFor(predicate: () => boolean, timeout: number, description: string) {
@@ -163,14 +163,14 @@ async function restartAndWait(markers: string[], expectedAddons: string[] = [], 
     if (markers.every(marker => text.includes(marker))) return true
     if (luaErrors(text).length) bootedWithError = true
     return bootedWithError
-  }, BOOT_TIMEOUT, "server boot and Forge startup markers")
+  }, BOOT_TIMEOUT, "server boot and Weld startup markers")
   await sleep(750)
   const after = readLog()
   return before && after.startsWith(before) ? after.slice(before.length) : after
 }
 
 function verifyInsideAddons(name: string) {
-  if (!/^forge-acc-[a-z0-9-]+$/.test(name)) throw Error(`Refusing to remove non-acceptance addon: ${name}`)
+  if (!/^weld-acc-[a-z0-9-]+$/.test(name)) throw Error(`Refusing to remove non-acceptance addon: ${name}`)
   const target = join(addonsDir, name)
   const rel = relative(addonsDir, target)
   if (rel !== name || isAbsolute(rel) || rel.startsWith(".." + sep)) {
@@ -193,12 +193,12 @@ function removeAddon(name: string) {
 
 function preflight() {
   if (!existsSync(join(serverDir, "compose.yaml"))) {
-    throw Error(`No compose.yaml in ${serverDir}; set FORGE_GMOD_SERVER_DIR`)
+    throw Error(`No compose.yaml in ${serverDir}; set WELD_GMOD_SERVER_DIR`)
   }
   if (!lstatSync(addonsDir).isDirectory()) throw Error(`Expected addons directory at ${addonsDir}`)
   for (const member of members) {
     const project = readProject(join(fixtures, member))
-    if (!project.name.startsWith("forge-acc-")) throw Error(`Fixture ${member} has a non-temporary name ${project.name}`)
+    if (!project.name.startsWith("weld-acc-")) throw Error(`Fixture ${member} has a non-temporary name ${project.name}`)
   }
   compose(["up", "-d"], BOOT_TIMEOUT)
 }
@@ -235,7 +235,7 @@ async function cleanup() {
 
 async function main() {
   preflight()
-  tempDir = mkdtempSync(join(tmpdir(), "forge-acceptance-"))
+  tempDir = mkdtempSync(join(tmpdir(), "weld-acceptance-"))
   cpSync(fixtures, tempDir, { recursive: true })
   // Tag every log marker with a per-run id so a stale log can never satisfy a
   // later run, even if an earlier run was interrupted before cleanup.
@@ -265,7 +265,7 @@ async function main() {
     "ACC_C_START " + runId, "ACC_MAIN_START " + runId,
   ], expectedAddonLines))
   const errors = luaErrors(text)
-  check(errors.length === 0, "boot log has no Lua or Forge startup errors")
+  check(errors.length === 0, "boot log has no Lua or Weld startup errors")
   for (const error of errors.slice(0, 10)) console.error("  " + redact(error))
 
   check(text.includes("ACC_A_START " + runId), "ABI provider A started")
@@ -279,7 +279,7 @@ async function main() {
     "ABI dependency chain started in A -> B -> C -> consumer order")
 
   // Server console command registered from @Command on a server method.
-  send("forge_acc_ping")
+  send("weld_acc_ping")
   await waitForMarker(new RegExp(`ACC_COMMAND ${runId}`), "@Command from the server console")
   check(true, "@Command ran from the server console")
 
@@ -294,13 +294,13 @@ async function main() {
   await waitForMarker(new RegExp(`ACC_TIMER ${runId}`), "timer callback", 15_000)
   check(true, "timer callback ran")
 
-  send(`lua_run print("ACC_ABI_${runId}", _G.FORGE_ABI_2 and _G.FORGE_ABI_2.services["acc.a"] and "a" or "-", ` +
-    '_G.FORGE_ABI_2 and _G.FORGE_ABI_2.services["acc.b"] and "b" or "-", ' +
-    '_G.FORGE_ABI_2 and _G.FORGE_ABI_2.services["acc.c"] and "c" or "-")')
+  send(`lua_run print("ACC_ABI_${runId}", _G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.a"] and "a" or "-", ` +
+    '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.b"] and "b" or "-", ' +
+    '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.c"] and "c" or "-")')
   await waitForMarker(new RegExp(`ACC_ABI_${runId}\\s+a\\s+b\\s+c`), "ABI 2 service registry entries")
   check(true, "ABI 2 registry exposes all three provider services")
 
-  send(`lua_run print("ACC_NET_STR_${runId}", util.NetworkStringToID("forge-acc-main.acceptance"))`)
+  send(`lua_run print("ACC_NET_STR_${runId}", util.NetworkStringToID("weld-acc-main.acceptance"))`)
   const netMatch = await waitForMarker(new RegExp(`ACC_NET_STR_${runId}\\s+(\\d+)`), "server network string registration")
   check(Number(netMatch?.[1] ?? 0) > 0, "network message registered with the engine")
 
@@ -320,7 +320,7 @@ async function main() {
 
   // Everyday API bindings on the real server: ConVar, JSON/trace, data file,
   // sound and timer helpers. The command logs one line only after all succeed.
-  send("forge_acc_api")
+  send("weld_acc_api")
   const api = await waitForMarker(
     new RegExp(`ACC_API ${runId} 3 3 (\\d+) json-ok (?:hit|miss) w r e gone 1`), "everyday API command")
   const convarFlags = Number(api?.[1] ?? 0)
@@ -335,21 +335,21 @@ async function main() {
 
   // Scripted entity and weapon registered from the bundle: the engine builds a
   // real entity/weapon from the table. Fields, Use/PrimaryAttack and NW state.
-  send("forge_acc_entities")
+  send("weld_acc_entities")
   const entPattern =
     new RegExp(`ACC_ENTITIES ${runId} (\\S+) (\\S+) (\\d+) (\\d+) (-?\\d+) \\| (\\S+) (-?\\d+) (-?\\d+)`)
   const ent = await waitForMarker(entPattern, "SENT/SWEP command").catch(error => {
     // The log is wiped by the cleanup restart, so show what the engine said now.
     const all = clean(readLog()).split(/\r?\n/)
-    const lines = all.slice(Math.max(all.lastIndexOf("forge_acc_entities"), all.length - 30))
+    const lines = all.slice(Math.max(all.lastIndexOf("weld_acc_entities"), all.length - 30))
     for (const line of lines.slice(0, 30)) console.error("  " + redact(line))
     throw error
   })
   check(ent !== null, "SENT/SWEP command completed")
-  check(ent?.[1] === "valid" && ent?.[2] === "forge_acc_crate", "SENT spawned as a valid forge_acc_crate")
+  check(ent?.[1] === "valid" && ent?.[2] === "weld_acc_crate", "SENT spawned as a valid weld_acc_crate")
   check(ent?.[3] === "100" && Number(ent?.[4]) > 0, "SENT template fields reached the entity")
   check(ent?.[5] === "1", "SENT Use ran on the server and updated NW state")
-  check(ent?.[6] === "weapon_forge_acc_gun" && ent?.[7] === "6" && ent?.[8] === "1",
+  check(ent?.[6] === "weapon_weld_acc_gun" && ent?.[7] === "6" && ent?.[8] === "1",
     "SWEP given to a bot, ClipSize applied and PrimaryAttack ran")
   check(clean(readLog()).includes("ACC_ENT_USE " + runId + " 1"),
     "SENT Use logged from the generated class")
@@ -358,7 +358,7 @@ async function main() {
   // Final error scan includes everything the commands and bot produced.
   text = clean(readLog())
   const laterErrors = luaErrors(text)
-  check(laterErrors.length === 0, "run log has no Lua or Forge errors after commands and bot")
+  check(laterErrors.length === 0, "run log has no Lua or Weld errors after commands and bot")
   for (const error of laterErrors.slice(0, 10)) console.error("  " + redact(error))
 }
 

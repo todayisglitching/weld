@@ -1,18 +1,18 @@
-# Forge 0.4.1 — TypeScript for Garry's Mod
+# Weld 0.5 — TypeScript for Garry's Mod
 
-Forge compiles a TypeScript project into an ordinary, self-contained Garry's Mod
+Weld compiles a TypeScript project into an ordinary, self-contained Garry's Mod
 addon. The server and client receive separate GLua bundles; players and server
 owners do not need Node.js, TypeScript, a custom interpreter or any engine
 modification. Node.js is only a build-time tool.
 
-This is the Forge 0.4.1 release. It is delivered as a source checkout, not as an
-npm release. 0.4.1 adds Git history, the automated engine acceptance stand and
-the first completed 0.4 server run; it adds no user-facing language features. The Russian quick start for Arch Linux and Zed is in
+This is the Weld 0.5 release. It is delivered as a source checkout, not as an
+npm release. 0.5 adds networking v2, everyday GMod API bindings, scripted
+entities and weapons (`@Sent`/`@Swep`) and new examples. The Russian quick start for Arch Linux and Zed is in
 [README.ru.md](README.ru.md).
 
 ## What is in the box
 
-- `forge` CLI: new project, init, build, release build, check, dev/watch,
+- `weld` CLI: new project, init, build, release build, check, dev/watch,
   inspect, test, clean, doctor, and Cargo-style path/Git dependencies with
   `add`, `remove`, `update`, `tree`, lockfile, workspace, `--locked` and
   `--offline`.
@@ -32,13 +32,13 @@ the first completed 0.4 server run; it adds no user-facing language features. Th
   dependencies; optional cycles fall back to registration sequence. The
   runtime accepts an optional fifth argument so older four-argument bundles
   keep legacy behavior. Required-dependency semantics and diagnostics are
-  unchanged. Forge 0.4 emits only ABI 2; plugins compiled with Forge 0.2
+  unchanged. Weld 0.4 emits only ABI 2; plugins compiled with Weld 0.2
   (ABI 1) must be rebuilt, while 0.3 ABI 2 bundles keep the same ABI.
 - 267 typed GMod hooks from the GMod Wiki (2D/3D rendering, player, entity,
   weapon, vehicle, chat, input, networking, gamemode and menu events), with
   per-hook realms, typed arguments/returns, and declaration-merging support for
   custom hooks. All multi-return hooks are modeled. Return
-  `multi(...)` from `@forge/core`; `@Hook` and `Hooks.add` unpack the tuple into
+  `multi(...)` from `@weld/core`; `@Hook` and `Hooks.add` unpack the tuple into
   real Lua multiple returns, and returning nothing is passive. Raw native
   `hook.Add` is not wrapped, so use `@Hook` or `Hooks.add` for multi-return
   hooks. See [docs/hooks.md](docs/hooks.md).
@@ -48,7 +48,7 @@ the first completed 0.4 server run; it adds no user-facing language features. Th
   values, `any`/`unknown` casts erasing SDK metadata, non-literal hook events,
   shared handlers for realm-specific hooks, untyped hook parameters and
   runtime `SERVER`/`CLIENT` branches in shared code), plus
-  `forge inspect file:line:column` to print the type checker's view of a source
+  `weld inspect file:line:column` to print the type checker's view of a source
   position and the inferred realm.
 - An expanded typed Garry's Mod SDK: Player, Entity, Weapon, Vehicle, NPC,
   Panel, Vector, Angle, Color, VMatrix, hook argument objects, hooks, timers,
@@ -59,7 +59,7 @@ the first completed 0.4 server run; it adds no user-facing language features. Th
   such as `GetBonePosition`, `GetDamping`, `ToHSV` and `Panel:GetSize` use
   TSTL multi-return tuple types.
 - Binary typed networking over `net` with validation, per-sender rate limits,
-  direction checks and range bounds. Forge 0.4 specializes generated readers
+  direction checks and range bounds. Weld 0.4 specializes generated readers
   and writers for common small schemas while retaining every bound and
   rate-limit check.
 - `Signal` uses an in-place fast path outside emits and copy-on-write during
@@ -73,25 +73,25 @@ the first completed 0.4 server run; it adds no user-facing language features. Th
 - Node.js 22.18 or newer (verified with 22.18.0 and 26.13.1)
 - pnpm (tested with 12.23.0)
 - Git, for Git dependencies
-- Lua 5.1 or LuaJIT for `forge test`, Lua syntax checks and benchmarks
+- Lua 5.1 or LuaJIT for `weld test`, Lua syntax checks and benchmarks
 - Garry's Mod for in-game validation
 
 No dependency is needed at runtime inside Garry's Mod.
 
 ## Install from a checkout
 
-Run these commands in the Forge source checkout:
+Run these commands in the Weld source checkout:
 
 ```sh
 pnpm install
 pnpm add -g .
-forge --version
+weld --version
 ```
 
-`pnpm add -g .` installs the local checkout globally and links the `forge`
+`pnpm add -g .` installs the local checkout globally and links the `weld`
 binary. If the pnpm global bin directory is not on your `PATH`, run
 `pnpm setup` once and open a new shell. Without a global install you can run
-`node /path/to/forge/bin/forge.mjs <command>` from anywhere. On Arch Linux:
+`node /path/to/weld/bin/weld.mjs <command>` from anywhere. On Arch Linux:
 
 ```sh
 sudo pacman -S --needed nodejs pnpm git lua51 luajit
@@ -99,22 +99,22 @@ sudo pacman -S --needed nodejs pnpm git lua51 luajit
 
 For development inside the checkout, `pnpm examples` rebuilds every example in
 release mode, `pnpm test` runs the test suite and `pnpm check` type-checks the
-Forge sources.
+Weld sources.
 
 ## First addon
 
 ```sh
-forge new my-addon
+weld new my-addon
 cd my-addon
-forge build --release
+weld build --release
 ```
 
-The generated project contains `Forge.toml`, `src/index.ts`, `tsconfig.json`
+The generated project contains `Weld.toml`, `src/index.ts`, `tsconfig.json`
 and `.zed/settings.json`/`.zed/tasks.json`. The default entry is a typed
 server hook:
 
 ```ts
-import { Addon, Hook, Logger, Server, type Player } from "@forge/core"
+import { Addon, Hook, Logger, Server, type Player } from "@weld/core"
 
 @Addon({ name: "my-addon" })
 export class Main {
@@ -123,7 +123,7 @@ export class Main {
   @Server()
   @Hook("PlayerInitialSpawn")
   welcome(player: Player) {
-    player.chat("Welcome from Forge!")
+    player.chat("Welcome from Weld!")
   }
 }
 ```
@@ -142,23 +142,23 @@ The output is an ordinary addon folder:
 dist/my-addon/
   addon.json
   lua/
-    autorun/forge_my-addon.lua
-    forge_my-addon/client.lua
-    forge_my-addon/server.lua
+    autorun/weld_my-addon.lua
+    weld_my-addon/client.lua
+    weld_my-addon/server.lua
 ```
 
-Copy it to `garrysmod/addons`, or let Forge do that with an explicit path:
+Copy it to `garrysmod/addons`, or let Weld do that with an explicit path:
 
 ```sh
 # Arch Linux + Steam; adjust the path if your Steam library is elsewhere.
 GARRYSMOD="$HOME/.local/share/Steam/steamapps/common/GarrysMod/garrysmod"
-forge dev --addons-dir "$GARRYSMOD/addons"
+weld dev --addons-dir "$GARRYSMOD/addons"
 ```
 
-The addons directory may also be set in `Forge.toml` under `[dev]`
-(`addons-dir = "..."`) or through `FORGE_ADDONS_DIR`. If no path is configured,
+The addons directory may also be set in `Weld.toml` under `[dev]`
+(`addons-dir = "..."`) or through `WELD_ADDONS_DIR`. If no path is configured,
 the build still works and no files are copied. Deployment refuses to overwrite
-an unmanaged or edited addon folder. `forge dev` keeps the last successful
+an unmanaged or edited addon folder. `weld dev` keeps the last successful
 build and deployment when compilation fails and watches source files,
 dependencies and assets. It does not implement a full hot reload: see
 [docs/limitations.md](docs/limitations.md) for the Auto Refresh caveats.
@@ -169,12 +169,12 @@ project has no addon loader and is bundled into projects that depend on it.
 ## Editor setup
 
 Open the generated project in Zed (`zed .`). Zed ships TypeScript support via
-vtsls; the generated `tsconfig.json` maps `@forge/core`, `@forge/network`,
-`@forge/drawing` and every direct dependency, so completion, go-to-definition
+vtsls; the generated `tsconfig.json` maps `@weld/core`, `@weld/network`,
+`@weld/drawing` and every direct dependency, so completion, go-to-definition
 and diagnostics work without hand editing. Zed's Prettier integration provides
 formatting. The generated `.zed/tasks.json` has Build, Dev, Check and Test
-tasks that call `forge` with the worktree root as the working directory. Use
-the tasks after `forge` is installed on `PATH` (see above). Standard VS Code
+tasks that call `weld` with the worktree root as the working directory. Use
+the tasks after `weld` is installed on `PATH` (see above). Standard VS Code
 also works because the generated `tsconfig.json` is an ordinary TypeScript
 project.
 
@@ -182,21 +182,21 @@ project.
 
 | Command | Purpose |
 | --- | --- |
-| `forge new <name> [--type addon\|gamemode\|library\|plugin]` | Create a project |
-| `forge init [--name <name>] [--type <type>]` | Add Forge to an existing directory |
-| `forge add <path\|url> [--git <url>] [--rev <rev>]` | Add a path or Git dependency |
-| `forge remove <name>` | Remove a dependency |
-| `forge install` | Resolve and lock; build and deploy when an addons path is set |
-| `forge update` | Re-resolve moving Git references |
-| `forge tree` | Print the resolved dependency graph |
-| `forge build [--release]` | Compile the addon |
-| `forge check` | Full analysis and emission validation without writing dist |
-| `forge dev` / `forge watch` | Watch and rebuild; `dev` also deploys |
-| `forge test` | Build, validate Lua syntax and run project tests |
-| `forge clean` | Remove generated output owned by Forge |
-| `forge doctor` | Check Node, Git, Lua, SDK packages and project files |
-| `forge inspect <file>:<line>:<column>` | Ask the TypeScript checker about a source position |
-| `forge --version`, `forge --help` | Version and usage |
+| `weld new <name> [--type addon\|gamemode\|library\|plugin]` | Create a project |
+| `weld init [--name <name>] [--type <type>]` | Add Weld to an existing directory |
+| `weld add <path\|url> [--git <url>] [--rev <rev>]` | Add a path or Git dependency |
+| `weld remove <name>` | Remove a dependency |
+| `weld install` | Resolve and lock; build and deploy when an addons path is set |
+| `weld update` | Re-resolve moving Git references |
+| `weld tree` | Print the resolved dependency graph |
+| `weld build [--release]` | Compile the addon |
+| `weld check` | Full analysis and emission validation without writing dist |
+| `weld dev` / `weld watch` | Watch and rebuild; `dev` also deploys |
+| `weld test` | Build, validate Lua syntax and run project tests |
+| `weld clean` | Remove generated output owned by Weld |
+| `weld doctor` | Check Node, Git, Lua, SDK packages and project files |
+| `weld inspect <file>:<line>:<column>` | Ask the TypeScript checker about a source position |
+| `weld --version`, `weld --help` | Version and usage |
 
 Common flags: `--release`, `--locked`, `--offline`, `--addons-dir <path>`,
 `--no-color`. See [docs/cli.md](docs/cli.md) for exact semantics, exit codes and
@@ -229,7 +229,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 - 106 automated tests pass (`pnpm test`). The suite covers compiler and realm
   analysis, realm markers in emitted GLua,
-  `forge check` emission/asset validation, package
+  `weld check` emission/asset validation, package
   resolution with a local Git repository, lockfile/offline behavior, ABI 2
   dependency-ordered plugin startup (including provider-on-provider chains,
   reverse load order, missing/optional/versioned dependencies, duplicate
@@ -238,20 +238,20 @@ folders, or install Shop alone to see graceful degradation without Economy.
   custom HookMap augmentation, multi-return hook lowering, Lua 5.1/LuaJIT
   execution of the generated examples against a mock GMod API, expanded
   bindings and realm tags, the
-  warning diagnostics and `forge inspect`, networking bounds and rate limits,
+  warning diagnostics and `weld inspect`, networking bounds and rate limits,
   networking v2 (float/bool/Vector/Angle/bounded arrays, mock JS and compiled
   Lua 5.1/LuaJIT round trips), everyday API bindings (ConVar/file/util/sound/
   Derma lowering and realm tags, mock Lua execution), CLI templates/init/doctor,
   tsconfig migration and release reproducibility.
 - Standalone benchmarks are recorded in [docs/performance.md](docs/performance.md).
-  Forge 0.4 trades some generated Lua size for faster Signal and network paths:
+  Weld 0.4 trades some generated Lua size for faster Signal and network paths:
   the benchmark client grew to 33,266 bytes while remaining below the 64 KB
   guard, and the bootstrap grew by 3,440 bytes to 9,598 bytes.
 - Server-side live checks passed on a LinuxGSM Docker Compose Garry's Mod
-  server (map `gm_construct`, sandbox, port 27015). The Forge 0.4.1 run uses
+  server (map `gm_construct`, sandbox, port 27015). The Weld 0.5 run uses
   the repeatable `pnpm acceptance` stand: it builds a temporary workspace with
   three independently built plugin providers, deploys them under temporary
-  `forge-acc-*` names in reverse load order, restarts the server, waits for
+  `weld-acc-*` names in reverse load order, restarts the server, waits for
   boot and parses the console log. It verified the A→B→C ABI 2 dependency chain
   with provider-on-provider injection, bundled DI plus an optional external
   service, a server `@Command`, a timer, bot-driven `PlayerInitialSpawn`, a
@@ -259,8 +259,8 @@ folders, or install Shop alone to see graceful degradation without Economy.
   `CheckPassword` hook, and engine network-string registration. No Lua errors
   were logged; the temporary addons were removed and the server restarted
   clean. The owner's `test-addon` and `modern-hud` were backed up under
-  `$HOME/Servers/gmod/backup-forge/2026-12-25/`, rebuilt from source with
-  Forge 0.4 and redeployed; both load without Lua errors. Bots cannot send
+  `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
+  Weld 0.4 and redeployed; both load without Lua errors. Bots cannot send
   network payloads, so real client/server traffic remains unverified. Earlier
   0.2/0.3 server checks covered additional accessors, `EntityTakeDamage` and
   reverse-order ABI startup.
@@ -292,8 +292,8 @@ folders, or install Shop alone to see graceful degradation without Economy.
 No public registry, no TSX renderer, no full tree shaking, no hot reload, no
 runtime class reflection, and no automatic object replication. HookMap covers
 267 hooks, including the multi-return hooks; raw `hook.Add` is not wrapped.
-Forge 0.4 emits plugin ABI 2 only; plugins built with 0.2 (ABI 1) must be
-rebuilt. The warnings and `forge inspect` are debugging aids, not a proof of
+Weld 0.4 emits plugin ABI 2 only; plugins built with 0.2 (ABI 1) must be
+rebuilt. The warnings and `weld inspect` are debugging aids, not a proof of
 realm safety. The client bundle has a conservative 64 KB guard, and 0.4's
 specialized code grows generated Lua; split a very large client addon when you
 hit it. The complete list is in [docs/limitations.md](docs/limitations.md).

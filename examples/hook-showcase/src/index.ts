@@ -1,4 +1,4 @@
-import { Addon, Client, Hook, Server, type CTakeDamageInfo, type Entity, type Player } from "@forge/core";
+import { Addon, Client, Hook, Server, type CTakeDamageInfo, type Entity, type Player } from "@weld/core";
 
 @Addon({ name: "hook-showcase" })
 export class HookShowcase {

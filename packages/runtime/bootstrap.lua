@@ -1,8 +1,8 @@
 -- Each include owns its module cache, instances and disposal stack.
-local abi = _G.FORGE_ABI_2
+local abi = _G.WELD_ABI_2
 if not abi then
     abi = {}
-    _G.FORGE_ABI_2 = abi
+    _G.WELD_ABI_2 = abi
 end
 -- Older bundles may have created the shared registry with only a subset of the
 -- fields. Fill in every missing field while preserving existing values.
@@ -13,34 +13,34 @@ abi.pending = abi.pending or {}
 if abi.sequence == nil then abi.sequence = 0 end
 if abi.scheduled == nil then abi.scheduled = false end
 if abi.shuttingDown == nil then abi.shuttingDown = false end
-if abi.stop[__forgeId] then abi.stop[__forgeId]() end
+if abi.stop[__weldId] then abi.stop[__weldId]() end
 local stack, alive = {}, true
 local pendingEntry
-local function __forgeCleanup(dispose)
+local function __weldCleanup(dispose)
     stack[#stack + 1] = dispose
 end
 local function report(err)
-    ErrorNoHalt("[Forge/" .. __forgeId .. "] " .. tostring(err) .. "\n")
+    ErrorNoHalt("[Weld/" .. __weldId .. "] " .. tostring(err) .. "\n")
 end
 local function stop()
     if not alive then return end
     alive = false
     if pendingEntry then
-        if abi.pending[__forgeId] == pendingEntry then abi.pending[__forgeId] = nil end
+        if abi.pending[__weldId] == pendingEntry then abi.pending[__weldId] = nil end
         pendingEntry = nil
     end
-    if abi.stop[__forgeId] == stop then abi.stop[__forgeId] = nil end
+    if abi.stop[__weldId] == stop then abi.stop[__weldId] = nil end
     for i = #stack, 1, -1 do
         local ok, err = pcall(stack[i])
         if not ok then report(err) end
     end
     stack = {}
 end
-abi.stop[__forgeId] = stop
+abi.stop[__weldId] = stop
 local function listen(event, key, callback)
-    local id = "forge/" .. __forgeId .. "/" .. key
+    local id = "weld/" .. __weldId .. "/" .. key
     hook.Add(event, id, callback)
-    __forgeCleanup(function() hook.Remove(event, id) end)
+    __weldCleanup(function() hook.Remove(event, id) end)
 end
 listen("ShutDown", "stop", function()
     abi.shuttingDown = true
@@ -52,13 +52,13 @@ local function command(name, callback)
     if concommand.GetTable and concommand.GetTable()[name] then error("Command taken: " .. name) end
     concommand.Add(name, callback)
     abi.commands[name] = true
-    __forgeCleanup(function() abi.commands[name] = nil; concommand.Remove(name) end)
+    __weldCleanup(function() abi.commands[name] = nil; concommand.Remove(name) end)
 end
 local function publish(key, version, instance)
     if abi.services[key] then error("Duplicate provider: " .. key) end
     local entry = {version = version, instance = instance, consumers = {}}
     abi.services[key] = entry
-    __forgeCleanup(function()
+    __weldCleanup(function()
         if abi.services[key] ~= entry then return end
         abi.services[key] = nil
         if abi.shuttingDown then return end
@@ -74,15 +74,15 @@ local function publish(key, version, instance)
 end
 local function trackConsumer(service)
     if not service.consumers then service.consumers = {} end
-    service.consumers[__forgeId] = (service.consumers[__forgeId] or 0) + 1
-    __forgeCleanup(function()
+    service.consumers[__weldId] = (service.consumers[__weldId] or 0) + 1
+    __weldCleanup(function()
         local consumers = service.consumers
         if not consumers then return end
-        local count = (consumers[__forgeId] or 0) - 1
+        local count = (consumers[__weldId] or 0) - 1
         if count > 0 then
-            consumers[__forgeId] = count
+            consumers[__weldId] = count
         else
-            consumers[__forgeId] = nil
+            consumers[__weldId] = nil
         end
     end)
 end
@@ -268,7 +268,7 @@ local function launch(factory, deferred, requirements, provides, optionals)
     end
     abi.sequence = abi.sequence + 1
     local entry = {
-        id = __forgeId,
+        id = __weldId,
         sequence = abi.sequence,
         requirements = requirements,
         provides = provides or {},
@@ -277,7 +277,7 @@ local function launch(factory, deferred, requirements, provides, optionals)
         fail = function(message) report(message); stop() end,
     }
     pendingEntry = entry
-    abi.pending[__forgeId] = entry
+    abi.pending[__weldId] = entry
     -- All addons with an external injection (required or optional) wait for
     -- every autorun file, so optional providers from other addons can appear.
     schedule()

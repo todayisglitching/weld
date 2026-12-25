@@ -5,5 +5,5 @@ type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"
 shared-library = { path = "../shared-library" }

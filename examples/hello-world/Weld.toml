@@ -1,8 +1,8 @@
 [package]
-name = "economy"
+name = "hello-world"
 version = "0.1.0"
-type = "plugin"
+type = "addon"
 entry = "src/index.ts"
 
 [dependencies]
-forge-core = "0.1"
+weld-core = "0.1"

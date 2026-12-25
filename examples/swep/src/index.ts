@@ -1,9 +1,9 @@
-import { Addon, Logger, Server, Swep, ForgeWeapon } from "@forge/core"
+import { Addon, Logger, Server, Swep, WeldWeapon } from "@weld/core"
 
 // A weapon template. `Primary`/`Secondary` are the engine's weapon_base fields.
-@Swep({ name: "weapon_forge_example_blaster", base: "weapon_base" })
-export class Blaster extends ForgeWeapon {
-  PrintName = "Forge example blaster"
+@Swep({ name: "weapon_weld_example_blaster", base: "weapon_base" })
+export class Blaster extends WeldWeapon {
+  PrintName = "Weld example blaster"
   Spawnable = true
   Primary = { ClipSize: 8, DefaultClip: 8, Automatic: false, Ammo: "Pistol" }
   Secondary = { ClipSize: -1, DefaultClip: -1, Automatic: false, Ammo: "none" }
@@ -20,5 +20,5 @@ export class Blaster extends ForgeWeapon {
 
 @Addon({ name: "swep example" })
 export class SwepExample {
-  onStart() { Logger.info("weapon_forge_example_blaster registered") }
+  onStart() { Logger.info("weapon_weld_example_blaster registered") }
 }

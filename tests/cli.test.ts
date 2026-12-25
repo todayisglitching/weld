@@ -11,9 +11,9 @@ import { watch } from "../packages/cli/watch.ts";
 import { deploy } from "../packages/cli/deploy.ts";
 import type { Project } from "../packages/package-manager/index.ts";
 
-const cli = fileURLToPath(new URL("../bin/forge.mjs", import.meta.url));
+const cli = fileURLToPath(new URL("../bin/weld.mjs", import.meta.url));
 const root = fileURLToPath(new URL("../", import.meta.url));
-const env = { ...process.env, NO_COLOR: "1", FORGE_ADDONS_DIR: "" };
+const env = { ...process.env, NO_COLOR: "1", WELD_ADDONS_DIR: "" };
 
 function run(cwd: string, ...args: string[]) {
     const file = join(cwd, ".test-output.log");
@@ -28,15 +28,15 @@ function run(cwd: string, ...args: string[]) {
 }
 
 function temporary(t: TestContext) {
-    const dir = mkdtempSync(join(tmpdir(), "forge integration "));
+    const dir = mkdtempSync(join(tmpdir(), "weld integration "));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     return dir;
 }
 
 test("CLI flags work outside projects and unknown flags fail", t => {
     const dir = temporary(t);
-    assert.match(run(dir, "--help"), /forge dev/);
-    assert.equal(run(dir, "--version").trim(), "0.4.1");
+    assert.match(run(dir, "--help"), /weld dev/);
+    assert.equal(run(dir, "--version").trim(), "0.5.0");
     assert.equal(spawnSync(process.execPath, [cli, "--unknown"], { cwd: dir, env, stdio: "ignore" }).status, 1);
 });
 
@@ -47,7 +47,7 @@ test("Templates and sample modules pass strict TypeScript with SDK bindings", ()
     ];
     const program = ts.createProgram(files.map(file => join(root, file)), {
         strict: true, target: ts.ScriptTarget.ES2020, experimentalDecorators: true, types: [], lib: ["lib.es2020.d.ts"],
-        paths: { "@forge/core": [join(root, "packages/core/index.ts")], "shared-library": [join(root, "examples/shared-library/src/index.ts")] },
+        paths: { "@weld/core": [join(root, "packages/core/index.ts")], "shared-library": [join(root, "examples/shared-library/src/index.ts")] },
     });
     const diagnostics = ts.getPreEmitDiagnostics(program);
     assert.deepEqual(diagnostics.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")), []);
@@ -93,7 +93,7 @@ test("Scaffold, resolve local library, run tests, install and clean", t => {
     run(dir, "build", "--release");
     assert.ok(existsSync(join(dir, "dist/example/addon.json")));
     mkdirSync(join(dir, "tests"));
-    writeFileSync(join(dir, "tests/status.lua"), 'assert(io.open(os.getenv("FORGE_OUTPUT") .. "/addon.json"))');
+    writeFileSync(join(dir, "tests/status.lua"), 'assert(io.open(os.getenv("WELD_OUTPUT") .. "/addon.json"))');
     assert.match(run(dir, "test"), /ran 1 tests/);
     run(dir, "install", "--addons-dir", addons);
     assert.ok(existsSync(join(addons, "example/addon.json")));
@@ -137,7 +137,7 @@ test("dev preserves last successful deployment on failure and notices dependency
         const previous = lua();
         assert.ok(previous.length);
         writeFileSync(src, 'const x: number = "broken"');
-        await until(() => logs().includes("forge:"));
+        await until(() => logs().includes("weld:"));
         assert.equal(lua(), previous);
         writeFileSync(src, valid);
         writeFileSync(join(root, "tools/src/index.ts"), "export function double(n: number) { return n * 33221; }");
@@ -195,10 +195,10 @@ test("Every template type builds and init preserves existing source", t => {
             assert.equal(JSON.parse(readFileSync(json, "utf8")).type, "gamemode");
         } else if (type === "library") {
             assert.ok(!existsSync(json));
-            assert.ok(existsSync(join(addon, "lua", `forge_${name}`, "server.lua")));
+            assert.ok(existsSync(join(addon, "lua", `weld_${name}`, "server.lua")));
         } else {
             assert.equal(JSON.parse(readFileSync(json, "utf8")).type, "ServerContent");
-            assert.ok(existsSync(join(addon, "lua", "autorun", `forge_${name}.lua`)));
+            assert.ok(existsSync(join(addon, "lua", "autorun", `weld_${name}.lua`)));
         }
     }
     const existing = join(root, "existing");
@@ -206,14 +206,14 @@ test("Every template type builds and init preserves existing source", t => {
     writeFileSync(join(existing, "src/index.ts"), "export const keep = 1;\n");
     run(existing, "init", "--type", "library");
     assert.equal(readFileSync(join(existing, "src/index.ts"), "utf8"), "export const keep = 1;\n");
-    assert.match(readFileSync(join(existing, "Forge.toml"), "utf8"), /type = "library"/);
+    assert.match(readFileSync(join(existing, "Weld.toml"), "utf8"), /type = "library"/);
 })
 
 test("doctor explains an unusable addons directory", t => {
     const dir = temporary(t);
     const missing = join(dir, "missing addons");
     const result = spawnSync(process.execPath, [cli, "doctor"], {
-        cwd: dir, encoding: "utf8", env: { ...env, FORGE_ADDONS_DIR: missing },
+        cwd: dir, encoding: "utf8", env: { ...env, WELD_ADDONS_DIR: missing },
     });
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /Addons directory/);
@@ -221,20 +221,20 @@ test("doctor explains an unusable addons directory", t => {
     assert.match(result.stderr, /missing addons/);
 })
 
-test("a generated tsconfig from an older Forge release is migrated", t => {
+test("a generated tsconfig from an older Weld release is migrated", t => {
     const root = temporary(t);
     run(root, "new", "legacy");
     const dir = join(root, "legacy");
     const tsconfig = join(dir, "tsconfig.json");
-    writeFileSync(tsconfig, readFileSync(tsconfig, "utf8").replace("// Generated by Forge 0.4", "// Generated by Forge 0.3"));
+    writeFileSync(tsconfig, readFileSync(tsconfig, "utf8").replace("// Generated by Weld 0.4", "// Generated by Weld 0.3"));
     run(dir, "install", "--locked", "--offline");
-    assert.match(readFileSync(tsconfig, "utf8"), /^\/\/ Generated by Forge 0\.4/);
+    assert.match(readFileSync(tsconfig, "utf8"), /^\/\/ Generated by Weld 0\.4/);
     writeFileSync(tsconfig, "// hand-written\n{}\n");
     assert.equal(spawnSync(process.execPath, [cli, "build"], { cwd: dir, env, encoding: "utf8" }).status, 1);
     assert.equal(readFileSync(tsconfig, "utf8"), "// hand-written\n{}\n");
 })
 
-test("warnings are non-fatal and forge inspect reports the checker type", t => {
+test("warnings are non-fatal and weld inspect reports the checker type", t => {
     const root = temporary(t);
     run(root, "new", "warn");
     const dir = join(root, "warn");
