@@ -2,7 +2,7 @@ import ts from 'typescript'
 import path from 'node:path'
 import fs from 'node:fs'
 import type {Project} from '../package-manager/index.ts'
-import {registration} from './registration.ts'
+import {registration, type EntityRegistration} from './registration.ts'
 
 export const packages = path.resolve(import.meta.dirname,'..')
 const sdk = (name:string)=> path.join(packages,name,'index.ts')
@@ -71,6 +71,37 @@ export function decorators(node:ts.Node,checker:ts.TypeChecker){
   }
   return result
 }
+interface EntityMeta { kind:'sent'|'swep'; name:string; base:string; type?:string }
+// SENT/SWEP decorator options are compile-time literals. Keeping them literal
+// avoids hidden runtime configuration and lets the class name be validated.
+function entityOptions(call:ts.CallExpression,kind:'sent'|'swep'):EntityMeta{
+  const arg=call.arguments[0]
+  if(!arg||!ts.isObjectLiteralExpression(arg))fail(call,'Expected an inline '+kind+' options object')
+  const values=new Map<string,string>()
+  for(const p of arg.properties){
+    if(!ts.isPropertyAssignment(p)||!(ts.isIdentifier(p.name)||ts.isStringLiteral(p.name)))
+      fail(p,'Expected a literal option')
+    const key=p.name.text
+    if(values.has(key))fail(p,'Duplicate option '+key)
+    if(!ts.isStringLiteral(p.initializer))fail(p,'Expected a literal string for '+key)
+    values.set(key,p.initializer.text)
+  }
+  const allowed=kind==='sent'?['name','base','type']:['name','base']
+  for(const key of values.keys())if(!allowed.includes(key))fail(call,'Unknown option '+key)
+  const name=values.get('name')
+  if(!name)fail(call,'Missing name option')
+  if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name))fail(call,'Invalid engine class name '+name)
+  if(kind==='swep'&&!name.startsWith('weapon_'))fail(call,'SWEP class names must start with weapon_')
+  const base=values.get('base')??(kind==='sent'?'base_gmodentity':'weapon_base')
+  if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(base))fail(call,'Invalid base class name '+base)
+  let type:string|undefined
+  if(kind==='sent'){
+    type=values.get('type')??'anim'
+    if(!['anim','point','brush'].includes(type))fail(call,'SENT type must be anim, point or brush')
+  }
+  return {kind,name,base,type}
+}
+
 function owner(file:string,projects:Map<string,Project>){
   return [...projects.values()].filter(p=>file.startsWith(p.dir+path.sep)).sort((a,b)=>b.dir.length-a.dir.length)[0]
 }
@@ -185,6 +216,82 @@ export function analyze(p:Project){
     scopes.set(n,side??inherited)
     return side??inherited
   }
+  // SENT/SWEP classes are templates for both realms. Validate them once here so
+  // a class in a client-only file (invisible to the server split) fails with a
+  // clear error instead of silently registering only in one realm.
+  const entityDefs=new Map<ts.ClassDeclaration,EntityMeta>()
+  const entityNames=new Map<string,ts.ClassDeclaration>()
+  function entityConstructor(c:ts.ClassDeclaration){
+    let current:ts.ClassLikeDeclaration=c
+    const seen=new Set<ts.Node>()
+    for(;;){
+      if(seen.has(current))fail(c,'Class inheritance cycle')
+      seen.add(current)
+      const own=current.members.find(ts.isConstructorDeclaration)
+      if(own)return own
+      const base:ts.Expression|undefined=current.heritageClauses?.find(h=>h.token===ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+      if(!base)return undefined
+      const declaration:ts.Declaration|undefined=checker.getTypeAtLocation(base).getSymbol()?.valueDeclaration
+      if(!declaration||!(ts.isClassDeclaration(declaration)||ts.isClassExpression(declaration)))return undefined
+      current=declaration
+    }
+  }
+  function scanEntityClass(n:ts.ClassDeclaration){
+    const ds=decorators(n,checker)
+    const sent=ds.get('Sent'), swep=ds.get('Swep')
+    if(!sent&&!swep)return
+    if(sent&&swep)fail(n,'A class cannot be both @Sent and @Swep')
+    if(!n.name||!n.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+      n.modifiers.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword||m.kind===ts.SyntaxKind.AbstractKeyword))
+      fail(n,'SENT/SWEP classes require a concrete named export')
+    if(!ts.isSourceFile(n.parent))fail(n,'SENT/SWEP classes must be top-level exports')
+    if(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))
+      fail(n,'SENT/SWEP classes cannot also be @Addon, @Gamemode or @Service')
+    if(scope(n)!=='shared')
+      fail(n,'SENT/SWEP classes must be shared; use @Server/@Client methods for realm-specific code')
+    const ctor=entityConstructor(n)
+    if(ctor&&ctor.parameters.length)fail(ctor,'SENT/SWEP classes cannot have constructor parameters')
+    // The TypeScript base classes are flattened into the same engine table, so
+    // they must obey the same member rules. Stop at the SDK base classes.
+    const coreFile=sdk('core')
+    let level:ts.ClassLikeDeclaration|undefined=n
+    const checked=new Set<ts.Node>()
+    while(level&&!checked.has(level)){
+      checked.add(level)
+      for(const m of level.members){
+        if(ts.isGetAccessorDeclaration(m)||ts.isSetAccessorDeclaration(m))
+          fail(m,'SENT/SWEP classes do not support getters or setters; use methods or fields')
+        if(ts.isPropertyDeclaration(m)&&m.initializer&&
+          (ts.isArrowFunction(m.initializer)||ts.isFunctionExpression(m.initializer)))
+          fail(m,'SENT/SWEP classes cannot use function-valued field initializers; declare a method instead')
+        if(ts.isMethodDeclaration(m)){
+          const mds=decorators(m,checker)
+          if(mds.has('Hook')||mds.has('Command'))
+            fail(m,'Hooks and commands are not supported on SENT/SWEP classes; use a separate @Addon class')
+        }
+      }
+      const base:ts.Expression|undefined=level.heritageClauses?.find(h=>h.token===ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression
+      if(!base)break
+      const declaration:ts.Declaration|undefined=checker.getTypeAtLocation(base).getSymbol()?.valueDeclaration
+      if(!declaration||!(ts.isClassDeclaration(declaration)||ts.isClassExpression(declaration)))break
+      if(path.resolve(declaration.getSourceFile().fileName)===path.resolve(coreFile))break
+      level=declaration
+    }
+    const meta=sent?entityOptions(sent,'sent'):entityOptions(swep!,'swep')
+    const previous=entityNames.get(meta.name)
+    if(previous&&previous!==n)fail(n,'Duplicate SENT/SWEP class name '+meta.name)
+    entityNames.set(meta.name,n)
+    entityDefs.set(n,meta)
+  }
+  for(const file of program.getSourceFiles()){
+    if(program.isSourceFileDefaultLibrary(file)||!owner(file.fileName,projects))continue
+    const scan=(n:ts.Node)=>{
+      if(ts.isClassDeclaration(n))scanEntityClass(n)
+      ts.forEachChild(n,scan)
+    }
+    scan(file)
+  }
+  const entitySeen:{server:Set<ts.ClassDeclaration>,client:Set<ts.ClassDeclaration>}={server:new Set(),client:new Set()}
   // Keep the side and native ABI attached to the original member declaration.
   const restrictions=new Map<ts.Symbol,{origin: Realm,alias?:{name:string,text:string}}>()
   const sdkTagFiles=new Set([...sdkFiles,path.join(packages,'core/native.d.ts')])
@@ -289,6 +396,7 @@ export function analyze(p:Project){
   function split(realm:'server'|'client'){
     const files=new Map<string,string>(), names=new Map<ts.SourceFile,string>()
     const classes=new Map<ts.ClassDeclaration,string>()
+    const realmEntities=new Map<ts.ClassDeclaration,EntityRegistration>()
     const sources:Record<string,string>={}
     const types=new Map<ts.SourceFile,string>()
     function declare(f:ts.SourceFile):string{
@@ -477,6 +585,8 @@ export function analyze(p:Project){
           if(ts.isClassDeclaration(n)){
             const ds=decorators(n,checker)
             if(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))classes.set(n,id)
+            const meta=entityDefs.get(n)
+            if(meta)realmEntities.set(n,{moduleId:id,...meta})
           }
           if(ts.isIfStatement(n)&&side==='shared'){
             let condition=n.expression
@@ -504,7 +614,10 @@ export function analyze(p:Project){
                 replace(n,alias.text+(written?'()':''))
               }
               if(ts.isPropertyAccessExpression(n.parent)&&n.parent.name===n&&
-                !(ts.isCallExpression(n.parent.parent)&&n.parent.parent.expression===n.parent)&&isNativeMethod(s))
+                !(ts.isCallExpression(n.parent.parent)&&n.parent.parent.expression===n.parent)&&
+                // Overriding a callback (`button.DoClick = ...`) writes the member; it is not read as a value.
+                !(ts.isBinaryExpression(n.parent.parent)&&n.parent.parent.left===n.parent&&
+                  n.parent.parent.operatorToken.kind===ts.SyntaxKind.EqualsToken)&&isNativeMethod(s))
                 warn(n,'W-METHOD-VALUE','SDK method '+n.text+' is used as a value; call '+n.text+'(...) or use a callable accessor property')
             }
           }
@@ -522,13 +635,19 @@ export function analyze(p:Project){
     const coreFile=program.getSourceFile(sdk('core'))!
     const core=names.get(coreFile)??declare(coreFile)
     files.set('native.d.ts',fs.readFileSync(path.join(packages,'core/native.d.ts'),'utf8').replaceAll('"./index"','"./'+core+'"'))
-    const reg=registration(classes,checker,n=>!opposite(scope(n),realm),{realm,realmOf:scope,warn})
+    for(const c of realmEntities.keys())entitySeen[realm].add(c)
+    const reg=registration(classes,checker,n=>!opposite(scope(n),realm),{realm,realmOf:scope,warn,entities:realmEntities})
     files.set('main.ts',(names.has(root)?'import "./m0"\n':'')+reg.entry+'\nexport {}\n')
     const typeSources:Record<string,string>={}
     for(const [file,id] of types)typeSources[id]=file.fileName
     return {files,sources,...reg,types:typeSources}
   }
-  return {server:split('server'),client:split('client'),warnings}
+  const server=split('server'),client=split('client')
+  for(const c of entityDefs.keys()){
+    if(!entitySeen.server.has(c)||!entitySeen.client.has(c))
+      fail(c,c.getSourceFile().fileName+': SENT/SWEP class must be reachable from the entry in both realms')
+  }
+  return {server,client,warnings}
 }
 
 export interface TypeInspection {

@@ -104,31 +104,51 @@ Work in this order; each step has its own tests and a commit.
    One entry point (for example `pnpm acceptance`). It must never touch the
    owner's existing addons or print secrets. It is separate from `pnpm test`
    because it needs Docker.
+   **Status: done.** Some `lua_run` steps time out intermittently (seen on the
+   ABI registry and network-string checks); a rerun passes.
 2. **Networking v2.** Add float (with documented precision/width), boolean,
    `Vector`, `Angle`, and bounded arrays of the existing types; consider nested
    records only if the generated code stays small. Keep validation, rate
    limiting and addon-prefixed names. Changes to the wire format must keep old
    schemas compatible or be documented as a migration. Benchmark size impact.
+   **Status: done.** Nested records are not included; sizes are in
+   `docs/performance.md`.
 3. **Everyday GMod API.** Typed wrappers/bindings for the most used APIs that
    are missing, driven by the needs of the new examples, not by completeness for
    its own sake: ConVar (create/read, replicated/archived flags), `file` and
    data folder access, `util` (traces, JSON, timers helpers as appropriate),
    `sound`, and a minimal typed Derma/`vgui` surface (frame, button, label,
    layout, derive from a base panel). Keep realm tags and lowering curated.
+   **Status: done** (type-level bindings; real Derma layout and
+   `sound.PlayFile` remain manual client checks).
 4. **Scripted entities (SENT) and weapons (SWEP).** Class-based decorators or
    helpers that compile to correctly registered `ENT`/`SWEP` tables, with base
    inheritance, client/server lifecycle, networked variables and entity state.
    Realm splitting must work inside them. Provide `@Entity` / `@Weapon` or an
    equivalent API; design it first in a short doc and review before coding.
+   **Status: done on the server side.** Design approved 2026-12-25,
+   implemented as `@Sent`/`@Swep`; mock-engine tests and the acceptance stand
+   cover registration, spawn, use, give and fire. Client behaviour is open
+   (manual checklist).
 5. **Examples and docs.** At least: a SENT, a SWEP, a ConVar/config example, a
    networking example using the new types, and a Derma panel. Update the hook,
    bindings, networking and limitations docs.
+   **Status: done** (13 examples build; docs updated). Running the new
+   examples on a live client is open (manual checklist).
 
 **Exit gate:** SENT and SWEP examples run on the Docker server (spawn, use,
 fire, remove) through the acceptance stand; their client behaviour is covered by
 a manual checklist for the owner. All 267 hooks stay typed, all earlier checks
 stay green, the client guard is unchanged and size/build-time numbers are
 published.
+
+**Exit gate status:** partly met. Confirmed: the acceptance stand passes with a
+real SENT and SWEP fixture (spawn, use, give, fire, remove) on the Docker
+server; all 106 tests, `pnpm check` and `pnpm examples` pass (including the
+typed 267-hook surface); the client guard is unchanged at 64,000 B; size and
+build numbers are in `docs/performance.md`. Not confirmed: the stand runs a
+dedicated fixture, not the `examples/sent` and `examples/swep` builds
+themselves, and all client behaviour waits for the owner's manual checklist.
 
 ## 0.6 — Developer experience
 

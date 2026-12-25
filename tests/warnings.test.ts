@@ -66,3 +66,17 @@ test("Warnings call out uncertain SDK lowering, casts and hook usage",()=>{
     assert.ok(warning.file.endsWith("src/index.ts")&&warning.line>0&&warning.column>0&&warning.message.length>0)
   }
 })
+
+test("Assigning a panel callback such as DoClick does not warn as a method value",()=>{
+  const warnings=diagnose(`
+    import { Addon, Client } from "@forge/core";
+    @Client() @Addon({ name: "derma" })
+    export class Derma {
+      onStart() {
+        const button = vgui.Create("DButton")
+        button.DoClick = () => { button.Remove() }
+      }
+    }
+  `)
+  assert.deepEqual(warnings.filter(w=>w.code==="W-METHOD-VALUE"),[])
+})

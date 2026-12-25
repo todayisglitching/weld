@@ -21,6 +21,11 @@ const examples = [
     "economy",
     "shop",
     "modern-hud",
+    "sent",
+    "swep",
+    "config",
+    "net-v2",
+    "derma-panel",
 ]
 
 test("real compiler check passes for every example", () => {

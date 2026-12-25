@@ -1679,6 +1679,54 @@ export interface HookMap {
 export type CommandHandler = (this: void, player: Player, command: string, args: string[], text: string) => void
 type Method<F> = <T extends F>(target: object, key: string, descriptor: TypedPropertyDescriptor<T>) => void
 type Metadata = { name: string; version?: string }
+
+/** Options for a scripted entity (SENT). */
+export interface SentOptions {
+  /** Required global engine class name, for example `myaddon_crate`. */
+  name: string
+  /** Engine base class, for example `base_gmodentity`. Defaults to it. */
+  base?: string
+  /** SENT type, one of `anim`, `point`, `brush`. Defaults to `anim`. */
+  type?: string
+}
+
+/** Options for a weapon (SWEP). `name` must start with `weapon_`. */
+export interface SwepOptions {
+  /** Required global engine class name, must start with `weapon_`. */
+  name: string
+  /** Engine base class, for example `weapon_base`. Defaults to it. */
+  base?: string
+}
+
+/** Engine base class table; methods take the instance explicitly (Lua `.` call). */
+export interface EngineBase { [method: string]: (this: void, self: any, ...args: any[]) => any }
+
+/**
+ * Empty runtime base class for a scripted entity. Extend it so `this` inside
+ * the class methods is typed as a GMod entity. It is a compile-time-empty
+ * class: the engine, not Forge, creates the real entity from the registered
+ * table.
+ */
+export class ForgeEntity {}
+export interface ForgeEntity extends Entity {
+  /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
+  BaseClass: EngineBase
+}
+
+/**
+ * Empty runtime base class for a weapon (SWEP). Extend it so `this` inside the
+ * class methods is typed as a GMod weapon. It is a compile-time-empty class;
+ * the engine creates the real weapon from the registered table.
+ */
+export class ForgeWeapon {}
+export interface ForgeWeapon extends Weapon {
+  /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
+  BaseClass: EngineBase
+}
+
+export declare function Sent(options: SentOptions): ClassDecorator
+export declare function Swep(options: SwepOptions): ClassDecorator
+
 export declare function Addon(info: Metadata): ClassDecorator
 export declare function Gamemode(info: Metadata): ClassDecorator
 export declare function Service(info?: { provide: string; version: string }): ClassDecorator

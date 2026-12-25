@@ -65,7 +65,7 @@ the first completed 0.4 server run; it adds no user-facing language features. Th
 - `Signal` uses an in-place fast path outside emits and copy-on-write during
   emits, with the same public semantics.
 - A compact immediate-mode Drawing module and a complete Modern HUD example.
-- Eight buildable examples, four project templates, Zed/VS Code-friendly
+- Thirteen buildable examples, four project templates, Zed/VS Code-friendly
   generated settings, tests, benchmarks and documentation.
 
 ## Requirements
@@ -216,13 +216,18 @@ Every example builds together with `pnpm examples` from the repository root:
 | [shop](examples/shop/src/index.ts) | Typed network purchase, optional Economy injection, rollback and server validation |
 | [minimal-gamemode](examples/minimal-gamemode/src/index.ts) | A sandbox-derived gamemode with a loadout hook |
 | [hook-showcase](examples/hook-showcase/src/index.ts) | Typed PlayerSay, EntityTakeDamage, PlayerLoadout and HUDShouldDraw hooks |
+| [sent](examples/sent/src/index.ts) | A scripted entity with server `Use`, networked state and a client method |
+| [swep](examples/swep/src/index.ts) | A weapon with server `PrimaryAttack`, clip state and fire rate |
+| [config](examples/config/src/index.ts) | A replicated ConVar plus JSON config persisted in the data folder |
+| [net-v2](examples/net-v2/src/index.ts) | Networking v2: float, bool, Vector, Angle and a bounded array |
+| [derma-panel](examples/derma-panel/src/index.ts) | Typed DFrame/DLabel/DButton and a custom registered panel |
 
 The Economy/Shop pair is two independently built addons. Install both addon
 folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 83 automated tests pass (`pnpm test`). The suite covers compiler and realm
+- 106 automated tests pass (`pnpm test`). The suite covers compiler and realm
   analysis, realm markers in emitted GLua,
   `forge check` emission/asset validation, package
   resolution with a local Git repository, lockfile/offline behavior, ABI 2
@@ -231,7 +236,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
   providers and pending-startup cancellation), timer/hook ownership and DI
   lifecycle (including inherited constructors), typed hook signatures and
   custom HookMap augmentation, multi-return hook lowering, Lua 5.1/LuaJIT
-  execution of all eight generated examples against a mock GMod API, expanded
+  execution of the generated examples against a mock GMod API, expanded
   bindings and realm tags, the
   warning diagnostics and `forge inspect`, networking bounds and rate limits,
   networking v2 (float/bool/Vector/Angle/bounded arrays, mock JS and compiled

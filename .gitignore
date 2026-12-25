@@ -2,6 +2,7 @@ node_modules/
 .forge/
 dist/
 examples/*/tsconfig.json
+examples/*/Forge.lock
 examples/*/.zed/
 *.log
 .agents/

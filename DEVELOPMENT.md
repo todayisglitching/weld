@@ -316,8 +316,31 @@ keep this file free of top-level imports.
   - Benchmarks after the fixes: final client 43,770 B, server 12,017 B, total
     55,930 B, bootstrap 11,115 B; build medians 788.58 / 117.28 / 534.67 ms.
     The acceptance stand passed again with the new FCVAR/flag checks.
-- **SENT/SWEP** and the remaining 0.5 examples/docs are pending the required
-  design review.
+- **SENT/SWEP** (roadmap step 4, design approved 2026-12-25 in
+  `docs/design-sent-swep.md`): `@Sent`/`@Swep` decorators, `ForgeEntity`/
+  `ForgeWeapon`, compile-time validation in `compiler/graph.ts`
+  (`scanEntityClass`) and a generated per-realm `scripted_ents.Register`/
+  `weapons.Register` helper in `compiler/registration.ts`. Tests:
+  `tests/entities.test.ts` (validation cases, generated-bundle realm checks)
+  and `tests/entities.lua` (Lua 5.1/LuaJIT mock engine). The acceptance stand's
+  `forge_acc_entities` command spawned a real SENT, used it, gave a real SWEP
+  to a bot and fired it on the Docker server and passed: registration from the
+  realm bundles is sufficient, no `lua/entities` or `lua/weapons` shim files are
+  needed. Defects found on the way: the `____` internal-name filter compared two
+  characters to four and leaked `____constructor` into every table; `BaseClass`
+  was untyped; the design's `Health` field collided with the `Entity.Health`
+  accessor (renamed `Durability`); assigning `button.DoClick = ...` produced a
+  false `W-METHOD-VALUE` warning (fixed, regression test in
+  `tests/warnings.test.ts`). Cost: the empty `ForgeEntity`/`ForgeWeapon`
+  runtime classes add 348 B to every client bundle (bench client 43,770 B ->
+  44,118 B; the design predicted none). Accepted for now; stripping the
+  `extends` clause in the compiler would remove it.
+- **Examples** (roadmap step 5): added `sent`, `swep`, `config`, `net-v2` and
+  `derma-panel` (13 examples in total, built by `pnpm examples` and
+  type-checked by `tests/examples.test.ts`). `docs/bindings.md`,
+  `docs/limitations.md` (manual checklist items 10-11 for the client side),
+  `docs/performance.md` and the README example table were updated. The
+  roadmap's client-side exit-gate checks remain a manual owner checklist.
 
 ## GMod getter accessors (post-audit bug report)
 

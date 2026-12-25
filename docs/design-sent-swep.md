@@ -1,8 +1,8 @@
 # Design: scripted entities (SENT) and weapons (SWEP)
 
-Status: **proposal for 0.5 step 4**. Nothing here is implemented yet. The
-roadmap requires this design to be reviewed before coding. Decisions marked
-**[approve]** need a yes/no from the owner; recommendations are in bold.
+Status: **approved by the owner (2026-12-25), all six decisions in §11 as recommended**.
+Implementation is in progress for 0.5 step 4. Decisions marked **[approve]**
+below were approved as written; recommendations are in bold.
 
 ## 1. Goal
 
@@ -29,18 +29,18 @@ export class Crate extends ForgeEntity {
   PrintName = "Forge crate"
   Spawnable = true
   Model = "models/props_c17/oildrum001.mdl"
-  Health = 100
+  Durability = 100
 
   Initialize() {
     this.BaseClass.Initialize(this)
-    this.Health = 100
-    this.SetNWInt("health", this.Health)
+    this.Durability = 100
+    this.SetNWInt("health", this.Durability)
   }
 
   @Server()
   Use(activator: Player) {
-    this.Health = Math.max(0, this.Health - 10)
-    this.SetNWInt("health", this.Health)
+    this.Durability = Math.max(0, this.Durability - 10)
+    this.SetNWInt("health", this.Durability)
     Logger.info("used by " + activator.Nick)
   }
 

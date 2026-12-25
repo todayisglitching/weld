@@ -113,11 +113,34 @@ running game are known to match.
    layout, input and engine sound streaming have not been run automatically.
    Panels created this way are not removed by Forge on addon stop in 0.5.
 
+10. Scripted entities and weapons, client realm (`examples/sent`,
+    `examples/swep`): install the built addons on a listen or dedicated server
+    and join with a client. Spawn `forge_example_crate` from the spawn menu (or
+    `ent_create forge_example_crate`), press Use, and confirm the server log
+    reports a use and the networked count increases on the client (inspect
+    `OverlayText` through a lua console call). Give yourself
+    `weapon_forge_example_blaster`, fire it and confirm the clip drops and the
+    weapon cannot fire at zero rounds. The acceptance stand covers
+    server-side spawn/Use/Give/PrimaryAttack with a bot only; client rendering,
+    prediction, view model, sounds and the client table contents are not run
+    automatically.
+11. Derma example (`examples/derma-panel`): run `forge_example_panel` on a
+    client and confirm the frame, label, blue custom badge and a Close button
+    that closes the frame.
+
 The standalone mock tests call the generated loader and bundles with mocked
 engine functions; they are a first-line regression check, not these
 validations.
 
 ## Compiler and language limits
+
+- SENT/SWEP classes (`@Sent`/`@Swep`) are registered and never unregistered:
+  stopping the addon leaves the class in `scripted_ents`/`weapons` until the
+  server restarts, and re-including the addon re-registers it. Names are global
+  and unprefixed. There is no `@NetVar` and no camelCase alias for engine
+  method names. The two empty runtime classes `ForgeEntity`/`ForgeWeapon` are
+  part of the SDK bundle, which costs about 348 bytes in every client Lua bundle
+  even when no entity is used.
 
 - TypeScriptToLua 1.34.0 with TypeScript 5.9.3 is pinned. Newer TSTL releases
   target different TypeScript versions and are not supported until the

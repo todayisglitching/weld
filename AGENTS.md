@@ -17,7 +17,7 @@ Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3
 - `pnpm check` — `tsc --noEmit` (covers cli, compiler, package-manager, tests only).
 - `pnpm test` — `node --test` on `tests/*.test.ts` (needs `lua5.1`, `luajit`; concurrency=1).
 - Single: `node --test tests/<name>.test.ts`.
-- `pnpm examples` — release build of the 8-example workspace (`Forge.toml`).
+- `pnpm examples` — release build of the 13-example workspace (`Forge.toml`).
 - `pnpm bench` — benchmarks (`tests/benchmarks/run.ts`); only for perf/size changes.
 - `pnpm acceptance` — real GMod Docker server; mutates it. Run only if the user asks.
 - CI (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test` (Linux), `pnpm check` (Windows).

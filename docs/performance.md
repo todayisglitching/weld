@@ -197,3 +197,14 @@ userdata, not Lua tables) and added a float32 range check. The final benchmark
 measurement is client 43,770 B, server 12,017 B, total Lua 55,930 B and
 bootstrap 11,115 B; build medians were 788.58 / 117.28 / 534.67 ms. This is 10
 bytes smaller than the networking-v2 row. The client guard remains 64,000 B.
+
+### Forge 0.5 scripted entities and weapons (step 4)
+
+`@Sent`/`@Swep` add `ForgeEntity`/`ForgeWeapon` to the SDK and a generated
+registration helper that is emitted only for addons that declare an entity or
+weapon. Measured with `pnpm bench` on the benchmark addon, which uses neither:
+client 44,118 B (+348 B against 43,770 B), server 12,017 B (unchanged), total
+Lua 56,278 B, bootstrap 11,115 B (unchanged). The +348 B in the client bundle
+is the two empty runtime classes; the design predicted no growth, so this is a
+deviation. Build medians: 845.35 / 120.31 / 570.21 ms (full / cached /
+changed), within the earlier noise. The client guard remains 64,000 B.

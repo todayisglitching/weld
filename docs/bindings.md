@@ -185,6 +185,52 @@ and LuaJIT; the engine acceptance stand exercises ConVar, file, util, sound and
 timer helpers on the real server. Derma and `sound.PlayFile` cannot be verified
 by the server-only stand.
 
+## Scripted entities and weapons (0.5)
+
+`@Sent` and `@Swep` turn a class into a registered `ENT`/`SWEP` table. The
+design and the rejected alternatives are in
+[design-sent-swep.md](design-sent-swep.md).
+
+```ts
+@Sent({ name: "myaddon_crate", base: "base_gmodentity", type: "anim" })
+export class Crate extends ForgeEntity {
+  Durability = 100
+  @Server() Use(activator: Player) { /* ... */ }
+  @Client() OverlayText() { return "Uses: " + this.GetNWInt("uses", 0) }
+}
+
+@Swep({ name: "weapon_myaddon_gun" })
+export class Gun extends ForgeWeapon {
+  Primary = { ClipSize: 8, DefaultClip: 8, Automatic: false, Ammo: "Pistol" }
+  @Server() PrimaryAttack() { /* ... */ }
+}
+```
+
+- The class is a template. Forge builds one table (field initializers and a
+  no-argument constructor run once) and registers it with
+  `scripted_ents.Register` or `weapons.Register` in both realms; Garry's Mod
+  creates the real entities. Registration comes from the realm bundles; no
+  generated `lua/entities/*.lua` or `lua/weapons/*.lua` file is needed (verified
+  on a real server by `pnpm acceptance`).
+- Options are inline string literals. `name` is the global engine class name,
+  is not prefixed by Forge and must be unique; SWEP names start with `weapon_`.
+  `base` defaults to `base_gmodentity` / `weapon_base`; `type` (SENT only) is
+  `anim`, `point` or `brush`, default `anim`.
+- Methods use the engine's exact names. `@Server()`/`@Client()` on a method
+  strips it from the other realm's table. The class itself must be shared and
+  imported from the entry in both realms.
+- TypeScript inheritance is flattened (`super.Method()` works). The engine base
+  is the `base` option; call it with `this.BaseClass.Method(this)`. Neither
+  is called automatically.
+- Rejected at compile time: constructor parameters (also inherited), getters
+  and setters, function-valued field initializers, `@Hook`/`@Command` methods,
+  combining with `@Addon`/`@Gamemode`/`@Service`, non-exported/abstract/default
+  classes, duplicate names.
+- Do not name a field after an `Entity` accessor (`Health`, ...): the SDK types
+  those as accessors and TypeScript rejects the field.
+- Networked state uses the typed `GetNW*`/`SetNW*` methods; there is no
+  `@NetVar` transform in 0.5.
+
 ## Multi-return methods
 
 GMod methods that return more than one Lua value use the TSTL multi-return

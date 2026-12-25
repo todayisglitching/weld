@@ -333,6 +333,28 @@ async function main() {
   check(true, "FCVAR constants match the values declared in the SDK")
   check(api !== null, "ConVar, JSON, trace, data file, sound and timer bindings ran on the server")
 
+  // Scripted entity and weapon registered from the bundle: the engine builds a
+  // real entity/weapon from the table. Fields, Use/PrimaryAttack and NW state.
+  send("forge_acc_entities")
+  const entPattern =
+    new RegExp(`ACC_ENTITIES ${runId} (\\S+) (\\S+) (\\d+) (\\d+) (-?\\d+) \\| (\\S+) (-?\\d+) (-?\\d+)`)
+  const ent = await waitForMarker(entPattern, "SENT/SWEP command").catch(error => {
+    // The log is wiped by the cleanup restart, so show what the engine said now.
+    const all = clean(readLog()).split(/\r?\n/)
+    const lines = all.slice(Math.max(all.lastIndexOf("forge_acc_entities"), all.length - 30))
+    for (const line of lines.slice(0, 30)) console.error("  " + redact(line))
+    throw error
+  })
+  check(ent !== null, "SENT/SWEP command completed")
+  check(ent?.[1] === "valid" && ent?.[2] === "forge_acc_crate", "SENT spawned as a valid forge_acc_crate")
+  check(ent?.[3] === "100" && Number(ent?.[4]) > 0, "SENT template fields reached the entity")
+  check(ent?.[5] === "1", "SENT Use ran on the server and updated NW state")
+  check(ent?.[6] === "weapon_forge_acc_gun" && ent?.[7] === "6" && ent?.[8] === "1",
+    "SWEP given to a bot, ClipSize applied and PrimaryAttack ran")
+  check(clean(readLog()).includes("ACC_ENT_USE " + runId + " 1"),
+    "SENT Use logged from the generated class")
+  check(clean(readLog()).includes("ACC_SWEP_FIRE " + runId + " 1"), "SWEP PrimaryAttack logged")
+
   // Final error scan includes everything the commands and bot produced.
   text = clean(readLog())
   const laterErrors = luaErrors(text)

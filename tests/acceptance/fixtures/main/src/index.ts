@@ -4,6 +4,28 @@ import {
 } from "@forge/core"
 import { Network } from "@forge/network"
 import type { AccC } from "forge-acc-a-c"
+import "./entities"
+
+// `ents` is a GMod global that Forge does not bind; type just what the
+// acceptance command needs. `this: void` keeps the dot-call lowering.
+interface AnyEnt {
+  Durability: number
+  PrintName: string
+  Spawn(): void
+  IsValid(): boolean
+  Use(activator: AnyEnt, caller: AnyEnt): void
+  Remove(): void
+  GetNWInt(key: string, fallback: number): number
+  GetClass(): string
+  Give(className: string): void
+  GetWeapon(className: string): AnyEnt | undefined
+  GetMaxClip1(): number
+  PrimaryAttack(): void
+  StripWeapon(className: string): void
+}
+declare namespace ents {
+  function Create(this: void, className: string): AnyEnt | undefined
+}
 
 const Probe = Network.message("acceptance", {
   id: Network.uint(8),
@@ -84,6 +106,39 @@ export class Acceptance {
       + FCVAR_UNLOGGED + " " + FCVAR_NEVER_AS_STRING + " " + FCVAR_REPLICATED + " " + FCVAR_CHEAT + " "
       + FCVAR_DEMO + " " + FCVAR_DONTRECORD + " " + FCVAR_NOT_CONNECTED + " " + FCVAR_ARCHIVE_XBOX + " "
       + FCVAR_SERVER_CAN_EXECUTE + " " + FCVAR_SERVER_CANNOT_QUERY + " " + FCVAR_CLIENTCMD_CAN_EXECUTE)
+  }
+
+  @Server()
+  @Command("forge_acc_entities")
+  entities() {
+    const run = "__ACC_RUN__"
+    const bot = player.GetAll()[0] as unknown as AnyEnt
+    // SENT: the engine builds the entity from the registered table.
+    const crate = ents.Create("forge_acc_crate")
+    let sent = "sent-nil"
+    if (crate !== undefined) {
+      crate.Spawn()
+      const valid = crate.IsValid()
+      const durability = crate.Durability
+      const printName = crate.PrintName
+      crate.Use(bot, bot)
+      const uses = crate.GetNWInt("uses", -1)
+      const cls = crate.GetClass()
+      crate.Remove()
+      sent = (valid ? "valid" : "invalid") + " " + cls + " " + durability + " " + printName.length
+        + " " + uses
+    }
+    // SWEP: give it to the bot, fire it, read state back, then strip it.
+    bot.Give("weapon_forge_acc_gun")
+    const weapon = bot.GetWeapon("weapon_forge_acc_gun")
+    let swep = "swep-nil"
+    if (weapon !== undefined && weapon.IsValid()) {
+      const clip = weapon.GetMaxClip1()
+      weapon.PrimaryAttack()
+      swep = weapon.GetClass() + " " + clip + " " + weapon.GetNWInt("shots", -1)
+      bot.StripWeapon("weapon_forge_acc_gun")
+    }
+    Logger.info("ACC_ENTITIES " + run + " " + sent + " | " + swep)
   }
 
   @Server()

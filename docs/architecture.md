@@ -222,7 +222,7 @@ packages/
   network/          @forge/network binary schema and rate limiting
   drawing/          @forge/drawing immediate-mode helpers
 templates/          addon, gamemode, library, plugin project templates
-examples/           eight buildable example projects
+examples/           thirteen buildable example projects
 tests/              Node tests, Lua mock engine, benchmarks
 docs/               this documentation
 ```
