@@ -46,7 +46,7 @@ the generated example tsconfigs and environment metadata directories.
 ## Verification completed
 
 - `pnpm check` — TypeScript no-emit check: passes.
-- `pnpm test` — 74 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
+- `pnpm test` — 81 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
   LuaJIT 2.1.1795119671. Includes:
   - compiler classes, inheritance, generics, decorators and SDK aliasing;
   - realm analysis, final Lua marker checks, physical exclusion, direct hook
@@ -116,7 +116,8 @@ the generated example tsconfigs and environment metadata directories.
   `import("@forge/core")` type references were not rewritten in the TSTL
   staging graph. Fixed in `packages/compiler/graph.ts`; `tests/artifacts.test.ts`
   has an inline import type regression case. The suite count is 74 in 0.4.1;
-  the 0.4.1 acceptance stand is intentionally outside `pnpm test`.
+  the 0.4.1 acceptance stand is intentionally outside `pnpm test`. The 0.5
+  additions bring the count to 81 (networking v2 and everyday API bindings).
 
 ## Important fix discovered during verification
 
@@ -248,6 +249,46 @@ keep this file free of top-level imports.
   request). `docs/roadmap.md` now covers 0.5–1.0, and `docs/performance.md`
   records the final 0.4 numbers and the generated-code size tradeoff. No new
   live Garry's Mod validation was run for 0.4.
+
+## Forge 0.5 additions (in progress)
+
+- **Networking v2** (`packages/network/index.ts`, `packages/core/native.d.ts`):
+  added `Network.float()` (32-bit IEEE-754, finite only), `Network.bool()`
+  (1 bit), `Network.vector()`/`Network.angle()` (54 wire bits measured with
+  `net.BytesWritten()`), and `Network.array(element, max)` for bounded arrays of
+  scalar fields. Existing uint/string schemas keep the 0.4 wire format and the
+  one/two-field specialized path; schemas using new kinds take the general
+  per-field path. Nested records/arrays are not supported. Tests:
+  `tests/network.test.ts` (JS mock, type inference, malformed packets, channel
+  names) and `tests/network-v2.lua` (compiled addon under Lua 5.1/LuaJIT).
+  Benchmarks: baseline (0.4.1, re-measured) client 34,940 B, server 12,017 B,
+  total 47,100 B; after networking v2 client 43,780 B, server 12,017 B, total
+  55,940 B (+8,840 B client, bootstrap unchanged at 11,115 B). Build medians:
+  818.00/118.59/546.44 ms -> 776.81/105.83/522.60 ms (noise). The client guard
+  stays at 64,000 B. `docs/performance.md` records the re-measured 0.4.1
+  baseline because the earlier 0.4 table was not reproducible from this
+  checkout.
+- **Everyday GMod API** (type-only bindings, no runtime wrapper): `ConVar`
+  globals and interface (`GetConVar`, `GetConVarNumber`, `GetConVarString`,
+  `ConVarExists`, server `CreateConVar`, client `CreateClientConVar`,
+  verified `FCVAR_*` constants, `SetString/SetInt/SetFloat/SetBool/GetFlags`);
+  `file` (data-folder access, `Find` multi-return); `util` (TraceLine/Hull/
+  Entity/EntityHull, JSONToTable/TableToJSON); `sound` (`Play`, table-form
+  `Add`, client `PlayFile` with `SoundChannel`); `timer.Adjust`/`RepsLeft`;
+  minimal Derma/vgui (`vgui.Create` overloads, `vgui.Register` with
+  `PanelDefinition`, expanded `Panel`, `DFrame/DPanel/DButton/DLabel`, dock
+  constants, `ispanel`). Tests: `tests/api.test.ts` + `tests/api.lua`.
+  The engine acceptance stand's `forge_acc_api` command now exercises ConVar,
+  data file, JSON/trace, sound and timer bindings on the real server; it
+  passed. The server run found two binding errors in the first implementation:
+  `ConVar:SetValue` does not exist (the engine exposes
+  `SetString/SetInt/SetFloat/SetBool`; fixed and re-verified), and `sound.Add`
+  takes one table with a `name` field rather than `(name, table)` (fixed and
+  re-verified). Derma and `sound.PlayFile` remain manual client checks.
+  Benchmarks are unchanged by this type-only step (client 43,780 B, server
+  12,017 B, total 55,940 B).
+- **SENT/SWEP** and the remaining 0.5 examples/docs are pending the required
+  design review.
 
 ## GMod getter accessors (post-audit bug report)
 

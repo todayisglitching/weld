@@ -222,7 +222,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 74 automated tests pass (`pnpm test`). The suite covers compiler and realm
+- 81 automated tests pass (`pnpm test`). The suite covers compiler and realm
   analysis, realm markers in emitted GLua,
   `forge check` emission/asset validation, package
   resolution with a local Git repository, lockfile/offline behavior, ABI 2
@@ -234,7 +234,10 @@ folders, or install Shop alone to see graceful degradation without Economy.
   execution of all eight generated examples against a mock GMod API, expanded
   bindings and realm tags, the
   warning diagnostics and `forge inspect`, networking bounds and rate limits,
-  CLI templates/init/doctor, tsconfig migration and release reproducibility.
+  networking v2 (float/bool/Vector/Angle/bounded arrays, mock JS and compiled
+  Lua 5.1/LuaJIT round trips), everyday API bindings (ConVar/file/util/sound/
+  Derma lowering and realm tags, mock Lua execution), CLI templates/init/doctor,
+  tsconfig migration and release reproducibility.
 - Standalone benchmarks are recorded in [docs/performance.md](docs/performance.md).
   Forge 0.4 trades some generated Lua size for faster Signal and network paths:
   the benchmark client grew to 33,266 bytes while remaining below the 64 KB

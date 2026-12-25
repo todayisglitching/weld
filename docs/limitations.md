@@ -12,7 +12,7 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite (74 tests): compiler/type diagnostics, realm
+- The repository test suite (81 tests): compiler/type diagnostics, realm
   splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
   with a real local Git repository, workspace and lockfile behaviour, offline
   mode, deployment safety, and release determinism.
@@ -102,6 +102,16 @@ running game are known to match.
    decide explicitly whether Auto Refresh reloaded it. Then change a server
    file; expect that a map change or restart is required. Do not use this as a
    save-reload mechanism.
+
+9. Client everyday-API check (Derma, `CreateClientConVar`, `sound.PlayFile`):
+   install a client addon built with the typed `vgui.Create` overloads and
+   `vgui.Register`. Open a frame with a label and a button, verify title, size,
+   dock layout, and that the button callback closes the frame; register a custom
+   panel derived from `DPanel` and verify its `Init`/`Paint`/`PerformLayout`
+   paths; play a streaming sound with `sound.PlayFile`; read and set a client
+   ConVar. These calls are covered by mock-Lua and type tests, but real Derma
+   layout, input and engine sound streaming have not been run automatically.
+   Panels created this way are not removed by Forge on addon stop in 0.5.
 
 The standalone mock tests call the generated loader and bundles with mocked
 engine functions; they are a first-line regression check, not these

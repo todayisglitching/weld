@@ -105,3 +105,95 @@ declare namespace net {
   /** @client */
   function SendToServer(this: void): void
 }
+
+// ConVar global API. Flags are verified against the local GMod server (0.5).
+declare const FCVAR_NONE: number
+declare const FCVAR_UNREGISTERED: number
+declare const FCVAR_GAMEDLL: number
+declare const FCVAR_CLIENTDLL: number
+declare const FCVAR_PROTECTED: number
+declare const FCVAR_SPONLY: number
+declare const FCVAR_ARCHIVE: number
+declare const FCVAR_NOTIFY: number
+declare const FCVAR_USERINFO: number
+declare const FCVAR_PRINTABLEONLY: number
+declare const FCVAR_UNLOGGED: number
+declare const FCVAR_NEVER_AS_STRING: number
+declare const FCVAR_REPLICATED: number
+declare const FCVAR_CHEAT: number
+declare const FCVAR_DEMO: number
+declare const FCVAR_DONTRECORD: number
+declare const FCVAR_NOT_CONNECTED: number
+declare const FCVAR_ARCHIVE_XBOX: number
+declare const FCVAR_SERVER_CAN_EXECUTE: number
+declare const FCVAR_SERVER_CANNOT_QUERY: number
+declare const FCVAR_CLIENTCMD_CAN_EXECUTE: number
+declare function GetConVar(this: void, name: string): import("./index").ConVar | undefined
+declare function GetConVarNumber(this: void, name: string, defaultValue?: number): number
+declare function GetConVarString(this: void, name: string, defaultValue?: string): string
+declare function ConVarExists(this: void, name: string): boolean
+/** @server */
+declare function CreateConVar(this: void, name: string, defaultValue: string, flags?: number, helpText?: string, min?: number, max?: number): import("./index").ConVar
+/** @client */
+declare function CreateClientConVar(this: void, name: string, defaultValue: string, shouldSave?: boolean, userInfo?: boolean): import("./index").ConVar
+
+declare namespace file {
+  function Read(this: void, path: string, gamePath?: import("./index").FileSearchPath): string | undefined
+  function Write(this: void, path: string, content: string): boolean
+  function Append(this: void, path: string, content: string): boolean
+  function Delete(this: void, path: string): boolean
+  function Exists(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
+  function Find(this: void, path: string, gamePath?: import("./index").FileSearchPath, includeDir?: boolean): [string[], string[]] & { readonly __tstlMultiReturn: unknown }
+  function CreateDir(this: void, path: string): boolean
+  function Size(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
+  function Time(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
+  function IsDir(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
+  function Rename(this: void, oldName: string, newName: string): boolean
+}
+
+declare namespace util {
+  function TraceLine(this: void, input: import("./index").TraceInput): import("./index").TraceResult
+  function TraceHull(this: void, input: import("./index").HullTraceInput): import("./index").TraceResult
+  function TraceEntity(this: void, input: import("./index").TraceInput, entity: import("./index").Entity): import("./index").TraceResult
+  function TraceEntityHull(this: void, input: import("./index").HullTraceInput, entity: import("./index").Entity): import("./index").TraceResult
+  function JSONToTable<T = import("./index").LuaTable>(this: void, json: string): T | undefined
+  function TableToJSON(this: void, value: unknown, prettyPrint?: boolean): string
+}
+
+declare namespace sound {
+  function Play(this: void, soundName: string, position?: import("./index").Vector, level?: number, pitch?: number, volume?: number): void
+  function Add(this: void, info: import("./index").SoundInfo): void
+  /** @client */
+  function PlayFile(this: void, path: string, flags?: string, callback?: (this: void, channel: import("./index").SoundChannel, errorCode: number, errorName?: string) => void): void
+}
+
+declare namespace timer {
+  function Adjust(this: void, id: string, delay: number): void
+  function RepsLeft(this: void, id: string): number
+}
+
+/** @client */
+declare const NODOCK: number
+/** @client */
+declare const FILL: number
+/** @client */
+declare const LEFT: number
+/** @client */
+declare const RIGHT: number
+/** @client */
+declare const TOP: number
+/** @client */
+declare const BOTTOM: number
+
+/** @client */
+declare namespace vgui {
+  function Create(this: void, className: "DFrame", parent?: import("./index").Panel): import("./index").DFrame
+  function Create(this: void, className: "DPanel", parent?: import("./index").Panel): import("./index").DPanel
+  function Create(this: void, className: "DButton", parent?: import("./index").Panel): import("./index").DButton
+  function Create(this: void, className: "DLabel", parent?: import("./index").Panel): import("./index").DLabel
+  function Create<T extends import("./index").Panel = import("./index").Panel>(this: void, className: string, parent?: import("./index").Panel): T
+  function Register<P extends import("./index").Panel>(this: void, name: string, panel: import("./index").PanelDefinition<P>, base?: string): void
+  function GetWorldPanel(this: void): import("./index").Panel
+}
+
+declare function ispanel(this: void, value: unknown): value is import("./index").Panel

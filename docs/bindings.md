@@ -60,6 +60,113 @@ wiki's Shared realm is respected too (for example `Entity:SetModel` is not
 server-tagged). Some older declarations deliberately keep their original
 realm tags for compatibility.
 
+## Everyday APIs (0.5)
+
+Forge 0.5 adds curated bindings for the APIs a normal addon needs without
+leaving TypeScript for raw Lua. They are type declarations and lowering only:
+no runtime wrapper is inserted for these calls.
+
+### ConVars
+
+`GetConVar`, `GetConVarNumber`, `GetConVarString` and `ConVarExists` are shared.
+`CreateConVar` is server-only and `CreateClientConVar` is client-only. The
+`ConVar` interface exposes `GetName`, `GetString`, `GetInt`, `GetFloat`,
+`GetBool`, `GetDefault`, `GetMin`, `GetMax`, `GetHelpText`, `GetFlags`,
+`SetString`, `SetInt`, `SetFloat` and `SetBool`.
+
+The `FCVAR_*` constants are declared with the numeric values verified on the
+Docker Garry's Mod server in the 0.5 run. Common flags include
+`FCVAR_ARCHIVE` (128), `FCVAR_REPLICATED` (8192) and `FCVAR_NOTIFY` (256).
+
+Lua 5.1 has no bitwise operators, so TSTL rejects `FCVAR_ARCHIVE | ...`.
+Combine flags with `+` instead: every flag is a distinct power of two, so
+`FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY` is the same flag set.
+
+```ts
+const flags = FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY
+const cv = CreateConVar("my_addon_mode", "1", flags, "Mode", 0, 2)
+const current = GetConVar("my_addon_mode")
+if (current !== undefined) current.SetInt(1)
+```
+
+ConVars are engine-global and persist for the Lua state; Forge does not delete
+them when an addon stops. Prefix names with the addon name and check
+`GetConVar` before calling `CreateConVar` when a reload might re-run the code.
+
+### file and data access
+
+`file.Read`, `file.Write`, `file.Append`, `file.Delete`, `file.Exists`,
+`file.Find`, `file.CreateDir`, `file.Size`, `file.Time`, `file.IsDir` and
+`file.Rename` are declared. The search path is typed as
+`FileSearchPath = "GAME" | "DATA" | "MOD"`. `file.Read` defaults to the data
+folder, and `file.Write`/`Append`/`Delete` operate on the data folder. GMod's
+own file-name and extension restrictions still apply. `file.Find` returns two
+tables, so destructure it with the multi-return support:
+
+```ts
+const [files, directories] = file.Find("my_addon/*.json", "DATA")
+```
+
+### util and timers
+
+- `util.TraceLine(input)` and `util.TraceHull(input)` use `TraceInput` /
+  `HullTraceInput` and return `TraceResult`; `util.TraceEntity` and
+  `util.TraceEntityHull` take an entity as the second argument.
+- `util.TableToJSON(value, prettyPrint?)` and `util.JSONToTable<T>(json)`.
+  `JSONToTable` returns `undefined` for invalid JSON.
+- `timer.Simple`, `timer.Create`, `timer.Remove`, `timer.Exists`,
+  `timer.Adjust` and `timer.RepsLeft` are typed ambient calls. The existing
+  `Timers.create(id, seconds, repetitions, fn)` helper namespaces the id with
+  the addon id and removes it on addon stop.
+
+### sound
+
+`sound.Play(sound, position?, level?, pitch?, volume?)` and `sound.Add(info)` are
+shared. `sound.Add` takes the engine's single table form: the `SoundInfo` object
+must contain `name`, plus optional channel/volume/level/pitch/sound/sound3d
+fields. `sound.PlayFile(path, flags?, callback?)` is client-only; its callback
+receives a `SoundChannel` (`Play`, `Stop`, `Pause`, `SetVolume`, `SetTime`,
+`GetLength`, `SetPos`, `SetPitch`, looping and 3D fade helpers).
+
+### Minimal Derma/vgui surface
+
+`vgui.Create` has typed overloads for `DFrame`, `DPanel`, `DButton` and
+`DLabel`, plus `vgui.Create<T>("custom_name")` for a registered panel. The
+`Panel` interface carries layout and appearance methods such as `SetSize`,
+`SetPos`, `SetTitle`, `Center`, `MakePopup`, `Dock`, `DockMargin`,
+`DockPadding`, `InvalidateLayout`, `SetBackgroundColor`, `SetTextColor`,
+`SetFont`, `SetAlpha`, `SetDraggable`, `SetSizable`, `SetVisible`, `Remove`,
+`SizeToContents` and `RequestFocus`. The dock constants `FILL`, `LEFT`,
+`RIGHT`, `TOP`, `BOTTOM` and `NODOCK` are client-only globals.
+
+`vgui.Register<P>(name, definition, base)` takes a `PanelDefinition<P>` with
+optional `Init`, `Paint`, `PerformLayout`, `Think` and `OnRemove` callbacks;
+the engine calls them with the panel as `this`. Use the engine method names
+(`PerformLayout`, not `layout`). A definition derived from `"DFrame"` or
+`"DPanel"` is a normal engine panel; there is no reflection or JS class
+instance.
+
+```ts
+vgui.Register("my_addon_window", {
+  Init() { this.SetText("Ready") },
+  PerformLayout(width, height) { print(width, height) },
+}, "DPanel")
+const panel = vgui.Create<DPanel>("my_addon_window")
+```
+
+Derma is client-only, and Forge does not add an automatic panel registry yet:
+a root panel you create with `vgui.Create` is not removed when the addon stops.
+Remove it from `onStop` if it should not survive a reload. Assigning a callback
+method such as `button.DoClick = () => ...` compiles to the engine assignment
+and emits the advisory `W-METHOD-VALUE` warning; the warning is expected for
+that callback style. Real client rendering and input remain on the manual
+checklist in [limitations.md](limitations.md).
+
+`tests/api.test.ts` and `tests/api.lua` cover these declarations under Lua 5.1
+and LuaJIT; the engine acceptance stand exercises ConVar, file, util, sound and
+timer helpers on the real server. Derma and `sound.PlayFile` cannot be verified
+by the server-only stand.
+
 ## Multi-return methods
 
 GMod methods that return more than one Lua value use the TSTL multi-return

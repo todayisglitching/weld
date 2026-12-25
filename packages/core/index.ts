@@ -577,6 +577,73 @@ export interface TraceResult {
   HitBoxBone: number
 }
 
+export type FileSearchPath = "GAME" | "DATA" | "MOD"
+
+export interface ConVar {
+  GetName(): string
+  GetString(): string
+  GetInt(): number
+  GetFloat(): number
+  GetBool(): boolean
+  GetDefault(): string
+  GetMin(): number
+  GetMax(): number
+  GetHelpText(): string
+  GetFlags(): number
+  SetString(value: string): void
+  SetInt(value: number): void
+  SetFloat(value: number): void
+  SetBool(value: boolean): void
+}
+
+/** Input for util.TraceLine, util.TraceHull and their entity variants. */
+export interface TraceInput {
+  start: Vector
+  endpos: Vector
+  mask?: number
+  filter?: Entity | Player | Entity[]
+  collisiongroup?: number
+  ignoreworld?: boolean
+  output?: TraceResult
+}
+
+/** Hull trace input; also used by util.TraceEntityHull. */
+export interface HullTraceInput extends TraceInput {
+  mins: Vector
+  maxs: Vector
+}
+
+/** Entry for sound.Add (the table form the engine expects). */
+export interface SoundInfo {
+  name: string
+  channel?: number
+  volume?: number
+  level?: number
+  pitch?: number | number[]
+  sound: string | string[]
+  sound3d?: boolean
+}
+
+/** A streaming sound returned by sound.PlayFile (client-only). */
+export interface SoundChannel {
+  IsValid(): boolean
+  IsPlaying(): boolean
+  Play(): void
+  Stop(): void
+  Pause(): void
+  SetVolume(volume: number): void
+  GetVolume(): number
+  SetTime(time: number): void
+  GetTime(): number
+  GetLength(): number
+  SetPos(position: Vector, direction?: Vector): void
+  GetPos(): Vector
+  SetPitch(pitch: number): void
+  GetPitch(): number
+  EnableLooping(enable: boolean): void
+  Set3DFadeDistance(min: number, max: number): void
+}
+
 export interface BulletCallbackResult { effects?: boolean; damage?: boolean }
 /** Bullet data passed to EntityFireBullets. */
 export interface Bullet {
@@ -1007,6 +1074,58 @@ export interface Panel {
    * @customName HasFocus
    */
   __forge_HasFocus(): boolean
+  /** @client */
+  SetTitle(title: string): void
+  /** @client */
+  MakePopup(): void
+  /** @client */
+  Center(): void
+  /** @client */
+  SizeToContents(): void
+  /** @client */
+  Dock(dock: number): void
+  /** @client */
+  DockMargin(left: number, top: number, right: number, bottom: number): void
+  /** @client */
+  DockPadding(left: number, top: number, right: number, bottom: number): void
+  /** @client */
+  InvalidateLayout(): void
+  /** @client */
+  SetBackgroundColor(color: GameColor): void
+  /** @client */
+  SetTextColor(color: GameColor): void
+  /** @client */
+  SetFont(font: string): void
+  /** @client */
+  SetDraggable(draggable: boolean): void
+  /** @client */
+  SetSizable(sizable: boolean): void
+  /** @client */
+  SetCursor(cursor: string): void
+  /** @client */
+  SetAlpha(alpha: number): void
+  /** @client */
+  SetPaintBackgroundEnabled(enabled: boolean): void
+  /** @client */
+  SetKeyboardInputEnabled(enabled: boolean): void
+}
+export interface DPanel extends Panel {}
+export interface DFrame extends Panel {}
+export interface DLabel extends Panel {}
+export interface DButton extends Panel {
+  /** @client */
+  DoClick(): void
+  /** @client */
+  SetIcon(icon: string): void
+}
+/** Engine panel table for vgui.Register. Use the exact engine method names. */
+export interface PanelDefinition<P extends Panel = Panel> {
+  Init?(this: P): void
+  Paint?(this: P, width: number, height: number): void
+  PerformLayout?(this: P, width: number, height: number): void
+  Think?(this: P): void
+  OnRemove?(this: P): void
+  [name: string]: unknown
 }
 
 // 0.4: 262 single-return and 5 multi-return GMod hooks from the wiki snapshot.

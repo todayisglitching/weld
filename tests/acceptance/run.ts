@@ -145,6 +145,10 @@ async function restartAndWait(markers: string[], expectedAddons: string[] = [], 
   await waitFor(() => {
     const after = readLog()
     if (!after || after === before) return false
+    // LinuxGSM appends shutdown lines to the old log before rotating it. An
+    // append only means the old server is still stopping, even if the old log
+    // already contains boot markers or errors from an earlier session.
+    if (before && after.startsWith(before)) return false
     const stat = logStat()
     if (beforeStat && stat && stat.mtimeMs <= beforeStat.mtimeMs) return false
     const text = clean(after)
@@ -313,6 +317,13 @@ async function main() {
   const multi = await waitForMarker(
     new RegExp(`ACC_MULTI_RESULT_${runId}\\s+true\\s+acc-multi-ok`), "multi-return hook unpacking")
   check(multi !== null, "multi-return hook returned separate true + string values")
+
+  // Everyday API bindings on the real server: ConVar, JSON/trace, data file,
+  // sound and timer helpers. The command logs one line only after all succeed.
+  send("forge_acc_api")
+  const api = await waitForMarker(
+    new RegExp(`ACC_API ${runId} 3 3 json-ok (?:hit|miss) w r e gone 1`), "everyday API command")
+  check(api !== null, "ConVar, JSON, trace, data file, sound and timer bindings ran on the server")
 
   // Final error scan includes everything the commands and bot produced.
   text = clean(readLog())

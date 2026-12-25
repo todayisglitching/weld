@@ -180,3 +180,13 @@ client guard was not raised, and the benchmark client (43,780 bytes) is still
 below it. The benchmark network case uses the unchanged two-field specialized
 path: Lua 5.1 380.25 → 372.75 ns/op and LuaJIT 23.40 → 23.40 ns/op (noise).
 New field kinds take the general path and are not represented by that case.
+
+### Forge 0.5 everyday API bindings (step 3)
+
+The ConVar, file, util, sound and Derma/vgui bindings are type declarations and
+ambient interfaces only; no runtime wrapper was added. Re-running the benchmark
+left every generated size identical to the networking-v2 row: client 43,780 B,
+server 12,017 B, total Lua 55,940 B and bootstrap 11,115 B. Build medians in
+this run were 803.75 / 116.29 / 545.61 ms (full / cached / changed); the
+difference from the row above is run noise. The acceptance stand's API command
+runs on the test addon, not the benchmark, so it does not affect these sizes.
