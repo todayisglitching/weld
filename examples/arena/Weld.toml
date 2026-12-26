@@ -1,0 +1,10 @@
+[package]
+name = "arena"
+version = "0.1.0"
+type = "gamemode"
+entry = "src/index.ts"
+
+[dependencies]
+weld-core = "0.1"
+weld-network = "0.1"
+weld-drawing = "0.1"

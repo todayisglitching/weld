@@ -158,7 +158,7 @@ test("network send reports net.Start failure before writing", () => {
     assert.deepEqual(server.packet(), { payload: [], channel: "" })
 })
 
-import { mkdtempSync, cpSync, rmSync } from "node:fs"
+import { mkdtempSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { tmpdir } from "node:os"
 import { execFileSync, spawnSync } from "node:child_process"
@@ -173,6 +173,46 @@ test("compiled examples run in the mock engine: HUD, services, network, commands
         }
         execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], { cwd, stdio: ["ignore", "pipe", "pipe"] })
     }
+    // A tiny addon whose warmed paint path is measured for allocation.
+    const probe = join(dir, "hud-probe")
+    mkdirSync(join(probe, "src"), { recursive: true })
+    writeFileSync(join(probe, "Weld.toml"), `[package]
+name = "hud-probe"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[dependencies]
+weld-core = "0.1"
+weld-drawing = "0.1"
+`)
+    writeFileSync(join(probe, "src/index.ts"), `import { Addon, Client, type Player } from "@weld/core"
+import { Anchor, Font, HudPaint, rgb, rgba, type FontId, type Ui } from "@weld/drawing"
+
+@Client()
+@Addon({ name: "HUD Allocation Probe" })
+export class HudProbe {
+  @Font("Roboto", 16, 500) label!: FontId
+  private color = rgb(255, 255, 255)
+  private numericColor = rgba(1 + 0, 2, 3, 235)
+  private hexColor = rgba("#" + "ff0000")
+  private material = Material("probe")
+
+  @HudPaint()
+  paint(_me: Player, ui: Ui) {
+    ui.at(Anchor.TopLeft, 10, 10)
+    ui.box(0, 0, 100, 20, this.color)
+    ui.line(0, 0, 10, 10, this.numericColor)
+    ui.image(this.material, 0, 0, 16, 16, this.hexColor)
+    ui.text("probe", 4, 20, this.color, this.label)
+    ui.bar(0, 40, 100, 4, 0.5, this.color, this.color)
+    ui.textWidth("probe", this.label)
+    ui.textHeight(this.label)
+    ui.smooth(0, 1)
+  }
+}
+`)
+    execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], { cwd: probe, stdio: ["ignore", "pipe", "pipe"] })
     // Execute the generated addons in every Lua 5.1-compatible runtime available
     // in this environment. WELD_LUA selects a single interpreter explicitly.
     const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
@@ -250,7 +290,7 @@ test("drawing caches fonts and materials and scales to viewport", () => {
     let fonts = 0
     let materials = 0
     runInNewContext(js, {
-        exports: sdk, __weldId: "hud", ScrW: () => 960, ScrH: () => 600,
+        exports: sdk, __weldId: "hud", ScrW: () => 960, ScrH: () => 600, _G: {},
         Material: () => { materials++; return {} },
         surface: {
             CreateFont() { fonts++ }, SetFont() {}, GetTextSize() { return [56, 20] }

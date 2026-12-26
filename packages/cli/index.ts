@@ -22,8 +22,11 @@ const help = `Weld ${version} · TypeScript for Garry's Mod
   weld clean          Remove generated outputs
   weld doctor         Check local tools and configuration
   weld inspect <file>:<line>:<column>  Ask the TypeScript checker for the type at a position
+  weld inspect <bundle.lua>:<line>[:<column>]  Map a development Lua line, then inspect its TypeScript
+  weld map-error <file>:<line>[:<column>]  Map a development Lua stack line back to TypeScript
 
   --release   --locked   --offline   --addons-dir <path>   --no-color
+  --warnings-as-errors
   -h, --help   -v, --version`;
 
 const colors = !process.argv.includes("--no-color") && process.env.NO_COLOR === undefined && process.stdout.isTTY;
@@ -118,6 +121,13 @@ function tree(p: Project, indent = "") {
     for (const child of Object.values(p.dependencies)) tree(child, indent + "  ");
 }
 
+/** Choose the package for a generated Lua path, matching `weld map-error` and `weld inspect`. */
+function generatedProject(projects: Project[], file: string) {
+    const match = /(?:^|[\\/])weld_([a-z][a-z0-9_-]*)(?:[\\/]|$)/.exec(file);
+    return (match && projects.find(p => p.name === match[1])) ||
+        (projects.length === 1 ? projects[0] : undefined);
+}
+
 async function main() {
     const { values: flags, positionals: [command, arg, ...extra] } = parseArgs({
         allowPositionals: true, options: {
@@ -126,34 +136,18 @@ async function main() {
             name: { type: "string" }, "addons-dir": { type: "string" },
             release: { type: "boolean" }, locked: { type: "boolean" },
             offline: { type: "boolean" }, "no-color": { type: "boolean" },
+            "warnings-as-errors": { type: "boolean" },
         },
     });
     if (flags.version) return console.log(version);
     if (!command || flags.help) return console.log(help);
-    if (extra.length || arg && !["new", "add", "remove", "inspect"].includes(command)) throw Error("Unexpected argument. See weld --help.");
+    if (extra.length || arg && !["new", "add", "remove", "inspect", "map-error"].includes(command)) throw Error("Unexpected argument. See weld --help.");
     const target = flags["addons-dir"];
     if (command === "doctor") return doctor(target);
     const { editDependency, projectDirs, readProject, resolveProject } = await import("../package-manager/index.ts");
     const { build, clean, configure } = await import("../compiler/index.ts");
     const { inspectType } = await import("../compiler/graph.ts");
-    if (command === "new" || command === "init") {
-        const { scaffold } = await import("./scaffold.ts");
-        const dir = scaffold(command === "new", flags.type ?? "addon", arg ?? flags.name);
-        resolveProject(dir, {}).forEach(configure);
-        return log(`Created ${dir}`);
-    }
-    const cwd = process.cwd();
-    if (command === "inspect") {
-        if (!arg) throw Error("Usage: weld inspect <file>:<line>:<column>");
-        const match = /^(.*):(\d+):(\d+)$/.exec(arg);
-        if (!match) throw Error("Usage: weld inspect <file>:<line>:<column>");
-        const file = resolvePath(cwd, match[1]);
-        if (!existsSync(file)) throw Error(`File not found: ${match[1]}`);
-        const line = Number(match[2]), column = Number(match[3]);
-        const project = projectDirs(cwd).map(dir => readProject(dir))
-            .filter(p => file.startsWith(p.dir + sep)).sort((a, b) => b.dir.length - a.dir.length)[0];
-        if (!project) throw Error(`File is not inside a Weld package: ${match[1]}`);
-        const info = inspectType(project, file, line, column);
+    const printInspection = (info: Awaited<ReturnType<typeof inspectType>>) => {
         console.log(`${info.file}:${info.line}:${info.column}`);
         console.log(info.sourceLine);
         console.log(" ".repeat(Math.max(0, info.column - 1)) + "^");
@@ -164,6 +158,63 @@ async function main() {
         if (info.declaration) console.log(`declaration: ${info.declaration}`);
         if (info.tags.length) console.log(`tags: ${info.tags.join(", ")}`);
         console.log(`realm: ${info.realm} (${info.realmOrigin})`);
+    };
+    if (command === "new" || command === "init") {
+        const { scaffold } = await import("./scaffold.ts");
+        const dir = scaffold(command === "new", flags.type ?? "addon", arg ?? flags.name);
+        resolveProject(dir, {}).forEach(configure);
+        return log(`Created ${dir}`);
+    }
+    const cwd = process.cwd();
+    if (command === "map-error") {
+        if (!arg) throw Error("Usage: weld map-error <file>:<line>[:<column>]");
+        const { mapGeneratedLocation, parseGeneratedLocation } = await import("../compiler/error-map.ts");
+        const input = parseGeneratedLocation(arg);
+        const projects = projectDirs(cwd).map(dir => readProject(dir));
+        const project = generatedProject(projects, input.file);
+        if (!project) {
+            throw Error("Cannot choose a Weld package for this generated file. Run inside the package or use a path containing weld_<name>/.");
+        }
+        const mapped = mapGeneratedLocation(project, input.file, input.line, input.column);
+        if (mapped.kind === "runtime") {
+            console.log(`${mapped.realm}: ${input.file}:${mapped.generatedLine} is Weld runtime/bootstrap or generated wrapper code, not TypeScript.`);
+        } else {
+            console.log(`${mapped.realm}: ${mapped.file}:${mapped.line}:${mapped.column}`);
+            console.log(`  generated: ${input.file}:${mapped.generatedLine}`);
+        }
+        return;
+    }
+    if (command === "inspect") {
+        if (!arg) throw Error("Usage: weld inspect <file>:<line>:<column>");
+        // A generated Lua bundle position (including split client_N.lua files) is
+        // mapped through the development metadata before inspecting the TypeScript.
+        if (/^(.*\.lua)(?::|$)/i.test(arg.trim())) {
+            const { mapGeneratedLocation, parseGeneratedLocation } = await import("../compiler/error-map.ts");
+            const input = parseGeneratedLocation(arg);
+            const projects = projectDirs(cwd).map(dir => readProject(dir));
+            const project = generatedProject(projects, input.file);
+            if (!project) {
+                throw Error("Cannot choose a Weld package for this generated file. Run inside the package or use a path containing weld_<name>/.");
+            }
+            const mapped = mapGeneratedLocation(project, input.file, input.line, input.column);
+            if (mapped.kind === "runtime") {
+                console.log(`${mapped.realm}: ${input.file}:${mapped.generatedLine}:${input.column} is Weld runtime/bootstrap or generated wrapper code, not TypeScript.`);
+                return;
+            }
+            console.log(`generated: ${input.file}:${mapped.generatedLine}:${input.column}`);
+            console.log(`mapped: ${mapped.file}:${mapped.line}:${mapped.column}`);
+            printInspection(inspectType(project, mapped.file, mapped.line, mapped.column));
+            return;
+        }
+        const match = /^(.*):(\d+):(\d+)$/.exec(arg);
+        if (!match) throw Error("Usage: weld inspect <file>:<line>:<column>");
+        const file = resolvePath(cwd, match[1]);
+        if (!existsSync(file)) throw Error(`File not found: ${match[1]}`);
+        const line = Number(match[2]), column = Number(match[3]);
+        const project = projectDirs(cwd).map(dir => readProject(dir))
+            .filter(p => file.startsWith(p.dir + sep)).sort((a, b) => b.dir.length - a.dir.length)[0];
+        if (!project) throw Error(`File is not inside a Weld package: ${match[1]}`);
+        printInspection(inspectType(project, file, line, column));
         return;
     }
     if (command === "clean") {
@@ -187,7 +238,9 @@ async function main() {
             const deployable = p.type !== "library" && (target || process.env.WELD_ADDONS_DIR || p.addonsDir);
             if (command === "install" && !deployable) { log(`Resolved ${p.name}`); continue; }
             const check = command === "check";
-            const { dir, cached, warnings } = build(p, { release: flags.release, check });
+            const { dir, cached, warnings } = build(p, {
+                release: flags.release, check, warningsAsErrors: flags["warnings-as-errors"],
+            });
             printWarnings(warnings);
             log(check ? `Checked ${p.name}` : `${cached ? "Cached" : "Built"} ${p.name} → ${dir}`);
             if (command === "test") test(p, dir);

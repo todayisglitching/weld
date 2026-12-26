@@ -23,6 +23,13 @@ export interface Checkout {
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
 const commitPattern = /^[a-f0-9]{40}$/
+// Windows normalizes reserved device names, trailing dots/spaces and
+// case-insensitively colliding paths. Reject them before writing anything.
+const windowsReserved = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i
+function unsafeSegment(segment: string): boolean {
+  if (/[. ]$/.test(segment)) return true
+  return process.platform === 'win32' && windowsReserved.test(segment)
+}
 
 // Extract only regular files from Git objects. This bypasses checkout hooks,
 // smudge filters, submodules and symlinks, including links outside the cache.
@@ -36,13 +43,26 @@ function extract(repo: string, commit: string, dest: string): void {
     .filter(Boolean)
   const files = paths.map((row) => {
     const match = /^100(?:644|755) blob ([a-f0-9]{40})\t([^\0-\x1f:\\]+)$/.exec(row)
+    const segments = match ? match[2].split('/') : []
     if (
       !match ||
-      match[2].split('/').some((s) => !s || s === '.' || s === '..' || s.toLowerCase() === '.git')
+      segments.some(
+        (s) => !s || s === '.' || s === '..' || s.toLowerCase() === '.git' || unsafeSegment(s),
+      )
     )
       throw Error(`Unsupported Git file, submodule or symlink: ${row}`)
     return { hash: match[1], path: match[2] }
   })
+  if (process.platform === 'win32') {
+    const seen = new Set<string>()
+    for (const file of files) {
+      // Case-insensitive filesystems would silently overwrite one of two
+      // distinct Git paths.
+      const key = file.path.toLowerCase()
+      if (seen.has(key)) throw Error(`Case-insensitive Git path collision: ${file.path}`)
+      seen.add(key)
+    }
+  }
   const tmp = mkdtempSync(dest + '.')
   let pos = 0
   try {
@@ -108,6 +128,11 @@ export function checkout(
       {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 64 << 20,
+        // A remote can stall the build indefinitely. Extraction limits do not
+        // bound fetch time, so a stalled remote must fail instead of hanging.
+        timeout: Number(process.env.WELD_GIT_TIMEOUT ?? 120000),
+        killSignal: 'SIGKILL',
         env: {
           ...process.env,
           GIT_TERMINAL_PROMPT: '0',

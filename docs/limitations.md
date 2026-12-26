@@ -12,36 +12,47 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite (83 tests): compiler/type diagnostics, realm
+- The repository test suite (167 tests): compiler/type diagnostics, realm
   splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
   with a real local Git repository, workspace and lockfile behaviour, offline
   mode, deployment safety, and release determinism.
-- Compiled GLua for all eight examples executed under Lua 5.1 and LuaJIT
+- `pnpm coverage` against the pinned wiki snapshot: 2,719 members, 0 missing
+  non-deprecated/non-excluded names, 106 deprecated and 4 menu-only entries
+  excluded. `tests/coverage.test.ts` locks the gate and the diff logic.
+- Compiled GLua for the examples exercised by the mock harness under Lua 5.1 and LuaJIT
   against a mock engine API (`tests/sdk.lua`): Modern HUD drawing state,
   Economy/Shop rollback and rate limiting, hello-world command logging,
   Welcome's library call, Minimal Gamemode hooks.
 - Standalone benchmarks with both Lua VMs. See [performance.md](performance.md).
+- The 1.2 UI lowering and mock contracts: HUD decorators, hoisting, font cache
+  and allocation probe; Derma `@Panel` registration, props, `Ui.open`
+  replacement and ShutDown cleanup; class-level `@Surface3D` culling, scale,
+  world/billboard orientation, balanced `cam` calls, `ignoreZ` restore and dev
+  error recovery. These run under Lua 5.1 and LuaJIT against recording mocks.
 - Global CLI installation with `pnpm add -g .`, project creation, build,
   release build, deployment, watch rebuilds and the resulting layouts.
 - **Server-side live checks** on a LinuxGSM Docker Compose Garry's Mod server
-  (`gm_construct`, sandbox, port 27015). Weld 0.4.1 runs the documented
-  `pnpm acceptance` stand: it builds a temporary workspace with three
-  independently built plugin providers, deploys them under temporary
-  `weld-acc-*` names in reverse load order, restarts the server, waits for
-  boot, parses the console log, drives a bot and sends console commands. The
-  0.4.1 run verified the A→B→C ABI 2 dependency chain with provider-on-provider
-  injection, bundled DI plus an optional external service, a server `@Command`,
-  a timer, bot-driven `PlayerInitialSpawn`, `PlayerSay` and multi-return
-  `CheckPassword` calls through the engine dispatcher, and engine network
-  string registration. No Lua errors were logged; temporary addons were
-  removed and the server restarted clean. Bots cannot send network payloads,
-  so real client/server traffic is still not covered by this stand. The
-  owner's `test-addon` and `modern-hud` were backed up under
+  (`gm_construct`, sandbox, port 27015). The last completed run was Weld 0.5:
+  `pnpm acceptance` built a temporary workspace with three independently built
+  plugin providers, deployed them under temporary `weld-acc-*` names in
+  reverse load order, restarted the server, waited for boot, parsed the
+  console log, drove a bot and sent console commands. It verified the A→B→C
+  ABI 2 dependency chain with provider-on-provider injection, bundled DI plus
+  an optional external service, a server `@Command`, a timer, bot-driven
+  `PlayerInitialSpawn`, `PlayerSay` and multi-return `CheckPassword` calls
+  through the engine dispatcher, and engine network string registration. No Lua
+  errors were logged; temporary addons were removed and the server restarted
+  clean. The Weld 1.0 attempt could not deploy because this environment mounts
+  the Docker addons directory read-only (`EROFS`); its cleanup phase passed
+  (no temporary addons, existing addons intact, clean boot), but it is **not**
+  a completed 1.0 acceptance run. Bots cannot send network payloads, so real
+  client/server traffic is still not covered by this stand. The owner's
+  `test-addon` and `modern-hud` were backed up under
   `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
-  Weld 0.4 and redeployed; both load without Lua errors. Earlier 0.2/0.3
-  server runs additionally covered `EntityTakeDamage`, accessors and
-  `PlayerSpawn`. The acceptance stand is separate from `pnpm test` because it
-  needs Docker and restarts the server.
+  Weld 0.4 and redeployed; both load without Lua errors. Earlier server runs
+  additionally covered `EntityTakeDamage`, accessors and `PlayerSpawn`. The
+  acceptance stand is separate from `pnpm test` because it needs Docker and
+  restarts the server.
 
 Not verified here:
 
@@ -55,10 +66,32 @@ Not verified here:
   - gamemode selection and gamemode client behaviour;
   - Auto Refresh behaviour and client-side downloads;
   - Windows execution and Windows CI.
-- **Windows CI.** A `windows-check` CI job running `pnpm check` was added in
-  0.4.1, but this environment has no Windows runner, so it has not been
-  executed. Full Windows tests, Lua tooling and platform support remain for
-  0.6.
+- **1.2 UI.** HUD, Derma and class-level 3D2D are implemented and covered by
+  compiler/mock tests, but no automated client renderer exists. Real-client
+  scaling/font count across resolutions, `@HideHud` coexistence, reload while a
+  window is open, typed Derma control layout/input, 3D2D orientation/blur,
+  billboard handedness, `ignoreZ` interaction with other render state and error
+  recovery remain the owner's manual checklist (design-ui.md §16). The Docker
+  acceptance stand has no renderer, so it cannot validate any of this; elements
+  with `[verify]` in design-ui.md are not claimed verified here. `hover`/
+  `pressed` cursor interaction and SENT-method surfaces are intentionally
+  unimplemented (approved decisions 6 and 7).
+- **1.1 GMod bindings.** The roadmap 1.1 library, class, object, UI/Derma and
+  sandbox declarations are compile-time types with no runtime wrapper.
+  Mock-engine, type-check and `luac5.1` tests exercise the emitted calls, but
+  they do not prove engine behaviour. `pnpm coverage` shows 0 missing against
+  the pinned snapshot; 106 wiki-deprecated members and 4 menu-only entries are
+  intentionally excluded. Class/UI methods use `LuaTable`/`unknown` for
+  unmodelled engine structures, and callback argument shapes are intentionally
+  loose. Server-realm additions still need an engine acceptance run, and
+  client-only APIs remain on the manual checklist. `weld inspect` accepts
+  generated Lua positions including split client files, but split-file loading
+  on a real client is still manual.
+- **Windows CI.** The `windows-check` job runs `pnpm check` plus a Node-only
+  path/build smoke test (`tests/windows-paths.test.ts`) on `windows-latest`. It
+  was added and is exercised by CI, but this environment has no Windows runner,
+  so the job itself has not been observed passing here. The full Lua-backed
+  suite, Lua tooling and a graphical Zed check remain unverified on Windows.
 - **Zed GUI behaviour.** The generated `tsconfig.json`, tasks and settings
   were inspected and the TypeScript program resolves through them, but Zed was
   not opened in a graphical session for this report. Zed's TypeScript support
@@ -103,15 +136,10 @@ running game are known to match.
    file; expect that a map change or restart is required. Do not use this as a
    save-reload mechanism.
 
-9. Client everyday-API check (Derma, `CreateClientConVar`, `sound.PlayFile`):
-   install a client addon built with the typed `vgui.Create` overloads and
-   `vgui.Register`. Open a frame with a label and a button, verify title, size,
-   dock layout, and that the button callback closes the frame; register a custom
-   panel derived from `DPanel` and verify its `Init`/`Paint`/`PerformLayout`
-   paths; play a streaming sound with `sound.PlayFile`; read and set a client
-   ConVar. These calls are covered by mock-Lua and type tests, but real Derma
-   layout, input and engine sound streaming have not been run automatically.
-   Panels created this way are not removed by Weld on addon stop in 0.5.
+9. Client everyday-API check (`CreateClientConVar`, `sound.PlayFile`): play a
+   streaming sound with `sound.PlayFile` and read/set a client ConVar. These
+   calls are covered by mock-Lua and type tests; real engine sound streaming and
+   ConVar behaviour are manual.
 
 10. Scripted entities and weapons, client realm (`examples/sent`,
     `examples/swep`): install the built addons on a listen or dedicated server
@@ -124,13 +152,46 @@ running game are known to match.
     server-side spawn/Use/Give/PrimaryAttack with a bot only; client rendering,
     prediction, view model, sounds and the client table contents are not run
     automatically.
-11. Derma example (`examples/derma-panel`): run `weld_example_panel` on a
-    client and confirm the frame, label, blue custom badge and a Close button
-    that closes the frame.
+11. Derma and 3D2D example (`examples/derma-panel`): run
+    `weld_example_panel` on a client and confirm the frame title/size, list
+    content, progress bar, text entry with placeholder/value, Advance and Close
+    buttons, and that reopening closes the previous instance. Reload the addon
+    while the window is open and confirm the tracked root panel is removed.
+    Look at the `@Surface3D` sign at several distances and angles, check the
+    scale and text sharpness, confirm the billboard/`ignoreZ` variant if enabled,
+    and verify that `Start3D2D`/`End3D2D` stay balanced (no stuck render state)
+    after a dev-build paint error. Interaction (`hover`/`pressed`) and
+    SENT-method surfaces are not part of 1.2 and should be checked only when
+    released.
 
 The standalone mock tests call the generated loader and bundles with mocked
 engine functions; they are a first-line regression check, not these
 validations.
+
+## 1.0 developer-experience limits
+
+- **Error mapping needs a development build.** `weld map-error` reads the TSTL
+  source map and `.weld/{client,server}.json` from a non-release build. Release
+  builds strip both, so a release stack line cannot be mapped. Lines inside the
+  embedded runtime/bootstrap or the generated registration wrapper are reported
+  as runtime code, not as TypeScript; a mapping for `main.ts` resolves to the
+  entry file but may point at generated glue.
+- **Warning-as-error is a gate, not a proof.** `--warnings-as-errors` fails the
+  build on the existing heuristic `W-*` warnings. It does not add new analysis,
+  and a clean build with warnings disabled still has the same static
+  guarantees.
+- **`addon.json` metadata is declarative only.** `[addon]` fields are validated
+  and projected, and the preview image is copied, but Weld does not upload to
+  the Workshop, fetch remote metadata or verify image contents beyond the file
+  extension.
+- **Runtime tree-shaking is conservative and section-level.** It removes the
+  DI registry, the ABI scheduler or `construct` when a bundle does not
+  reference them at all. It does not tree-shake individual functions inside a
+  kept section, and the untrimmed `bootstrap.lua` remains the source of truth
+  for tests.
+- **The package is installable but not published.** `package.json` is
+  publishable and `npm pack` is tested; no registry publication, provenance or
+  signature flow is part of this repository.
 
 ## Compiler and language limits
 
@@ -192,7 +253,9 @@ validations.
   that the remaining code is realm-safe. They are non-fatal by design; CI
   should still treat type errors, build errors and test failures as gates.
   `weld inspect` shows the type checker's view at one position, not a whole
-  program analysis.
+  program analysis; for development generated Lua positions it maps through
+  the same split-aware metadata as `weld map-error` before inspecting the
+  TypeScript.
 - The direct hook-registration checks use literal event names. A variable or
   computed event name is not realm-checked. Realm tags come from `HookMap`
   JSDoc comments; custom hooks added by declaration merging are checked when
@@ -208,7 +271,11 @@ validations.
   `CTakeDamageInfo`, `CUserCmd`, `CMoveData`, `PhysObj`, `Panel`,
   `CRecipientFilter`, the structure tables, `Player`, `Entity`, `Weapon`,
   `Vector`, `Angle`, `Color` and `VMatrix` are expanded curated interfaces, not
-  the complete GMod API. Some recorded multi-return methods return TSTL
+  the complete GMod API. 1.1 steps 2-4 added `team`/`game`, `ents`/`player`
+  helpers, the GMod `string`/`table`/`math`/`os` extensions, `http`/`sql`/
+  `cookie` and more `util` functions as ambient declarations (no runtime
+  wrapper). The typed class completion (step 5) and client rendering/UI
+  (step 6) remain open. Some recorded multi-return methods return TSTL
   multi-return tuples; many common methods are present, but declaration merging
   or new typed declarations may still be needed. See
   [bindings.md](bindings.md).
@@ -222,16 +289,24 @@ validations.
   not eliminated. Release builds strip comments/source maps, and TSTL includes
   only the helpers a bundle needs. They are not minified or obfuscated. There is
   no compile-time development flag that removes debug branches from user code.
-- Client output is compiled into one `client.lua`. A conservative limit of
-  64,000 raw bytes rejects larger bundles before upload. The engine's own
-  limit is per-file compressed size; splitting a large client into multiple
-  Weld addons or modules is a manual future refactor. Weld 0.4's specialized
-  network/Signal code grows generated Lua: the benchmark client is 33,266 bytes
-  (up from 23,309 in 0.3) and bootstrap 9,598 bytes (up 3,440), both still below
-  the guard and the per-file engine limit.
+- Client output is `client.lua`. When it would exceed the conservative
+  64,000-raw-byte budget, the compiler moves whole TypeScript modules into
+  `client_2.lua`, `client_3.lua`, ... (each also under 64,000 bytes), sends them
+  with `AddCSLuaFile` from the autorun/`init.lua`, and has `client.lua` include
+  and merge them before the entry runs (`packages/compiler/split.ts`,
+  `tests/split.test.ts`). The unit is a module: a single TypeScript module whose
+  compiled Lua alone exceeds the budget is an error that names it. The runtime
+  and registration code always stay in `client.lua`. The engine's own limit is
+  per-file *compressed* size, so the raw budget is conservative. Splitting is
+  verified with the mock engine only; a real client has not loaded a split
+  addon yet (manual checklist: `examples/toolbox`). Server output is never
+  split. Weld 0.4's specialized network/Signal code grows generated Lua: the
+  benchmark client is 33,266 bytes (up from 23,309 in 0.3).
 - Development source maps and `.weld/{client,server}.json` line metadata are
-  not consumed automatically by the engine. Stack traces in GMod point at
-  generated Lua line numbers.
+  not consumed automatically by the engine: stack traces in GMod still show
+  generated Lua line numbers. Run `weld map-error <file>:<line>[:<column>]` on
+  a development build to translate a reported frame. Release builds strip the
+  maps and cannot be mapped.
 
 ## Runtime and lifecycle limits
 
@@ -311,7 +386,7 @@ validations.
 
 ## Networking limits
 
-- Weld 0.5 supports unsigned integers up to 32 bits, byte strings up to 4094
+- Weld supports unsigned integers up to 32 bits, byte strings up to 4094
   bytes, finite 32-bit floats, booleans, engine Vectors and Angles, and bounded
   arrays of those scalar types (1–4096 elements). Schemas remain flat records:
   there are no nested records, arrays of arrays, optional fields or schema
@@ -336,9 +411,10 @@ validations.
 
 ## Drawing and UI limits
 
-- `@weld/drawing` is immediate-mode helpers, not a retained tree, layout
-  engine, declarative renderer, input system or TSX UI. It does not restore
-  previous surface/render state after a call.
+- `@weld/drawing` and `@weld/ui` are immediate-mode/typed helpers, not a
+  retained tree, layout engine, declarative renderer, input system or TSX UI.
+  Drawing calls do not restore previous surface/render state after a call; the
+  generated 3D2D wrapper restores its own cam/Ui/depth state.
 - Colors and materials are engine values. Keep reused colors, fonts, materials
   and measurements outside `HUDPaint` where possible. `Draw.measure` and
   `Screen.anchor` return new tables; cache them in layout code if called every
@@ -352,15 +428,37 @@ validations.
   smoothing sense and has no animation scheduler.
 - No sound, text input, scroll views, focus handling or DPI-aware engine
   wrappers beyond `Screen.scale`.
+- `@weld/ui` is client-only. `@Panel` uses emit-and-copy registration through
+  `vgui.Register`; classes need a literal base, no constructor and inline
+  literal props. Only declared setter/callback fields are lowered; arbitrary
+  stringly-typed setters or dynamic prop objects need direct engine calls.
+  `Ui.create`/`Ui.open` track roots they create; direct `vgui.Create` roots are
+  not tracked and produce the advisory `W-PANEL-UNTRACKED` warning. Derma
+  layout, focus, input and engine control internals are still the engine's
+  responsibility.
+- Class-level `@Surface3D` is implemented; interactive cursor/click handling
+  and SENT-method surfaces are deferred. The player-facing orientation uses a
+  yaw-only billboard recipe whose handedness and blur still need a real-client
+  check. `ignoreZ` restores `cam.IgnoreZ(false)` rather than an arbitrary
+  previous depth range. There is no texture render target/cached surface and no
+  `vgui.Start3D2D`.
+- `@weld/ui` is currently one runtime module: surface-only addons also carry the
+  Derma classes, and HUD-only addons that import `@weld/drawing` carry the
+  surface-mode helpers. The separate small runtime-section size targets are not
+  yet isolated. `@Font` is a static lower bound for `W-FONT-COUNT`; engine fonts
+  are never freed.
 
 ## Packaging limits
 
-- `addon.json` is generated with the package name as title, type
-  `ServerContent` for ordinary addons/plugins or `gamemode` for gamemodes, and
-  no tags/ignore entries. There is no custom addon metadata, icon, preview
-  image or Workshop publication flow. A gamemode always derives from
-  `sandbox` and uses its package name as the gamemode identifier and title;
-  custom `.txt` metadata, teams, map cycle and base selection are not exposed.
+- `addon.json` is generated with `title` (package name by default),
+  `description` (when set), type `ServerContent` for ordinary addons/plugins or
+  `gamemode` for gamemodes, and `tags`/`ignore` arrays. `[addon]` in `Weld.toml`
+  can set the title, description, tags and ignore list, and can point at a
+  preview image that is copied to the addon root; all fields are validated.
+  There is still no icon, Workshop publication/upload flow, or custom gamemode
+  `.txt` metadata (teams, map cycle, base selection); a gamemode always derives
+  from `sandbox` and uses its package name as the gamemode identifier and
+  title.
 - Assets are limited to regular files under `assets/{materials,models,sound,
   resource,particles,maps}`. Weld does not compile VTF/VMT, models or sound
   containers and does not transform asset formats. Hidden files, links,
@@ -377,14 +475,21 @@ validations.
 ## Platform and tooling limits
 
 - Tested on Linux (Arch-like environment). Windows paths are handled with
-  Node path APIs and platform-neutral spawn calls, but Windows was not run in
-  this environment. `luac5.1` is optional; without it, Lua syntax validation is
-  skipped by the build (local tests still fail on invalid input).
+  Node path APIs and platform-neutral spawn calls; Windows CI runs `pnpm check`
+  and a Node-only path/build smoke test, but the full Lua-backed suite was not
+  run on Windows in this environment. `luac5.1` is optional; without it, Lua
+  syntax validation is skipped by the build (local tests still fail on invalid
+  input).
 - Node.js 22.18+ is required because the CLI executes TypeScript sources with
   Node's type stripping. A project built by Weld needs no Node.js in game.
-- A global `pnpm add -g .` installation was verified. The global pnpm bin
-  directory must be on `PATH`; `weld` is not an npm registry package in this
-  release.
+- A global `pnpm add -g .` installation was verified, and the root package is
+  publishable/installable from a tarball (`npm pack`, then `npm install -g
+  weld-gmod-1.0.0.tgz`). `prepack` compiles the CLI/compiler/resolver to JS
+  under `npm-dist` because Node does not strip types under `node_modules`;
+  `tests/package.test.ts` verifies the tarball contents and runs the compiled
+  CLI, and a real temporary-prefix install was verified with `weld new` plus
+  `weld build --release`. No Weld release has been published to a public
+  registry; the global pnpm/npm bin directory must be on `PATH`.
 - The generated `tsconfig.json` contains paths to the Weld SDK checkout that
   generated it. Moving Weld requires regenerating it; a moved project still
   builds because the compiler finds its SDK relative to the CLI.

@@ -1,8 +1,14 @@
 {
   "name": "weld-gmod",
-  "version": "0.5.0",
-  "private": true,
+  "version": "1.0.0",
   "type": "module",
+  "files": [
+    "bin",
+    "npm-dist",
+    "docs/*.md",
+    "README.md",
+    "README.ru.md"
+  ],
   "engines": {
     "node": ">=22.18"
   },
@@ -10,7 +16,10 @@
     "weld": "bin/weld.mjs"
   },
   "scripts": {
+    "build:package": "node scripts/build-package.mjs",
+    "prepack": "node scripts/build-package.mjs",
     "check": "tsc --noEmit",
+    "coverage": "node scripts/gmod-coverage.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "examples": "node bin/weld.mjs build --release",
     "bench": "node tests/benchmarks/run.ts",

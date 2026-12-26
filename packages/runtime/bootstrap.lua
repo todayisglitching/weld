@@ -54,6 +54,7 @@ local function command(name, callback)
     abi.commands[name] = true
     __weldCleanup(function() abi.commands[name] = nil; concommand.Remove(name) end)
 end
+-- @weld:section di begin
 local function publish(key, version, instance)
     if abi.services[key] then error("Duplicate provider: " .. key) end
     local entry = {version = version, instance = instance, consumers = {}}
@@ -100,11 +101,13 @@ local function inject(key, range, optional)
     if not optional then error("Missing or incompatible plugin: " .. key) end
     return nil
 end
+-- @weld:section di end
 -- A deferred addon is started only when every required external service is
 -- present with a compatible version. Optional injections are not startup gates;
 -- they are recorded separately so an optional consumer can wait for an expected
 -- pending provider's startup attempt and still resolve to nil when it is absent
 -- or incompatible.
+-- @weld:section scheduler begin
 local function satisfies(service, requirement)
     if not service then return false end
     local a,b,c = unpack(service.version)
@@ -246,12 +249,16 @@ local function runScheduler()
         end
     end
 end
+-- @weld:section scheduler end
 local function schedule()
     if abi.scheduled then return end
     abi.scheduled = true
     timer.Simple(0, function()
         abi.scheduled = false
-        runScheduler()
+        -- Tree-shaken bundles without external injections omit runScheduler;
+        -- they also always pass deferred=false and empty metadata, so the
+        -- deferred branch in launch() is unreachable there.
+        if runScheduler then runScheduler() end
     end)
 end
 local function launch(factory, deferred, requirements, provides, optionals)
@@ -282,8 +289,10 @@ local function launch(factory, deferred, requirements, provides, optionals)
     -- every autorun file, so optional providers from other addons can appear.
     schedule()
 end
+-- @weld:section construct begin
 local function construct(class, ...)
     local instance = setmetatable({}, class.prototype)
     instance:____constructor(...)
     return instance
 end
+-- @weld:section construct end

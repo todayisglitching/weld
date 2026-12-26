@@ -1,6 +1,6 @@
 # Architecture and decisions
 
-This document records the decisions behind Weld 0.5,
+This document records the decisions behind Weld 1.0,
 including the research that shaped them. It describes what is implemented, not a target design.
 
 ## Constraints
@@ -159,8 +159,12 @@ The generated layout follows the documented loading model:
 - Clients receive the autorun loader as part of the automatic transfer, and
   the client bundle because of the explicit `AddCSLuaFile`. The cache/download
   limit for a Lua file is 64 KB compressed; Weld applies a conservative
-  64,000-byte *raw* guard to the client bundle before emitting and tells the
-  author to split the addon. The loader itself is tiny.
+  64,000-byte *raw* budget per client file. A larger client is split by module
+  into `client_2.lua`, ... (`compiler/split.ts`): each extra file returns a
+  function taking `require`, `__weldId` and `__weldCleanup` and a table of
+  modules; `client.lua` includes them right after building `____modules`, so
+  TSTL's own `require` still resolves everything. `AddCSLuaFile` lines for the
+  extra files go into the autorun/`init.lua`. The loader itself is tiny.
 - [Auto Refresh](https://wiki.facepunch.com/gmod/Auto_Refresh) may reload some
   changed client files in a running game, but it is not a full reload of
   server state, compiled caches, materials or metadata. `weld dev` only
@@ -220,9 +224,10 @@ packages/
   runtime/          bootstrap.lua included in each emitted realm bundle
   core/             @weld/core decorators, SDK aliases, native bindings, DI
   network/          @weld/network binary schema and rate limiting
-  drawing/          @weld/drawing immediate-mode helpers
+  drawing/          @weld/drawing HUD helpers (Ui, colors, fonts, surface mode)
+  ui/               @weld/ui Derma panels, typed controls and @Surface3D
 templates/          addon, gamemode, library, plugin project templates
-examples/           thirteen buildable example projects
+examples/           fifteen buildable example projects
 tests/              Node tests, Lua mock engine, benchmarks
 docs/               this documentation
 ```
@@ -336,7 +341,7 @@ name.
 message schema into sorted field descriptors (including the declared bit sizes)
 at declaration time. Field keys are sorted once, not at packet time. Weld 0.4
 generates specialized readers and writers for one- and two-field `uint`/`string`
-schemas; Weld 0.5 adds float, boolean, Vector, Angle and bounded arrays and uses
+schemas; Weld 0.5 added float, boolean, Vector, Angle and bounded arrays and uses
 a general per-field reader/writer path for schemas containing any of those
 kinds. All bounds, bit-budget and direction checks remain in every path. UInt
 fields are validated for integral range, strings for byte length, floats for
@@ -361,7 +366,14 @@ the Modern HUD caches colors, font IDs and measurements rather than allocating
 resources each frame. `Screen.smooth` is exponential interpolation using the
 frame time. Draw calls do not allocate wrapper objects for vectors, players or
 entities; the only returned temporary is the measured text/anchor result, which
-the caller can cache. See [drawing.md](drawing.md).
+the caller can cache. The 1.2 HUD layer adds the reference-pixel `Ui` context,
+compile-time `rgb`/`rgba` color hoisting, `@Font` with a shared font cache,
+`@HudPaint` and `@HideHud`; `@Surface3D` uses the same `Ui` context in
+surface-pixel space. `@weld/ui` supplies typed Derma classes, `@Panel`
+registration, tracked `Ui.create`/`Ui.open` roots and the class-level
+`@Surface3D` decorator. These are compile-time lowerings over `surface`,
+`draw`, `cam` and `vgui`; no retained scene graph is kept. See
+[drawing.md](drawing.md) and [design-ui.md](design-ui.md).
 
 ### Performance by construction
 
@@ -445,15 +457,17 @@ licence before redistributing.
 ## What is verified and what is not
 
 The compiler, resolver, runtime, networking and example outputs are exercised
-by 83 automated tests, including running compiled GLua under Lua 5.1 and
-LuaJIT against a mock GMod API. In addition, `pnpm acceptance` (Weld 0.4.1)
-runs a repeatable server-side check on a LinuxGSM Docker Compose Garry's Mod
-server: it builds three independently built plugin providers and a consumer,
-deploys temporary `weld-acc-*` addons in reverse load order, restarts, waits
-for boot, and verifies the ABI 2 chain, internal and optional DI, a server
-command, a timer, bot-driven hooks, a multi-return hook and network-string
-registration before removing the addons and restarting clean. The 0.4.1 run
-logged no Lua errors. Earlier 0.2/0.3 runs additionally covered accessors and
+by 167 automated tests, including running compiled GLua under Lua 5.1 and
+LuaJIT against a mock GMod API. In addition, `pnpm acceptance` is a repeatable
+server-side check on a LinuxGSM Docker Compose Garry's Mod server: it builds
+three independently built plugin providers and a consumer, deploys temporary
+`weld-acc-*` addons in reverse load order, restarts, waits for boot, and
+verifies the ABI 2 chain, internal and optional DI, a server command, a timer,
+bot-driven hooks, a multi-return hook and network-string registration before
+removing the addons and restarting clean. The last completed run (Weld 0.5)
+logged no Lua errors. The Weld 1.0 attempt in this environment could not deploy
+because the Docker addons directory was read-only; its cleanup phase passed
+and the server booted clean. Earlier 0.2/0.3 runs additionally covered accessors and
 `EntityTakeDamage`. The project owner has validated the client side manually in
 a real client (before 0.4); this checkout has no automated client engine
 harness for HUD, AddCSLuaFile transfer, real network traffic or Auto Refresh.

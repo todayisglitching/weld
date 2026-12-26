@@ -208,3 +208,70 @@ Lua 56,278 B, bootstrap 11,115 B (unchanged). The +348 B in the client bundle
 is the two empty runtime classes; the design predicted no growth, so this is a
 deviation. Build medians: 845.35 / 120.31 / 570.21 ms (full / cached /
 changed), within the earlier noise. The client guard remains 64,000 B.
+
+## Weld 1.0 runtime tree-shaking
+
+Weld 1.0 splits the embedded `bootstrap.lua` into `di`, `scheduler` and
+`construct` sections. The compiler emits only the sections a bundle
+references, so an addon that uses no external injection and no registered
+class ships a smaller runtime. The benchmark addon uses `@Service`, so it
+keeps every section, but its server bundle no longer carries the DI registry
+it never used.
+
+| Measurement | 0.5 (scripted entities) | 1.0 | Change |
+| --- | ---: | ---: | ---: |
+| Release build from an empty cache | 845.35 ms | 892.86 ms | +47.51 ms |
+| Release build with unchanged inputs | 120.31 ms | 124.10 ms | +3.79 ms |
+| Release build after changing one client method | 570.21 ms | 606.10 ms | +35.89 ms |
+| Bootstrap source (untrimmed) | 11,090 B | 11,507 B | +417 B |
+| Benchmark addon loader | 143 B | 143 B | 0 |
+| Benchmark client bundle | 44,118 B | 38,536 B | −5,582 B (−12.7%) |
+| Benchmark server bundle | 12,017 B | 4,624 B | −7,393 B (−61.5%) |
+| Benchmark Lua files total | 56,278 B | 43,300 B | −12,978 B (−23.1%) |
+
+The build medians moved by tens of milliseconds, which is within the run-to-run
+noise measured across this document; the bootstrap source grew because the
+section markers and the `runScheduler` guard are part of the source file, while
+the *emitted* runtime shrinks per bundle. The client guard is unchanged at
+64,000 bytes.
+
+Per-feature client/server bundle sizes (release, single-package fixture):
+
+| Addon uses | Client | Server | Sections kept |
+| --- | ---: | ---: | --- |
+| One hook, no service | 7,184 B | 7,331 B | `construct`, `di` |
+| One command | 7,278 B | 7,278 B | `construct`, `di` |
+| Bundled `@Service` DI | 7,523 B | 7,523 B | `construct`, `di` |
+| External `@Inject` | 13,253 B | 13,253 B | all |
+
+For comparison, the same hook-only addon emitted 12,886 bytes before the
+change: the trimmed runtime removes about 5.7 KB (44%) from bundles that do
+not need the ABI scheduler and DI registry.
+
+All 15 examples build in release mode; the largest inspected client bundle in
+this checkout is `derma-panel` at 59,116 B (with split files for oversized
+clients handled separately), below the 64,000-byte guard.
+
+## Weld 1.2 UI additions (working tree, unreleased)
+
+These are whole release bundles measured after `pnpm examples`, not isolated
+runtime sections. They show the current pay-for-use cost of the HUD/Derma/3D2D
+implementation; the design's separate small-section targets were not met
+because the shared `Ui` runtime lives in `@weld/drawing` and `@weld/ui` is one
+module containing both Derma and `@Surface3D` support.
+
+| Addon or probe | Client | Server | Notes |
+| --- | ---: | ---: | --- |
+| `examples/modern-hud` | 30,686 B | 4,715 B | HUD API (`Ui`, `@Font`, `@HudPaint`, `@HideHud`, hoisted colors) |
+| `examples/derma-panel` | 59,116 B | 4,785 B | typed Derma window plus one `@Surface3D` sign; below 64,000 B |
+| Derma mock probe (one `@Panel` + `@Font`) | 50,621 B | 4,715 B | includes the drawing runtime and the full `@weld/ui` module |
+| Surface mock probe (five `@Surface3D` classes + `@HudPaint`) | 29,350 B | 4,786 B | includes `@weld/ui`, therefore the Derma classes too |
+
+During HUD development the drawing runtime grew about 9 KB for addons that
+imported the new HUD symbols (`examples/modern-hud` was recorded at 21,118 B
+before, 30,121 B after the HUD slice). The later surface-mode `Ui` helpers made
+the current HUD-only build 30,686 B, about +565 B. Addons that use neither
+`@weld/drawing` nor `@weld/ui` are unaffected by these runtime additions.
+`@Font` count is a static lower bound; the shared font cache and allocation
+probe are covered by tests, not by this size table. Real-client timing and
+renderer state remain unmeasured.

@@ -1,6 +1,6 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { openSync, closeSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { openSync, closeSync, mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -36,7 +36,7 @@ function temporary(t: TestContext) {
 test("CLI flags work outside projects and unknown flags fail", t => {
     const dir = temporary(t);
     assert.match(run(dir, "--help"), /weld dev/);
-    assert.equal(run(dir, "--version").trim(), "0.5.0");
+    assert.equal(run(dir, "--version").trim(), "1.0.0");
     assert.equal(spawnSync(process.execPath, [cli, "--unknown"], { cwd: dir, env, stdio: "ignore" }).status, 1);
 });
 
@@ -55,7 +55,8 @@ test("Templates and sample modules pass strict TypeScript with SDK bindings", ()
 
 test("Deploy will only replace its own unchanged output", t => {
     const dir = temporary(t);
-    const addons = join(dir, "Local Server", "addons");
+    const addons = join(temporary(t), "Local Server", "addons");
+    mkdirSync(addons, { recursive: true });
     const outDir = join(dir, "dist");
     const p: Project = { name: "sample", dir, version: "0.1.0", type: "addon", outDir,
         entry: join(dir, "src", "index.ts"), dependencies: {} };
@@ -73,6 +74,30 @@ test("Deploy will only replace its own unchanged output", t => {
     writeFileSync(join(target, "index.lua"), "edited");
     assert.throws(() => deploy(p, source, addons), /edited/);
     assert.equal(readFileSync(join(target, "index.lua"), "utf8"), "edited");
+});
+
+test("Deploy refuses destinations inside the project and symlinked records", t => {
+    const dir = temporary(t);
+    const outDir = join(dir, "dist");
+    const p: Project = { name: "sample", dir, version: "0.1.0", type: "addon", outDir,
+        entry: join(dir, "src", "index.ts"), dependencies: {} };
+    const source = join(outDir, p.name);
+    mkdirSync(source, { recursive: true });
+    writeFileSync(join(source, "index.lua"), "return 1");
+
+    // A destination nested inside the project (for example addons-dir = ".")
+    // would let deployment rewrite the source tree.
+    assert.throws(() => deploy(p, source, dir), /Overlapping/);
+    assert.ok(!existsSync(join(dir, "sample")), "the project tree must be untouched");
+
+    // A symlinked .weld/deployed directory must not be followed for the record.
+    const addons = join(temporary(t), "addons");
+    mkdirSync(addons, { recursive: true });
+    const outside = join(temporary(t), "outside");
+    mkdirSync(join(dir, ".weld"), { recursive: true });
+    symlinkSync(outside, join(dir, ".weld", "deployed"));
+    assert.throws(() => deploy(p, source, addons), /symlinked/i);
+    assert.ok(!existsSync(join(outside, "sample")), "no record may be written outside the project");
 });
 
 test("Scaffold, resolve local library, run tests, install and clean", t => {

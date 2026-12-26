@@ -21,7 +21,7 @@ interface Options {
   offline?: boolean
   update?: boolean
 }
-const sdk = /^(?:weld-|@weld\/)(?:core|network|drawing|bindings)$/
+const sdk = /^(?:weld-|@weld\/)(?:core|network|drawing|bindings|ui)$/
 const sdkVersion = '0.1.0'
 const rel = (dir: string, file: string) => relative(dir, file).replaceAll('\\', '/') || '.'
 

@@ -25,9 +25,10 @@ source path, line and column.
 | `--locked` | Require the existing `Weld.lock` to match; never change it |
 | `--offline` | Resolve from already cached Git objects and snapshots only |
 | `--addons-dir <path>` | Override the GMod addons directory for this command |
+| `--warnings-as-errors` | Fail the build when the compiler reports any warning |
 | `--no-color` | Disable ANSI colour |
 | `-h`, `--help` | Print help and exit |
-| `-v`, `--version` | Print `0.5.0` and exit |
+| `-v`, `--version` | Print `1.0.0` and exit |
 
 `--locked` and `--offline` can be combined. `weld add`, `weld remove` and
 `weld update` refuse `--locked` because they change the lockfile. Changing the
@@ -226,12 +227,52 @@ that contains it. `inspect` works even when the project currently has TypeScript
 errors, because it is intended for debugging the compiler's view of a piece of
 code.
 
+`inspect` also accepts a position in a **development** generated bundle:
+`client.lua`, a split `client_N.lua` or `server.lua` (the column is optional,
+as with `map-error`). It maps the position through the same split-aware
+development metadata, then inspects the mapped TypeScript source. The
+`generated:` and `mapped:` lines are printed before the normal inspection:
+
+```text
+$ weld inspect dist/my_addon/lua/weld_my_addon/client_2.lua:42:1
+generated: dist/my_addon/lua/weld_my_addon/client_2.lua:42:1
+mapped: /path/src/client/data2.ts:8:34
+/path/src/client/data2.ts:8:34
+...
+type: string
+```
+
+Runtime/bootstrap or generated-wrapper lines are reported as not TypeScript.
+A release build or missing `.weld/{client,server}.json` metadata produces the
+same actionable "build without --release" guidance as `map-error`.
+
+### `weld map-error <file>:<line>[:<column>]`
+
+Maps a line in a **development** `client.lua`/`server.lua` (or a Lua stack
+frame that points at one) back to the TypeScript file, line and column that
+produced it. It uses the source map and `.weld/{client,server}.json` metadata
+written by a non-release build, so run `weld build` (without `--release`)
+first. Lines inside the embedded runtime or the generated registration wrapper
+are reported as runtime/bootstrap code rather than as TypeScript.
+
+```text
+$ weld map-error lua/weld_my_addon/server.lua:412
+server: /home/me/my-addon/src/index.ts:13:7
+  generated: lua/weld_my_addon/server.lua:412
+```
+
+The realm comes from the file name (`client.lua` or `server.lua`). When the
+path contains `weld_<package>/`, that package is selected; otherwise the
+command must run inside a single-package project. Release builds strip source
+maps and cannot be mapped; rebuild in development mode.
+
 ## Warnings
 
 Weld prints non-fatal compiler warnings for places where its static analysis
-is intentionally conservative or can lose information. Warnings do not change
-the exit code and do not stop emission. They appear in `build`, `check` and
-`dev` output as:
+is intentionally conservative or can lose information. By default warnings do
+not change the exit code and do not stop emission; `--warnings-as-errors` or
+`[build] warnings-as-errors = true` makes them fail the build before output is
+written. They appear in `build`, `check` and `dev` output as:
 
 ```text
 warning: /path/src/index.ts(12,18): SDK method IsPlayer is used as a value; call IsPlayer(...) or use a callable accessor property [W-METHOD-VALUE]

@@ -1,19 +1,25 @@
 # Weld development state
 
-Last updated: 2026-12-25 (Asia/Yakutsk). This file exists so work can resume
-without reconstructing the state of the Weld 0.5 release.
+Last updated: 2026-12-26 (Asia/Yakutsk). This file exists so work can resume
+without reconstructing the state of the Weld release.
 
 ## Current state
 
-Weld 0.5 is implemented and builds eight examples and all four project
+Weld 1.0 is implemented and builds 15 examples and all four project
 templates. The bundled SDK dependency contract remains `weld-core = "0.1"`
 (version 0.1.0), so existing manifests keep resolving. Plugin ABI 1 was
 removed in 0.3: Weld 0.4 emits only ABI 2. ABI 2 now also carries
 optional-dependency metadata; required-dependency semantics and diagnostics are
 unchanged, and 0.3 ABI 2 plugin bundles keep the same ABI but have no optional
 metadata and retain legacy optional scheduling. Plugins compiled by 0.2 must be
-rebuilt to share services with 0.4 addons. The main flows work end to end in
-this checkout:
+rebuilt to share services with 0.4 addons. The roadmap 1.1 GMod API coverage
+pass and the 1.2 UI pass are implemented in this checkout (unreleased): full
+library/class/object, UI/Derma and sandbox declarations, a pinned wiki snapshot
+with an offline coverage report, a typed `File` handle, split-aware
+`weld inspect`, and HUD/Derma/class-level 3D2D support (`Ui`, `@Font`,
+`@HudPaint`, `@HideHud`, `@Panel`, `@Surface3D`, `@weld/ui`). Real-client UI
+verification and the deferred interaction/SENT-method surfaces remain open. The main
+flows work end to end in this checkout:
 
 - `weld new` / `weld init` / `weld build` / `weld build --release` /
   `weld check` / `weld dev` / `weld watch` / `weld clean` / `weld test` /
@@ -26,9 +32,11 @@ this checkout:
   client/server physical split, emitted-Lua marker tests and a 64,000-byte
   client guard;
 - runtime lifecycle and cleanup, DI, ABI 2 dependency scheduler, typed
-  networking, drawing helpers and expanded typed GMod bindings;
+  networking, drawing helpers, expanded typed GMod bindings and the roadmap
+  1.1 GMod API coverage surface;
 - examples `hello-world`, `welcome`, `modern-hud`, `shared-library`, `economy`,
-  `shop`, `minimal-gamemode`, `hook-showcase`;
+  `shop`, `minimal-gamemode`, `hook-showcase`, `sent`, `swep`, `config`,
+  `net-v2`, `derma-panel`, `arena`, `toolbox`;
 - templates `addon`, `gamemode`, `library`, `plugin`;
 - Zed/VS Code-compatible generated `tsconfig.json` and Zed settings/tasks;
 - docs and README files, Rust-style English docs and a Russian quick start.
@@ -46,7 +54,9 @@ the generated example tsconfigs and environment metadata directories.
 ## Verification completed
 
 - `pnpm check` — TypeScript no-emit check: passes.
-- `pnpm test` — 83 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
+- `pnpm coverage` — pinned wiki snapshot coverage: 2,719 members, 0 missing,
+  106 deprecated and 4 menu-only exclusions.
+- `pnpm test` — 167 tests pass on Linux with Node 26.13.1, Lua 5.1.5 and
   LuaJIT 2.1.1795119671. Includes:
   - compiler classes, inheritance, generics, decorators and SDK aliasing;
   - realm analysis, final Lua marker checks, physical exclusion, direct hook
@@ -61,17 +71,24 @@ the generated example tsconfigs and environment metadata directories.
     `W-*` warning diagnostics and `weld inspect`;
   - networking serialization/deserialization, bounds, malformed packets, rate
     limits and sender separation;
+  - HUD lowering, hoisted colors, font cache and allocation probe
+    (`tests/hud.test.ts`, `tests/sdk.lua`); Derma `@Panel` registration,
+    props, `Ui.open` replacement and ShutDown cleanup (`tests/derma.test.ts`,
+    `tests/derma.lua`); class-level `@Surface3D` hooks, culling, orientation,
+    balanced cam calls, `ignoreZ` and dev error recovery
+    (`tests/surface.test.ts`, `tests/surface.lua`) under Lua 5.1 and LuaJIT;
   - compiled examples executed in a mock GMod API: HUD, Economy/Shop, hello
     command, Welcome library import and Minimal Gamemode hooks;
   - expanded binding fixtures (server/client realms and multi-return
-    destructuring) and CLI scaffold, library add/build/test/install/clean,
-    watch/deploy safety and inspect.
+    destructuring), roadmap 1.1 GMod library coverage under a mock engine
+    (`tests/bindings-1-1.test.ts`), and CLI scaffold, library
+    add/build/test/install/clean, watch/deploy safety and inspect.
 - `pnpm acceptance` — the engine acceptance stand (see below) passes against
   the local Docker Garry's Mod server. It builds and deploys temporary
   `weld-acc-*` addons, verifies the ABI 2 A→B→C chain, DI, command, timer,
   bot hook, multi-return hook and network-string registration, then removes the
   addons and restarts the server clean. The 0.4.1 run passed.
-- `pnpm examples` (release build of the workspace): all eight examples build.
+- `pnpm examples` (release build of the workspace): all 15 examples build.
 - Benchmarks: `node tests/benchmarks/run.ts` completed. Recorded medians are in
   `docs/performance.md`. Latest (0.4) run: release full 978.73 ms, cached
   126.92 ms, changed 659.25 ms; Lua 5.1/client benchmark 33,266 bytes, server
@@ -109,8 +126,9 @@ the generated example tsconfigs and environment metadata directories.
   order. Those addons and bots were removed and the server restarted clean.
 - **Client side**: the project owner reports completing live client checks in
   Garry's Mod before 0.4. No new client live checks were run for 0.4/0.4.1.
-  This checkout still lacks an automated client-side engine harness for HUD,
-  AddCSLuaFile, real network traffic and Auto Refresh; those remain manual
+  This checkout still lacks an automated client-side engine harness for HUD
+  rendering, Derma/3D2D engine layout and input, AddCSLuaFile, real network
+  traffic and Auto Refresh; those remain manual
   checks. See `docs/limitations.md` for the checklist.
 - A live-test build exposed one compiler bug in 0.2: inline
   `import("@weld/core")` type references were not rewritten in the TSTL
@@ -469,3 +487,164 @@ weld new probe
 cd probe
 weld build --release
 ```
+
+## Weld 1.0 additions
+
+Weld 1.0 closes the 0.6-1.0 roadmap. The SDK dependency contract stays
+`weld-core = "0.1"` and the plugin ABI stays `_G.WELD_ABI_2`; there is no
+required migration from 0.5.
+
+- **Lua-to-TypeScript error mapping (0.6).** `packages/compiler/error-map.ts`
+  decodes the TSTL VLQ source map with the `.weld/{client,server}.json`
+  metadata and maps a generated Lua line to an absolute TypeScript file, line
+  and column. `weld map-error <file>:<line>[:<column>]` is the CLI surface;
+  runtime/bootstrap and generated-wrapper lines are reported as such.
+  `tests/error-map.test.ts` covers both realms, runtime lines, `main` -> entry
+  resolution, unmapped lines and malformed input.
+- **Safe addon metadata (0.6).** `[addon]` in `Weld.toml` accepts `title`,
+  `description`, `tags`, `ignore` and `preview`, all validated. A preview must
+  be a regular PNG/JPEG/WebP file inside the package and is copied into the
+  addon root. Defaults reproduce the previous `addon.json` shape.
+  `tests/metadata.test.ts` covers the projection, defaults, invalid values,
+  preview containment and a non-image preview.
+- **Warning policy (0.6).** `[build] warnings-as-errors = true` and
+  `--warnings-as-errors` fail the build before any output is written; the
+  default remains non-fatal. Covered by `tests/metadata.test.ts`.
+- **Runtime tree-shaking (0.6).** `bootstrap.lua` carries
+  `-- @weld:section di|scheduler|construct` markers; `selectRuntime()` in the
+  compiler omits the sections a bundle does not reference, and `analyze()`
+  reports the used sections per realm. `schedule()` and `launch()` stay in the
+  core, with `schedule` guarding a missing `runScheduler`. A hooks-only addon
+  bundle dropped from ~12.9 KB to ~7.2 KB; the benchmark (which uses
+  `@Service`) keeps every section. `tests/runtime-selection.test.ts` asserts
+  both the omissions and that trimmed bundles execute under Lua 5.1/LuaJIT.
+- **Publishable package (0.6).** The root package no longer sets `private` and
+  has an explicit `files` allowlist. `prepack` runs `scripts/build-package.mjs`,
+  which compiles the CLI/compiler/package-manager to JS under `npm-dist` and
+  copies the SDK sources, templates and runtime alongside it. This is required
+  because Node refuses TypeScript type-stripping under `node_modules`; the
+  packed CLI is JS, while a source checkout still runs the `.ts` CLI directly.
+  `tests/package.test.ts` runs a real `npm pack --dry-run --json` (so prepack
+  runs), asserts the compiled files and docs are included, checks that tests,
+  examples, `.weld`, `.github` and `docs/superpowers` are excluded, and runs
+  the compiled CLI. A manual tarball install in a temporary prefix was also
+  verified end to end: `weld --version`, `weld new installed-probe`, and
+  `weld build --release` all succeeded from the installed package.
+- **Windows (0.6, partial).** The Windows CI job now runs
+  `node --test tests/windows-paths.test.ts` in addition to `pnpm check`. That
+  test builds a project in a directory with spaces using only Node/TypeScript
+  APIs, so it needs no Lua. Git snapshot extraction also rejects trailing
+  dot/space paths on every platform and Windows device names/case collisions on
+  Windows (`tests/deps.test.ts`). The full Lua-backed suite remains Linux-only
+  and Windows Lua tooling is still manual.
+- **Security review and fixes (0.9).** Two Important and four Minor findings
+  were fixed with regression tests; one Minor (global command cleanup) is
+  documented as residual. See `docs/security.md`. `out-dir` and
+  `.weld` must resolve below the real package directory with no symlink on the
+  path (`contained()`), deployment records are written atomically and refuse
+  symlinked `.weld`/record paths, the destination-inside-project overlap is
+  rejected, ambient `require`/`Function` declarations in `.ts` files no longer
+  bypass the dynamic-loading ban, Git fetch has a timeout
+  (`WELD_GIT_TIMEOUT`, default 120 s), and Git trees with Windows-unsafe paths
+  are rejected. `tests/containment.test.ts`, `tests/cli.test.ts`,
+  `tests/realms.test.ts` and `tests/deps.test.ts` cover them.
+- **Dogfooding (0.8).** `examples/arena` is a gamemode built as an outside user
+  would: server round state, bundled DI, ConVars, four commands, typed
+  networking v2 both ways, a client HUD and a Derma panel across
+  shared/server/client files. It builds at 48,528 client bytes, inside the
+  64,000 guard. Friction is recorded in `docs/dogfooding.md`.
+- **Stabilization and release (0.9-1.0).** `docs/stability.md` freezes the
+  public surface and states the SemVer policy for the independent product, SDK
+  and ABI axes. `docs/migration-1.0.md` covers 0.5/0.4/0.2-0.3 upgrades.
+  `docs/security.md` records the threat model and review. The product version
+  is 1.0.0. Generated Lua size and build medians were re-measured for
+  `docs/performance.md`.
+
+Verification for this release: `pnpm check` passes; `pnpm test` passes 155
+tests; `pnpm examples` builds all 15 examples; `pnpm bench` was re-run
+and the numbers are in `docs/performance.md`; `npm pack --dry-run` reports
+`weld-gmod-1.0.0` with 46 files and no test/example leakage (covered by
+`tests/package.test.ts`). A real tarball install in a temporary prefix was
+verified: the compiled CLI printed `1.0.0`, created a project, and built it in
+release mode.
+
+`pnpm acceptance` was attempted in this session. It failed before deploying
+because this sandbox mounts the Docker server's addons directory read-only
+(`EROFS: read-only file system, mkdtemp .../garrysmod/addons/.weld-XXXXXX`).
+The stand's cleanup phase still ran and reported success: no `weld-acc-*`
+addons remain, the pre-existing addons are intact, and the restarted server
+booted with no Lua errors. So the 1.0 engine evidence is **not** a completed
+acceptance run; it is the 0.5 run recorded above plus this session's clean
+cleanup. Re-run `pnpm acceptance` from an environment where the addons
+directory is writable to get a full 1.0 server pass.
+
+The client side remains the owner's manual checklist. No commit was made in
+this session because `AGENTS.md` forbids committing unless asked.
+
+## Roadmap 1.1 — GMod API coverage (implemented, unreleased)
+
+- **Step 1:** `scripts/gmod-api-snapshot.json` (pinned wiki listing, fetched
+  2026-12-26) and `scripts/gmod-coverage.ts`; `pnpm coverage` prints missing
+  functions and exits non-zero unless `--allow-missing`. Current result:
+  2,719 members, 0 missing, 106 deprecated, 4 menu-only exclusions.
+- **Steps 2-4:** complete library coverage for `team`, `game`, `ents`, `player`,
+  `string`, `table`, `math`, `os`, `http`, `sql`, `cookie`, `util` and `file`,
+  including `file.Open` and the shared `File` interface.
+- **Step 5:** completed `Entity`, `Player`, `Weapon`, `NPC`, `Vehicle`,
+  `PhysObj`; added `NextBot`, `CSoundPatch`, `CLuaEmitter`,
+  `CNewParticleEffect`, `ITexture`, `IMesh` and `VMatrix` operations;
+  `IMaterial` aliases `MaterialHandle`.
+- **Step 6:** completed `cam`, `render`, `gui`, `notification`, `language`,
+  `surface`, `vgui`, `Panel`/`DFrame`/`DLabel`/`DButton`; added Derma classes
+  `DTextEntry`, `DListView`, `DScrollPanel`, `DComboBox`, `DCheckBox`,
+  `DNumSlider`, `DPropertySheet`, `DModelPanel` and `DHTML`.
+- **Step 7:** added `spawnmenu`, `list`, `undo`, `cleanup`, `scripted_ents`,
+  `weapons`, `physenv`, `navmesh`, `saverestore`, `constraint` and `duplicator`.
+- **Step 8:** split-aware `weld inspect` (accepts development `client.lua`,
+  `client_N.lua` and `server.lua` positions and maps them through the existing
+  dev metadata before type inspection); `tests/inspect.test.ts` covers it.
+  Real-client split verification and optional single-module splitting remain
+  open/manual.
+
+Tests: `tests/coverage.test.ts`, `tests/bindings-1-1.test.ts`,
+`tests/bindings-1-1-complete.test.ts` (Lua 5.1/LuaJIT mock engines) and
+`tests/inspect.test.ts`. Verification: `pnpm check`, `pnpm test` (167 tests at the 1.2 checkpoint; 155 at the 1.1 checkpoint),
+`pnpm examples` (15 examples) and `pnpm coverage` all pass. Engine acceptance
+for the new bindings and the owner's real-client checklist were not run in
+this environment (`pnpm acceptance` is forbidden here and the Docker addons
+directory is read-only).
+
+
+## Roadmap 1.2 — UI, HUD, Derma and 3D2D (implemented, unreleased)
+
+- **Step 1 (design):** [design-ui.md](docs/design-ui.md) approved on
+  2026-12-26; §15 fixes panel emit-and-copy, field decorators, explicit `Ui`,
+  1920×1080 reference scaling, the typed Derma set, and deferral of
+  interaction and SENT-method surfaces.
+- **Step 2 (HUD):** `@weld/drawing` gains `Ui`, `rgb`/`rgba` with compile-time
+  hoisting, `@Font` with the shared cached font store, `@HudPaint`,
+  `@HideHud`, `px`, `Anchor`/`Align`, and surface-space Ui switching.
+  `examples/modern-hud` was rewritten on this API; the allocation probe and
+  HUD tests run under Lua 5.1/LuaJIT.
+- **Step 3 (Derma):** `@weld/ui` provides typed `PanelBase`/Derma classes,
+  `@Panel` registration through `vgui.Register`, literal prop/setter/callback
+  lowering, `Ui.create`/`Ui.open` root tracking, `Ui.createRaw`,
+  `W-PANEL-UNTRACKED`, and root cleanup on addon stop/reload.
+  `examples/derma-panel` was rewritten as a typed panel window.
+- **Step 4 (3D2D):** class-level `@Surface3D` lowers a client render hook with
+  squared distance culling, world or yaw-only billboard orientation, constant
+  width/pixels scale, balanced `cam.Start3D2D`/`End3D2D`, `ignoreZ` restore and
+  dev-build `pcall` recovery. Interaction and SENT-method surfaces remain
+  deferred by the approved decisions. `examples/derma-panel` includes a
+  `@Surface3D` sign.
+- **Step 5 (docs/tests):** `docs/drawing.md`, `docs/bindings.md`,
+  `docs/limitations.md`, `docs/roadmap.md`, `docs/performance.md` and the
+  agent graph were updated. New tests: `tests/hud.test.ts`,
+  `tests/derma.test.ts` + `tests/derma.lua`, `tests/surface.test.ts` +
+  `tests/surface.lua`; `tests/sdk.lua` carries the HUD probe. The suite has
+  167 passing tests. Real-client verification (design-ui.md §16) was not run
+  here; the server acceptance stand has no renderer and the Docker addons
+  directory is read-only, so UI is not claimed verified. The separate
+  runtime-section size targets are not met: the drawing runtime is shared for
+  HUD users and `@weld/ui` is monolithic, so surface-only addons carry the
+  Derma classes.

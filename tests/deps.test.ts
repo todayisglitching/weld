@@ -198,4 +198,23 @@ test('Git snapshots reject outbound paths and package scripts never execute', (t
     () => editDependency(app, 'add', 'lib', { git: 'https://test:bad@example.invalid' }),
     /credentials/,
   )
+  // A Git tree with a path Windows would normalize (trailing dot/space) is
+  // rejected before anything is written, on every platform.
+  writeFileSync(join(repo, 'bad.'), 'x')
+  git('add', '.')
+  git('commit', '-qm', 'windows-unsafe')
+  const unsafe = git('rev-parse', 'HEAD').trim()
+  const cache = mkdtempSync(join(tmpdir(), 'weld git unsafe '))
+  t.after(() => rmSync(cache, { recursive: true, force: true }))
+  const previous = process.env.WELD_HOME
+  process.env.WELD_HOME = cache
+  try {
+    assert.throws(
+      () => editDependency(app, 'add', 'lib', { git: '../lib', rev: unsafe, offline: false }),
+      /Unsupported Git file/,
+    )
+  } finally {
+    if (previous === undefined) delete process.env.WELD_HOME
+    else process.env.WELD_HOME = previous
+  }
 })

@@ -1,8 +1,16 @@
-import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync, renameSync, writeFileSync, rmSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
+import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { parse } from 'smol-toml'
 import semver from 'semver'
+
+export interface AddonMetadata {
+  title?: string
+  description?: string
+  tags?: string[]
+  ignore?: string[]
+  preview?: string
+}
 
 export interface Project {
   dir: string
@@ -13,6 +21,8 @@ export interface Project {
   outDir: string
   addonsDir?: string
   optimization?: number
+  warningsAsErrors?: boolean
+  addon?: AddonMetadata
   dependencies: Record<string, Project>
 }
 
@@ -29,6 +39,51 @@ export function stringField(value: unknown, key: string): string {
   return value
 }
 
+function metadataString(value: unknown, key: string, max: number): string {
+  if (typeof value !== 'string' || !value.trim() || /[\0\r\n]/.test(value) || value.length > max)
+    throw Error(`Expected a single-line string up to ${max} characters for ${key}`)
+  return value
+}
+
+function metadataList(value: unknown, key: string, maxItems: number, maxLength: number): string[] {
+  if (!Array.isArray(value) || value.length > maxItems)
+    throw Error(`Expected an array of up to ${maxItems} strings for ${key}`)
+  const result = value.map(item => metadataString(item, key, maxLength))
+  if (new Set(result).size !== result.length) throw Error(`Duplicate value in ${key}`)
+  return result
+}
+
+function readAddonMetadata(dir: string, data: Table): AddonMetadata | undefined {
+  if (data.addon === undefined) return undefined
+  const source = table(data.addon, 'addon')
+  const known = new Set(['title', 'description', 'tags', 'ignore', 'preview'])
+  for (const key of Object.keys(source)) if (!known.has(key)) throw Error(`Unknown [addon] field: ${key}`)
+  const result: AddonMetadata = {}
+  if (source.title !== undefined) result.title = metadataString(source.title, 'addon.title', 128)
+  if (source.description !== undefined) {
+    if (typeof source.description !== 'string' || /[\0\r]/.test(source.description) || source.description.length > 2048)
+      throw Error('Expected a string up to 2048 characters without NUL/CR for addon.description')
+    result.description = source.description
+  }
+  if (source.tags !== undefined) result.tags = metadataList(source.tags, 'addon.tags', 32, 32)
+  if (source.ignore !== undefined) {
+    result.ignore = metadataList(source.ignore, 'addon.ignore', 256, 256)
+    for (const entry of result.ignore) {
+      if (isAbsolute(entry) || entry.split(/[\\/]/).includes('..'))
+        throw Error(`addon.ignore entries must be relative paths without "..": ${entry}`)
+    }
+  }
+  if (source.preview !== undefined) {
+    const preview = resolve(dir, metadataString(source.preview, 'addon.preview', 512))
+    if (!below(dir, preview) || !existsSync(preview)) throw Error('addon.preview must be an existing file inside the package')
+    if (!lstatSync(preview).isFile()) throw Error('addon.preview must be a regular file, not a link or directory')
+    if (!/^\.(png|jpe?g|webp)$/i.test(extname(preview)))
+      throw Error('addon.preview must be a PNG, JPEG or WebP image')
+    result.preview = realpathSync(preview)
+  }
+  return result
+}
+
 export function validateName(name: string): void {
   if (!/^[a-z][a-z0-9_-]{0,62}$/.test(name) || /^(con|prn|aux|nul|com\d|lpt\d)$/.test(name))
     throw Error(
@@ -39,6 +94,35 @@ export function validateName(name: string): void {
 export function below(dir: string, file: string): boolean {
   const part = relative(dir, file)
   return part !== '' && !isAbsolute(part) && part !== '..' && !part.startsWith('..' + sep)
+}
+
+// A lexically-contained path can still escape through a symlinked ancestor.
+// Resolve the deepest existing ancestor and reject any symbolic link on the
+// way, so `out-dir` and `.weld` cannot point outside the package.
+export function contained(dir: string, target: string, label: string): string {
+  if (!below(dir, target)) throw Error(`${label} must be inside the package directory`)
+  const parts = relative(dir, target).split(sep).filter(Boolean)
+  let current = dir
+  for (const part of parts) {
+    current = resolve(current, part)
+    const stat = lstatSync(current, { throwIfNoEntry: false })
+    if (!stat) break
+    if (stat.isSymbolicLink()) throw Error(`${label} must not contain symbolic links: ${current}`)
+  }
+  const existing = (() => {
+    for (let probe = target; ; probe = dirname(probe)) {
+      if (existsSync(probe)) return realpathSync(probe)
+      if (probe === dirname(probe)) return realpathSync(dir)
+    }
+  })()
+  const real = realpathSync(dir)
+  const within = existing === real || below(real, existing)
+  // The deepest existing ancestor may be above the target when the target does
+  // not exist yet; both must stay inside the real package directory.
+  if (!within) throw Error(`${label} escapes the package directory through a link: ${target}`)
+  if (existsSync(target) && !(realpathSync(target) === real || below(real, realpathSync(target))))
+    throw Error(`${label} escapes the package directory through a link: ${target}`)
+  return target
 }
 
 export function manifest(dir: string): Table {
@@ -87,9 +171,15 @@ export function readProject(dir: string, data = manifest(dir)): Project {
   const optimization = build.optimization
   if (optimization !== undefined && optimization !== 0 && optimization !== 1 && optimization !== 2)
     throw Error('build.optimization must be 0, 1 or 2')
+  if (build['warnings-as-errors'] !== undefined && typeof build['warnings-as-errors'] !== 'boolean')
+    throw Error('build.warnings-as-errors must be a boolean')
+  const warningsAsErrors = build['warnings-as-errors'] as boolean | undefined
+  const addon = readAddonMetadata(dir, data)
   const outDir = resolve(dir, stringField(build['out-dir'] ?? 'dist', 'build.out-dir'))
   if (!below(dir, outDir) || below(outDir, entry) || outDir === entry)
     throw Error(`${name}: out-dir must be inside the package and separate from the entry`)
+  contained(dir, outDir, `${name}: out-dir`)
+  contained(dir, resolve(dir, '.weld'), `${name}: .weld`)
   const dev = table(data.dev ?? {}, 'dev')
   const addonsDir =
     dev['addons-dir'] === undefined
@@ -104,6 +194,8 @@ export function readProject(dir: string, data = manifest(dir)): Project {
     outDir,
     addonsDir,
     optimization,
+    warningsAsErrors,
+    addon,
     dependencies: Object.create(null),
   }
 }
