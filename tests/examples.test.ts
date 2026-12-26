@@ -26,6 +26,8 @@ const examples = [
     "config",
     "net-v2",
     "derma-panel",
+    "arena",
+    "toolbox",
 ]
 
 test("real compiler check passes for every example", () => {

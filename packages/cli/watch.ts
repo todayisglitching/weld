@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Project } from "../package-manager/index.ts";
 
-const sdk = ["core", "drawing", "network"].map(name => fileURLToPath(new URL(`../${name}`, import.meta.url)));
+const sdk = ["core", "drawing", "network", "ui"].map(name => fileURLToPath(new URL(`../${name}`, import.meta.url)));
 
 function snapshot(projects: Project[]) {
     const seen = new Set<string>();

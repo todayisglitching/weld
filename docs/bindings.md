@@ -3,8 +3,9 @@
 Weld ships a curated TypeScript declaration of the Garry's Mod API in
 [packages/core/index.ts](../packages/core/index.ts), with ambient globals in
 [packages/core/native.d.ts](../packages/core/native.d.ts). Weld 0.3 widened
-the object model; Weld 0.4 keeps that surface and completes the typed hook set.
-The declaration surface remains a curated subset, not a generated complete API.
+the object model; Weld 0.4 keeps that surface and completes the typed hook set;
+Weld 1.1 adds the library coverage described below. The declaration surface
+remains a curated subset, not a generated complete API.
 Use declaration merging to add missing methods without patching Weld.
 
 ## Accessors and methods
@@ -62,7 +63,7 @@ realm tags for compatibility.
 
 ## Everyday APIs (0.5)
 
-Weld 0.5 adds curated bindings for the APIs a normal addon needs without
+Weld 0.5 added curated bindings for the APIs a normal addon needs without
 leaving TypeScript for raw Lua. They are type declarations and lowering only:
 no runtime wrapper is inserted for these calls.
 
@@ -172,18 +173,393 @@ vgui.Register("my_addon_window", {
 const panel = vgui.Create<DPanel>("my_addon_window")
 ```
 
-Derma is client-only, and Weld does not add an automatic panel registry yet:
-a root panel you create with `vgui.Create` is not removed when the addon stops.
-Remove it from `onStop` if it should not survive a reload. Assigning a callback
-method such as `button.DoClick = () => ...` compiles to the engine assignment
-and emits the advisory `W-METHOD-VALUE` warning; the warning is expected for
-that callback style. Real client rendering and input remain on the manual
-checklist in [limitations.md](limitations.md).
+The low-level `vgui` bindings stay client-only. For typed panels and automatic
+cleanup, use `@weld/ui` from the next section; a root panel you create directly
+with `vgui.Create` is not tracked. Direct callback assignment such as
+`button.DoClick = () => ...` is a plain engine assignment. Real client rendering
+and input remain on the manual checklist in [limitations.md](limitations.md).
 
 `tests/api.test.ts` and `tests/api.lua` cover these declarations under Lua 5.1
 and LuaJIT; the engine acceptance stand exercises ConVar, file, util, sound and
 timer helpers on the real server. Derma and `sound.PlayFile` cannot be verified
 by the server-only stand.
+
+### Derma and UI (1.2)
+
+`@weld/ui` is the typed UI module for client addons. It exports class-based
+Derma controls (`DPanel`, `DFrame`, `DLabel`, `DButton`, `DTextEntry`,
+`DScrollPanel`, `DListView`, `DComboBox`, `DCheckBox`, `DNumSlider`, `DImage`,
+`DProgress`, `DPropertySheet`, `DModelPanel`, `DHTML`), the `Panel(base)`
+class decorator, the extended `Ui` singleton (`Ui.create`, `Ui.open`,
+`Ui.createRaw`) and the class-level `Surface3D(options)` decorator. All UI
+symbols are `@client`; using them from server or shared code is a realm error.
+
+```ts
+import { Addon, Client, Command } from "@weld/core"
+import { DButton, DFrame, DLabel, Dock, Panel, Ui } from "@weld/ui"
+
+@Client()
+@Panel("DFrame")
+export class ShopWindow extends DFrame {
+  init() {
+    this.title = "Shop"
+    this.size = [360, 240]
+    this.center()
+    this.add(DLabel, { text: "Hello", dock: Dock.Top })
+    this.add(DButton, { text: "Buy", dock: Dock.Bottom, onClick: () => this.buy() })
+  }
+  paint(w: number, h: number) { super.paint(w, h) }
+  private buy() { print("bought") }
+}
+
+@Client()
+@Addon({ name: "My UI" })
+export class MyUi {
+  @Command("myui_open")
+  open() { Ui.open(ShopWindow) }
+}
+```
+
+#### `@Panel`
+
+`@Panel("DFrame")` (or another literal engine base) declares a typed panel.
+The compiler registers a plain VGUI definition table with
+`vgui.Register("<addon>.<Class>", table, base)` and keeps the class usable for
+TypeScript checking. `@Panel` classes are client-only, must be named top-level
+exports, and cannot have a constructor (`E-PANEL-CTOR`) or also be
+`@Addon`/`@Gamemode`/`@Service`. Lowercase methods map to the engine callbacks:
+`init → Init`, `paint → Paint`, `paintOver → PaintOver`,
+`layout → PerformLayout`, `think → Think`, `onRemove → OnRemove`. The engine
+already calls base `Init` before the derived one; `super.paint(...)` and the
+other `super` lifecycle calls delegate through `BaseClass`, populated from
+`vgui.GetControlTable(base)`.
+
+Panel fields use compiler-lowered setters: assigning `this.title = "Shop"`
+calls `SetTitle("Shop")`, assigning `this.size = [w, h]` calls
+`SetSize(w, h)`, and `this.dock = Dock.Bottom` calls `Dock(Dock.Bottom)`.
+Assigning a callback field (`this.onClick = fn`) maps to the engine callback
+(`DoClick`). `this.add(Type, { ... })` lowers to a direct `vgui.Create` plus
+setter/callback calls, returning the precise panel type. Props must be inline
+literals with known keys; spreads, computed keys and dynamic objects fail with
+`E-PANEL-PROPS-DYNAMIC`. The complete setter map is the `PanelBase` class in
+`packages/ui/index.ts`; additional Derma setters are declared on the typed
+control classes.
+
+#### Tracking and cleanup
+
+`Ui.create(Type, props?, parent?)` creates a tracked panel through
+`vgui.Create`; with no parent it is a tracked root. `Ui.open(Type, props?,
+parent?)` additionally removes the previous root instance of the same class
+before creating the new one. `Ui.createRaw(className, parent?)` is the escape
+hatch for untyped class names. Weld removes tracked roots when the addon stops
+or is re-included; children created with a parent die with their parent.
+Root `vgui.Create(...)` calls outside `Ui.create`/`Ui.open` warn with
+`W-PANEL-UNTRACKED`. `@Font` fields work on `@Panel` classes and are refreshed
+on `OnScreenSizeChanged`.
+
+#### `@Surface3D`
+
+```ts
+import { Client, type Angle, type Vector } from "@weld/core"
+import { Align, Font, FontId, rgb, type Ui } from "@weld/drawing"
+import { Surface3D } from "@weld/ui"
+
+@Client()
+@Surface3D({ pixels: [400, 200], width: 40, maxDistance: 600, face: "world", ignoreZ: true })
+export class ShopSign {
+  @Font("Roboto", 48, 800) title!: FontId
+  private background = rgb(14, 20, 32)
+  origin(): Vector | undefined { return SIGN_POS }
+  angles(): Angle { return SIGN_ANG }
+  paint(ui: Ui) { ui.text("SHOP", 200, 20, this.background, this.title, Align.Center) }
+}
+```
+
+The compiler emits a `PostDrawTranslucentRenderables` hook (`PostDrawOpaqueRenderables`
+when `translucent: false`) that calls `origin()`, culls by squared distance with
+`Vector:DistToSqr(EyePos())`, computes a world or player-facing angle, and
+balances `cam.Start3D2D`/`cam.End3D2D`. `paint(ui)` runs with `ui` in surface
+pixels (scale 1); `Ui` restores the reference viewport afterwards. `ignoreZ`
+sets `cam.IgnoreZ(true)` and restores `false`. Development builds wrap `paint`
+in `pcall` so an error still closes the cam and Ui state before it is reported;
+release builds emit the direct call. Options and their numeric fields must be
+literal; `pixels` and `width` are required, `maxDistance` defaults to 600,
+`face` to `"world"`, `ignoreZ` to false and `translucent` to true. `origin`,
+`paint` and (for `face: "world"`) `angles` are required methods. Interaction
+(`hover`/`pressed`/cursor) and SENT-method surfaces are intentionally deferred
+until their input and draw rules are verified on a real client.
+
+The compiler, mock-engine and call-sequence tests are
+`tests/hud.test.ts`, `tests/derma.test.ts` + `tests/derma.lua` and
+`tests/surface.test.ts` + `tests/surface.lua`. The server acceptance stand has
+no renderer, so real client rendering, layout, input, font caching across
+resolutions, reload-while-open, 3D2D orientation/blur and dev error recovery
+remain on the manual checklist in [limitations.md](limitations.md).
+
+## GMod library coverage (1.1)
+
+Weld 1.1 adds curated ambient declarations for the libraries an ordinary addon
+reaches for without writing `declare namespace ...` or dropping to raw Lua.
+These are type declarations only: no runtime wrapper is inserted. Global and
+namespace functions use the ambient `this: void` style, so `team.GetName(2)`
+lowers to `team.GetName(2)`, not to a method call with an extra `self`
+argument. Methods on Lua objects keep the normal colon form described under
+[Accessors and methods](#accessors-and-methods).
+
+Realm tags come from the wiki: server-only functions carry `@server`,
+client-only functions `@client`, and shared functions are untagged. The
+compiler's normal realm rules still apply, so a shared file cannot call a
+server-only binding. The wiki's menu realm is not modeled. Where the wiki
+returns several Lua values, the declaration uses the TSTL multi-return tuple
+marker and is destructured as shown under
+[Multi-return methods](#multi-return-methods) (for example the revision and BSP
+version from `game.GetMapVersion`, or the iterator triple from
+`ents.Iterator` and `player.Iterator`).
+
+### team and team constants
+
+`team.*` covers the team table: `SetUp`, `GetName`, `GetColor`, `GetScore`,
+`SetScore`, `AddScore`, `GetPlayers`, `NumPlayers`, `SetSpawnPoint`,
+`GetSpawnPoint`, `GetSpawnPoints`, `SetClass`, `GetClass`, `GetAllTeams`,
+`BestAutoJoinTeam`, `Valid`, `Joinable`, `TotalDeaths` and `TotalFrags`. The
+default team IDs are declared with the wiki values: `TEAM_CONNECTING` (0),
+`TEAM_UNASSIGNED` (1001) and `TEAM_SPECTATOR` (1002). Team calls are shared and
+untagged.
+
+```ts
+team.SetUp(2, "Builders", Color(80, 140, 255))
+print(team.GetName(2), team.GetPlayers(2).length, team.NumPlayers(2))
+const joinable = team.Joinable(2)
+```
+
+### game
+
+`game.*` adds shared state such as `GetMap`, `GetWorld`, `MaxPlayers`,
+`CleanUpMap`, `GetWindSpeed`, `IsDedicated`, `SinglePlayer`, `GetTimeScale`,
+`GetIPAddress` and `GetSkillLevel`. Server-only entries include
+`ConsoleCommand`, `GetMapChangeCount`, `GetMapNext`, `GetMapVersion`,
+`MapLoadType`, `SetTimeScale`, `KickID`, `LoadNextMap`, `SetSkillLevel` and
+`SetGlobalState`, and carry `@server`.
+
+```ts
+const map = game.GetMap()
+const world = game.GetWorld()
+const maxPlayers = game.MaxPlayers()
+// server file or @Server() method:
+game.ConsoleCommand("say Map is " + map + "\n")
+```
+
+### ents and player helpers
+
+`ents.*` adds `Create`, `FindByClass`, `FindByName`, `FindInSphere`,
+`FindInBox`, `FindInCone`, `GetAll`, `GetByIndex`, `GetCount` and `Iterator`.
+`ents.Create` is server-only (`@server`); the find/get declarations are shared.
+The wiki has further `ents` helpers (client-only creation, PVS/ray queries,
+`FireTargets`, ...) that are not declared yet; use declaration merging if a
+project needs one now.
+
+`player.*` completion adds `GetByID`, `GetBySteamID`, `GetBySteamID64`,
+`GetBots`, `GetCount` and `Iterator`; `GetAll` and `GetHumans` were already
+typed. These player helpers are shared and untagged. `ents.Iterator()` and
+`player.Iterator()` return the typed three-value stateless iterator used by
+Lua's generic `for`; the existing array-returning helpers (`GetAll`,
+`FindByClass`, ...) are usually more convenient in TypeScript.
+
+```ts
+const target = player.GetByID(1)
+if (target) print(target.Nick)
+const bots = player.GetBots()
+const count = player.GetCount()
+
+const props = ents.FindByClass("prop_physics")
+const nearby = ents.FindInSphere(vec, 256)
+```
+
+### string, table, math and os extensions
+
+Weld declares GMod's library functions under the same library names with the
+wiki's casing and argument order. This includes the standard Lua functions
+(`string.find`, `string.format`, `table.concat`, `math.floor`, `os.time`, ...)
+and GMod's extensions (`string.Trim`, `table.Copy`, `math.Clamp`, ...). A call
+lowers directly to the GMod global: `string.Trim(s)`, `table.Copy(t)`,
+`math.Clamp(x, 0, 1)` and `os.date("%H:%M")` emit the corresponding Lua calls,
+with no runtime wrapper.
+
+The declarations are additive and do not redefine TypeScript or TSTL built-ins.
+TypeScript's `String`, `Array` and `Math` members keep their normal semantics;
+GMod helpers are not installed on `String.prototype`/`Array.prototype`, and a
+TS built-in is not silently rewritten to call a GMod function. Because the
+namespaces use the wiki's names and casing, similar names remain separate:
+`string.Split`/`string.Trim` are GMod calls, while `s.split`/`s.trim` are
+TypeScript methods, and `math.Rand` is not `Math.random`. Use the namespace
+spelling to make the GMod call explicit. Standard Lua/TypeScript library
+behavior is not silently shadowed.
+
+Representative additions: `string.Explode` (argument order `separator, str`),
+`string.Split`, `string.Trim`/`TrimLeft`/`TrimRight`, `string.StartsWith`/
+`EndsWith`, `string.ToTable`; `table.Random`, `table.Count`, `table.HasValue`,
+`table.Shuffle`, `table.Copy`, `table.Merge`, `table.GetKeys`, `table.IsEmpty`;
+`math.Clamp`, `math.Rand`, `math.Approach`, `math.Remap`,
+`math.NormalizeAngle`, `math.AngleDifference`, `math.Round`, `math.Sign`;
+`os.date` and `os.time` (GMod removes most other `os` functions for security).
+
+```ts
+const parts = string.Split("builders,spectators", ",")
+const label = string.Trim("  ready  ")
+const settings = table.Copy({ retries: 3 })
+const damage = math.Clamp(hp - 10, 0, 100)
+const stamp = os.date("%Y-%m-%d %H:%M")
+```
+
+### http, sql and cookie
+
+`http.Fetch(url, onSuccess?, onFailure?, headers?)` and
+`http.Post(url, parameters, onSuccess?, onFailure?, headers?)` are shared, as
+is the global `HTTP(parameters)` request-table form. The success callback
+receives the response body, its length, the response headers and the HTTP
+status code; the failure callback receives an error message. `HTTP` returns a
+boolean indicating whether the request was queued. Requests are asynchronous;
+callbacks run later, not at the call site.
+
+`sql.*` covers the local SQLite database: `Query`, `QueryTyped`, `QueryRow`,
+`QueryValue`, `SQLStr`, `Begin`, `Commit`, `LastError`, `TableExists` and
+`IndexExists`. Server and client use different database files (`sv.db` and
+`cl.db`). `sql.QueryTyped` adds typed values and parameter binding,
+`sql.Query` returns every column as a string, and `sql.SQLStr` escapes values
+for the string-query path. `sql.Begin`/`sql.Commit` batch statements.
+
+`cookie.*` provides `Set`, `GetString`, `GetNumber` and `Delete`. Cookies are
+shared but backed by the realm's database (server: `sv.db`, client: `cl.db`),
+so a client cookie and a server cookie are separate.
+
+```ts
+http.Fetch("https://example.com/status", (body, length, headers, code) => {
+  print(code, length, body)
+}, (message) => print("request failed: " + message))
+
+sql.Query("CREATE TABLE IF NOT EXISTS my_scores (name TEXT, score INTEGER)")
+const rows = sql.Query("SELECT name, score FROM my_scores ORDER BY score DESC")
+if (rows) print(rows)
+
+cookie.Set("my_addon_theme", "dark")
+const theme = cookie.GetString("my_addon_theme", "light")
+```
+
+### util additions
+
+`util.*` now includes `Effect(name, data, ...)`, `IsInWorld(position)` (server-only,
+`@server`), `SteamIDFrom64(id)`, `SteamIDTo64(id)`, `Base64Encode(str, inline?)`,
+`Base64Decode(str)`, `CRC(str)`, `SHA256(str)` and `PointContents(position)`,
+in addition to the trace, JSON and network-string helpers already documented.
+`util.Effect` takes an effect name and effect-data table; `util.IsInWorld`
+checks the world bounds. `util.SteamIDFrom64` loses account-type/instance data
+by design, and `util.SteamIDTo64` returns the string `"0"` on failure. `CRC` is
+a checksum, not a hash; use `SHA256` when a cryptographic hash is needed.
+
+```ts
+const digest = util.SHA256("weld")
+const encoded = util.Base64Encode("hello", true)
+const steam64 = util.SteamIDTo64("STEAM_0:0:0")
+```
+
+`file.Open(name, mode, gamePath)` returns a typed `File | undefined` handle.
+The shared `File` interface exposes the wiki's read/write, seek/tell, size,
+flush, close and typed numeric/boolean helpers (`Read`/`Write`, `ReadLine`,
+`ReadBool`, `WriteFloat`, ...). The existing `file.*` bindings (`Read`,
+`Write`, `Find`, ...) remain available; `file.AsyncRead` is also declared.
+
+### GMod classes and objects
+
+The wiki classes used by addons are declared as interfaces in
+[packages/core/index.ts](../packages/core/index.ts): `Entity`, `Player`,
+`Weapon`, `NPC`, `Vehicle` and `PhysObj` were completed with their stable
+methods, and `NextBot`, `CSoundPatch`, `CLuaEmitter`, `CNewParticleEffect`,
+`ITexture`, `IMesh` and the missing `VMatrix` operations are new. `IMaterial`
+is the exported name of the existing `MaterialHandle` interface. `NextBot`
+extends `Entity`; the engine-only objects do not.
+
+Zero-argument getters use the same `Accessor<T>` property plus hidden
+`__weld_*` method pattern as the pre-1.1 surface, so property and call forms
+both lower to the colon call. Parameterised, void and multi-return methods stay
+ordinary methods. Realm tags come from each wiki method page (`@server`,
+`@client`, or untagged shared); the compiler enforces them on both the
+property and hidden-method halves of an accessor. Wiki-deprecated methods and
+menu-only methods are omitted; unmodelled engine structures are typed
+conservatively (`LuaTable`/`unknown`) rather than invented. The generated
+surface is checked by `scripts/gmod-coverage.ts` and the fixture in
+`tests/bindings-1-1-complete.test.ts`.
+
+```ts
+const ent = Entity(1)
+ent.Fire("smoke", "1")       // @server
+const forward = ent.GetForward
+const [mins, maxs] = ent.GetRenderBounds() // @client multi-return
+const patch = { ChangeVolume() {} } as unknown as CSoundPatch
+patch.ChangeVolume(0.5)
+```
+
+### Client rendering, UI and Derma
+
+`cam`, `render`, `gui`, `notification`, `language`, `surface` and `vgui` are
+declared with their client-only wiki functions; `vgui.Create` has typed
+overloads for the added Derma classes, including `DImage` and `DProgress`. The
+class-based client API in `@weld/ui` is described under
+[Derma and UI (1.2)](#derma-and-ui-12). `Panel`, `DFrame`, `DLabel` and
+`DButton` were completed, and `DTextEntry`, `DListView`, `DScrollPanel`,
+`DComboBox`, `DCheckBox`, `DNumSlider`, `DPropertySheet`, `DModelPanel` and
+`DHTML` are new client-only interfaces. They follow the wiki inheritance where
+the base is modelled (`DTextEntry`/`DListView`/`DScrollPanel`/`DComboBox`/
+`DCheckBox`/`DNumSlider`/`DPropertySheet`/`DModelPanel`/`DHTML` ultimately
+extend `Panel` through the typed Derma bases). `vgui.Register` keeps its
+existing typed `PanelDefinition<P>` surface.
+
+```ts
+render.SetStencilEnable(true)
+notification.AddProgress("build", "Working", 0.5)
+const entry = vgui.Create("DTextEntry")
+if (entry !== undefined) entry.SetValue("ready")
+```
+
+`IMaterial`, `ITexture`, `IMesh` and `VMatrix` are typed in core; real
+rendering and input behaviour remain on the manual client checklist.
+
+### Sandbox glue
+
+`spawnmenu`, `list`, `undo`, `cleanup`, `scripted_ents`, `weapons`, `physenv`,
+`navmesh`, `saverestore`, `constraint` and `duplicator` are declared from their
+wiki member lists. Realm tags are per function: for example `navmesh` and
+`constraint` are server-only, `list`/`physenv`/`saverestore` are shared, and
+`undo`/`cleanup`/`duplicator` mix server and shared functions. Four documented
+library fields/values that are not functions are omitted; the deprecated and
+menu-only entries are listed in the coverage report exclusions.
+
+```ts
+if (navmesh.IsLoaded()) {
+  const areas = navmesh.GetAllNavAreas() // @server
+  print(areas)
+}
+const allowed = duplicator.IsAllowed("prop_physics")
+```
+
+### Coverage report
+
+`pnpm coverage` runs the offline report in
+[scripts/gmod-coverage.ts](../scripts/gmod-coverage.ts) against the pinned
+wiki listing in
+[scripts/gmod-api-snapshot.json](../scripts/gmod-api-snapshot.json)
+(fetched 2026-12-26). It diffs each library namespace and class interface
+(including merged declarations, accessor pairs, nested namespaces and
+interface inheritance) and prints missing non-deprecated functions per
+library/class. It exits non-zero when something is missing unless
+`--allow-missing` is passed; `--json`, `--snapshot` and `--core` are
+available for tooling and tests. The current snapshot has 2,719 members with
+0 missing, 106 deprecated members skipped and 4 menu-only entries explicitly
+excluded. `tests/coverage.test.ts` covers the diff logic and asserts that the
+checked-in snapshot is fully covered.
+
+Mock-engine tests and the type/build suites exercise the emitted calls; the
+engine acceptance stand and the manual client checklist cover real engine
+behaviour (see [limitations.md](limitations.md)).
 
 ## Scripted entities and weapons (0.5)
 

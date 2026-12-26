@@ -351,3 +351,36 @@ export declare const extra: Extra.Extra;
     assert.ok(content.includes('* import { Thing } from "./a"'), content);
     assert.ok(content.includes('* const example = 1; // from "./a"'), content);
 });
+
+test("Ambient declarations in .ts files cannot smuggle the dynamic loaders", () => {
+    // TypeScript rejects `declare const eval` in a module (TS1215), so the
+    // realistic smuggling vectors are require and Function declarations.
+    const cases = [
+        `declare function require(name: string): unknown;\nfunction use() { require("socket") }`,
+        `declare const Function: new (body: string) => unknown;\nfunction use() { new Function("return 1") }`,
+        `declare global { function require(name: string): unknown }\nfunction use() { require("socket") }`,
+    ];
+    for (const declaration of cases) {
+        assert.throws(
+            () => split(imports + declaration + `\n@Addon({name:"ambient"}) export class A {}`),
+            /Dynamic loading is unsupported/,
+            declaration,
+        );
+    }
+    // Local value bindings with these names are ordinary identifiers.
+    assert.doesNotThrow(() => split(imports + `
+        function require(name: string) { return name }
+        function use() { require("local") }
+        @Addon({name:"local"}) export class A {}
+    `));
+});
+
+test("A derived SDK instance can be passed where its base SDK type is expected", () => {
+    assert.doesNotThrow(() => split(`
+        import { Addon, Server, type Player, type Entity } from "@weld/core";
+        @Addon({name:"derived"}) export class Derived {
+            @Server() pass(p: Player) { this.take(p) }
+            take(_e: Entity) {}
+        }
+    `));
+});

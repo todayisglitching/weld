@@ -43,9 +43,12 @@ out-dir = "dist"
   `src/index.ts` and must exist inside the package. Output defaults to
   `dist` within the package. Set `[dev]` and `addons-dir` to opt into deployment
   as explained in the [CLI guide](cli.md).
-- SDK dependencies such as `weld-core`, `weld-drawing` and `weld-network`
-  resolve to Weld's bundled SDK. Import them through `@weld/core`,
-  `@weld/drawing` and `@weld/network`. There is no public package registry.
+- SDK dependencies such as `weld-core`, `weld-drawing`, `weld-network` and
+  `weld-ui` resolve to Weld's bundled SDK. Import them through `@weld/core`,
+  `@weld/drawing`, `@weld/network` and `@weld/ui`. The drawing and UI modules
+  are available to client addons without adding an SDK entry to `Weld.toml`;
+  they remain bundled with Weld, not downloaded from a registry. There is no
+  public package registry.
 - The Weld product version and the bundled SDK dependency contract are
   independent. Weld 0.4.0 still resolves `weld-core = "0.1"` (satisfied by
   SDK 0.1.0), so manifest entries do not need to change for a 0.4 upgrade.
@@ -69,7 +72,41 @@ out-dir = "dist"
   resolution. Weld verifies the requested source and revision directly.
   It does not search for alternative Git tags.
 
-## Add, remove and update
+### Addon metadata and warning policy
+
+An optional `[addon]` table customizes the generated `addon.json` and supplies
+a preview image for manual Workshop upload:
+
+```toml
+[addon]
+title = "My Addon"
+description = "Shown in the addon metadata"
+tags = ["gameplay", "fun"]
+ignore = ["src/**", "*.psd"]
+preview = "preview.png"
+```
+
+- `title` and `description` are single-line strings (128 and 2048 characters
+  maximum); `tags` is up to 32 unique strings of at most 32 characters; `ignore`
+  is up to 256 unique relative paths without `..`.
+- `preview` must be an existing regular PNG/JPEG/WebP file inside the package
+  and is copied to the addon root under its basename.
+- Defaults reproduce the previous `addon.json` shape: title is the package
+  name, tags and ignore are empty, and description is omitted.
+- Unknown `[addon]` fields, wrong types and escaping preview paths are errors.
+  Weld does not upload to the Workshop; that remains a manual Steam/GMod step.
+
+Warnings are advisory by default. To make them fail the build, set:
+
+```toml
+[build]
+warnings-as-errors = true
+```
+
+or pass `--warnings-as-errors` on the command line. The failure happens before
+any output is written, so a rejected build cannot replace `dist/`.
+
+## Add, remove and update## Add, remove and update
 
 From a standalone addon, with a sibling library named `shared-library`:
 

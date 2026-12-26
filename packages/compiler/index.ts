@@ -5,6 +5,7 @@ import {createRequire} from 'node:module'
 import {spawnSync} from 'node:child_process'
 import {tmpdir} from 'node:os'
 import {analyze,packages} from './graph.ts'
+import {splitBundle,FILE_LIMIT} from './split.ts'
 import type {Project} from '../package-manager/index.ts'
 import type {CompilerWarning} from './graph.ts'
 export {configure} from './graph.ts'
@@ -12,7 +13,39 @@ export {configure} from './graph.ts'
 const require=createRequire(import.meta.url)
 const read=(f:string)=>fs.readFileSync(f,'utf8')
 const hash=(v:string|Buffer)=>createHash('sha256').update(v).digest('hex')
-const runtime=read(path.join(packages,'runtime/bootstrap.lua'))
+const runtimeSource=read(path.join(packages,'runtime/bootstrap.lua'))
+// The runtime is embedded whole by default. Addons that never construct a
+// registered class or use an external injection can drop the DI registry, the
+// ABI scheduler and the construct helper, which is most of the runtime bytes.
+// Sections are delimited by `-- @weld:section <name> begin/end` comments.
+export function selectRuntime(part:{sections?:readonly string[]},source=runtimeSource){
+  const keep=new Set(part.sections??['di','scheduler','construct'])
+  const lines=source.split('\n')
+  const out:string[]=[]
+  let skipping:string|undefined
+  let section:string|undefined
+  for(const [index,line] of lines.entries()){
+    const begin=/^-- @weld:section (\w+) begin$/.exec(line)
+    const end=/^-- @weld:section (\w+) end$/.exec(line)
+    // Section markers are build metadata; they never reach the emitted Lua.
+    if(begin){
+      if(section)throw Error(`Weld runtime: nested section ${begin[1]} at line ${index+1} (inside ${section})`)
+      section=begin[1]
+      skipping=keep.has(section)?undefined:section
+      continue
+    }
+    if(end){
+      if(!section||section!==end[1])
+        throw Error(`Weld runtime: mismatched section end ${end[1]} at line ${index+1}`)
+      section=undefined
+      skipping=undefined
+      continue
+    }
+    if(!skipping)out.push(line)
+  }
+  if(section)throw Error(`Weld runtime: unterminated section ${section}`)
+  return out.join('\n')
+}
 type Part=ReturnType<typeof analyze>['server']
 const exists=(f:string)=>fs.lstatSync(f,{throwIfNoEntry:false})
 function write(f:string,v:string|Buffer){
@@ -99,15 +132,21 @@ function tree(dir:string,assets=false){
   const files=new Map<string,Buffer>()
   if(!exists(dir))return files
   if(!exists(dir)?.isDirectory())throw Error('Expected directory without symlinks: '+dir)
-  for(const item of fs.readdirSync(dir,{recursive:true,withFileTypes:true})){
-    const abs=path.join(item.parentPath,item.name)
-    if(item.isDirectory())continue
-    if(!item.isFile())throw Error('Unsupported special file or link: '+abs)
-    const name=path.relative(dir,abs).replaceAll('\\','/')
-    if(assets && (!/^(materials|models|sound|resource|particles|maps)\//.test(name) ||
-      /(^|\/)(\.|node_modules\/)|\.(ts|js|lua|dll|exe)$/i.test(name)))throw Error('Unsupported asset: '+name)
-    files.set(name,fs.readFileSync(abs))
+  // Walk explicitly and reject links/specials before descending. Recursive
+  // readdir can traverse a linked directory before the link entry is checked.
+  const walk=(root:string)=>{
+    for(const item of fs.readdirSync(root,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+      const abs=path.join(root,item.name)
+      if(item.isSymbolicLink()||(!item.isDirectory()&&!item.isFile()))
+        throw Error('Unsupported special file or link: '+abs)
+      if(item.isDirectory()){walk(abs);continue}
+      const name=path.relative(dir,abs).replaceAll('\\','/')
+      if(assets && (!/^(materials|models|sound|resource|particles|maps)\//.test(name) ||
+        /(^|\/)(\.|node_modules\/)|\.(ts|js|lua|dll|exe)$/i.test(name)))throw Error('Unsupported asset: '+name)
+      files.set(name,fs.readFileSync(abs))
+    }
   }
+  walk(dir)
   return files
 }
 const digest=(files:Map<string,Buffer>)=>hash(JSON.stringify([...files].map(([n,b])=>[n,hash(b)]).sort()))
@@ -167,27 +206,55 @@ function assemble(p:Project,graph:ReturnType<typeof analyze>,release:boolean){
   const game=p.type==='gamemode'
   const root=game?'gamemodes/'+gm+'/gamemode/':'lua/'
   const meta:{realm:'server'|'client',value:string}[]=[]
+  const clientParts:string[]=[]
   for(const realm of ['server','client'] as const){
     const part=graph[realm]
     const {lua,key}=transpile(part,release,cache,p.optimization??2,p.entry)
+    const runtime=selectRuntime(part)
     const prefix='local __weldId = "'+p.name+'"\n'+runtime+'\nlaunch(function()\nlocal exports = (function(...)\n'
-    const text=prefix+lua+'\nend)()\n'+part.init+'\nend, '+part.deferred+', '+part.requirements+', '+part.provides+', '+part.optionals+')\n'
-    if(realm==='client'&&Buffer.byteLength(text)>64000)
-      throw Error('Client bundle exceeds the conservative 64 KB AddCSLuaFile budget. Split this addon.')
+    const suffix='\nend)()\n'+part.init+'\nend, '+part.deferred+', '+part.requirements+', '+part.provides+', '+part.optionals+')\n'
+    let text=prefix+lua+suffix
+    let lineMap:Record<string,{line:number,bundle:number,count:number}[]>|undefined
+    if(realm==='client'&&Buffer.byteLength(text)>FILE_LIMIT){
+      // The engine refuses oversized client files: move whole modules into
+      // extra files that the main client file includes (see split.ts).
+      const split=splitBundle(lua,{
+        budget:FILE_LIMIT-Buffer.byteLength(prefix)-Buffer.byteLength(suffix),
+        firstLine:prefix.split('\n').length,
+        fileName:n=>id+'/client_'+(n+1)+'.lua',
+        label:name=>name==='main'?p.entry:part.sources[name]??name
+      })
+      text=prefix+split.bundle+suffix
+      if(Buffer.byteLength(text)>FILE_LIMIT)
+        throw Error('Client bundle exceeds the 64 KB limit even after splitting: the runtime and registration code alone are too large.')
+      for(const extra of split.parts){
+        put(root+extra.file,extra.text)
+        clientParts.push(extra.file)
+      }
+      lineMap={}
+      for(const [name,segments] of Object.entries(split.segments))lineMap[name==='main'?'client.lua':path.posix.basename(name)]=segments
+    }
     put(root+id+'/'+realm+'.lua',text)
     if(!release)meta.push({realm,value:JSON.stringify({
-      sources:part.sources,offset:prefix.split('\n').length-1,map:'lua-cache/'+key+'.lua.map'
+      sources:{...part.sources,main:p.entry},offset:prefix.split('\n').length-1,map:'lua-cache/'+key+'.lua.map',
+      ...(lineMap?{files:lineMap}:{})
     },null,2)})
   }
   const client=id+'/client.lua',server=id+'/server.lua'
+  const sends=clientParts.map(f=>'AddCSLuaFile("'+f+'")\n').join('')
   if(game){
     put('gamemodes/'+gm+'/'+gm+'.txt','"'+gm+'"\n{\n "base" "sandbox"\n "title" "'+p.name+'"\n "category" "other"\n}\n')
-    put(root+'init.lua','AddCSLuaFile("cl_init.lua")\nAddCSLuaFile("'+client+'")\nDeriveGamemode("sandbox")\ninclude("'+server+'")\n')
+    put(root+'init.lua','AddCSLuaFile("cl_init.lua")\nAddCSLuaFile("'+client+'")\n'+sends+'DeriveGamemode("sandbox")\ninclude("'+server+'")\n')
     put(root+'cl_init.lua','DeriveGamemode("sandbox")\ninclude("'+client+'")\n')
   }else if(p.type!=='library'){
-    put('lua/autorun/'+id+'.lua','if SERVER then\n    AddCSLuaFile("'+client+'")\n    include("'+server+'")\nelse\n    include("'+client+'")\nend\n')
+    put('lua/autorun/'+id+'.lua','if SERVER then\n    AddCSLuaFile("'+client+'")\n'+clientParts.map(f=>'    AddCSLuaFile("'+f+'")\n').join('')+'    include("'+server+'")\nelse\n    include("'+client+'")\nend\n')
   }
-  if(p.type!=='library')put('addon.json',JSON.stringify({title:p.name,type:game?'gamemode':'ServerContent',tags:[],ignore:[]},null,2)+'\n')
+  if(p.type!=='library'){
+    const addon:Record<string,unknown>={title:p.addon?.title??p.name,type:game?'gamemode':'ServerContent',tags:p.addon?.tags??[],ignore:p.addon?.ignore??[]}
+    if(p.addon?.description!==undefined)addon.description=p.addon.description
+    put('addon.json',JSON.stringify(addon,null,2)+'\n')
+    if(p.addon?.preview)files.set(path.basename(p.addon.preview),fs.readFileSync(p.addon.preview))
+  }
   return {files,meta}
 }
 // check validates the same emitted artifact as build without touching dist.
@@ -211,8 +278,12 @@ function writeMeta(p:Project,meta:{realm:'server'|'client',value:string}[]){
   for(const m of meta)writeAtomic(path.join(p.dir,'.weld',m.realm+'.json'),m.value)
 }
 
-export function build(p:Project,opts:{release?:boolean,check?:boolean}={}){
-  const graph=analyze(p)
+export function build(p:Project,opts:{release?:boolean,check?:boolean,warningsAsErrors?:boolean}={}){
+  const graph=analyze(p,{release:!!opts.release})
+  if((opts.warningsAsErrors??p.warningsAsErrors)&&graph.warnings.length){
+    throw Error('Warnings treated as errors ('+graph.warnings.length+'):\n'+graph.warnings.map(w=>
+      `${w.file}(${w.line},${w.column}): ${w.message} [${w.code}]`).join('\n'))
+  }
   const release=!!opts.release
   if(opts.check){
     const {files}=assemble(p,graph,release)

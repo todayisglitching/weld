@@ -1,0 +1,15 @@
+[package]
+name = "toolbox"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[addon]
+title = "Toolbox"
+description = "Multi-file Weld test addon: shared catalog and locale, server wallet and shop, client browser and HUD. The client is large enough to need file splitting."
+tags = ["fun"]
+
+[dependencies]
+weld-core = "0.1"
+weld-network = "0.1"
+weld-drawing = "0.1"

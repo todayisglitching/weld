@@ -2,16 +2,37 @@ import ts from 'typescript'
 import path from 'node:path'
 import fs from 'node:fs'
 import type {Project} from '../package-manager/index.ts'
-import {registration, type EntityRegistration} from './registration.ts'
+import {registration, type EntityRegistration, type UiClassMeta, type PanelRegistration, type SurfaceRegistration} from './registration.ts'
 
 export const packages = path.resolve(import.meta.dirname,'..')
 const sdk = (name:string)=> path.join(packages,name,'index.ts')
+// Decorators are compiler directives. A decorator is accepted only when its
+// declaration comes from one of these SDK modules and is listed here; other
+// functions exported by the same module are not decorators. Future SDKs (for
+// example a UI/Derma package) add their module and decorator names here.
+const decoratorSdks:Record<string,Set<string>>={
+  [sdk('core')]:new Set(['Sent','Swep','Addon','Gamemode','Service','Hook','Command','Server','Client','Shared','Inject','Optional']),
+  [sdk('drawing')]:new Set(['Font','HudPaint','HideHud']),
+  [sdk('ui')]:new Set(['Panel','Surface3D']),
+}
+// Friendly @HideHud names map to the engine HUD element names accepted by
+// HUDShouldDraw. Keep this in sync with HudElement in packages/drawing.
+const hudElementNames:Record<string,string>={
+  health:'CHudHealth',armor:'CHudBattery',ammo:'CHudAmmo',secondary_ammo:'CHudSecondaryAmmo',
+  crosshair:'CHudCrosshair',chat:'CHudChat',weapon:'CHudWeapon',
+  weapon_selection:'CHudWeaponSelection',suit:'CHudSuitPower',damage:'CHudDamageIndicator',
+  history:'CHudHistoryResource',death_notice:'CHudDeathNotice',menu:'CHudMenu',
+  zoom:'CHudZoom',vehicle:'CHudVehicle',squad:'CHudSquadStatus',geiger:'CHudGeiger',
+  quickinfo:'CHUDQuickInfo',netgraph:'NetGraph',fps:'CFPSPanel',
+  voice:'CHudVoiceStatus',voice_self:'CHudVoiceSelfStatus',
+}
+const panelBaseNames=new Set(['Panel','EditablePanel','DPanel','DFrame','DLabel','DButton','DTextEntry','DScrollPanel','DListView','DComboBox','DCheckBox','DNumSlider','DImage','DProgress','DPropertySheet','DModelPanel','DHTML'])
 export function config(p:Project){
   const paths:Record<string,string[]> = {}
   function add(name:string, file:string){
     paths[name]=[path.relative(p.dir,file).replaceAll('\\','/').replace(/^(?!\.\.?\/|[A-Za-z]:)/,'./')]
   }
-  for(const name of ['core','network','drawing','bindings']){
+  for(const name of ['core','network','drawing','bindings','ui']){
     for(const prefix of ['@weld/','weld-']) add(prefix+name,sdk(name==='bindings'?'core':name))
   }
   const projects = new Map<string,Project>()
@@ -65,7 +86,8 @@ export function decorators(node:ts.Node,checker:ts.TypeChecker){
     const call=d.expression
     if(!ts.isCallExpression(call))fail(d,'Use a Weld decorator factory')
     const s=symbol(checker,call.expression)
-    if(!s || s.valueDeclaration?.getSourceFile().fileName!==sdk('core'))fail(d,'Unsupported decorator')
+    const allowed=s?.valueDeclaration&&decoratorSdks[s.valueDeclaration.getSourceFile().fileName]
+    if(!s || !allowed || !allowed.has(s.name))fail(d,'Unsupported decorator')
     if(result.has(s.name))fail(d,'Duplicate decorator '+s.name)
     result.set(s.name,call)
   }
@@ -114,7 +136,7 @@ function fileRealm(f:ts.SourceFile,projects:Map<string,Project>):Realm{
   if(sides.size>1)fail(f,'Conflicting file realms')
   return [...sides][0] as Realm || 'shared'
 }
-const sdkFiles=new Set(['core','drawing','network'].map(sdk))
+const sdkFiles=new Set(['core','drawing','network','ui'].map(sdk))
 
 // An extends expression uses a runtime constructor. Other type references are erased.
 function erased(n:ts.Node){
@@ -183,10 +205,22 @@ function dynamicReference(n:ts.Identifier,checker:ts.TypeChecker){
     ts.isSetAccessorDeclaration(parent)||ts.isEnumMember(parent))&&parent.name===n)return false
   if((ts.isImportSpecifier(parent)||ts.isExportSpecifier(parent))&&(parent.propertyName===n||parent.name===n))return false
   const s=symbol(checker,n)
-  return s?.declarations?.some(d=>d.getSourceFile().isDeclarationFile)??false
+  if(!s)return false
+  const declarations=s.declarations??[]
+  // A declaration in a .d.ts is obviously ambient. A dependency can also write
+  // `declare function require(...)` inside a .ts module; that symbol has no
+  // value initializer either, so treat any declaration without a runtime value
+  // as the global loader rather than a local binding.
+  return declarations.some(d=>{
+    if(d.getSourceFile().isDeclarationFile)return true
+    if(ts.isFunctionDeclaration(d))return !d.body
+    if(ts.isVariableDeclaration(d))return !d.initializer
+    if(ts.isModuleDeclaration(d))return true
+    return false
+  })
 }
 function opposite(a:Realm,b:Realm){return a!=='shared' && a!==b}
-export function analyze(p:Project){
+export function analyze(p:Project,options:{release?:boolean}={}){
   const {projects,json}=config(p)
   const warnings:CompilerWarning[]=[]
   const seenWarnings=new Set<string>()
@@ -201,7 +235,6 @@ export function analyze(p:Project){
   const parsed=ts.parseJsonConfigFileContent(json,ts.sys,p.dir)
   diagnostics(parsed.errors)
   const program=ts.createProgram(parsed.fileNames,{...parsed.options,noEmit:false,declaration:true,emitDeclarationOnly:true,rootDir:path.parse(p.dir).root})
-  diagnostics(ts.getPreEmitDiagnostics(program))
   const checker=program.getTypeChecker()
   const {clientHooks,serverHooks,menuHooks}=hookRealms(program)
   const scopes=new Map<ts.Node,Realm>()
@@ -216,6 +249,336 @@ export function analyze(p:Project){
     scopes.set(n,side??inherited)
     return side??inherited
   }
+  // ---- HUD/UI decorators and compile-time lowering ----
+  // UI decorators are validated before general TypeScript diagnostics so the
+  // dedicated diagnostic codes win over the decorator's structural type error.
+  const drawingFile=sdk('drawing')
+  const nativeFile=path.join(packages,'core/native.d.ts')
+  const uiMeta=new Map<ts.ClassDeclaration,UiClassMeta>()
+  const panelDefs=new Map<ts.ClassDeclaration,{base:string}>()
+  const surfaceDefs=new Map<ts.ClassDeclaration,Omit<SurfaceRegistration,'moduleId'|'name'|'fonts'>>()
+  // W-FONT-COUNT measures distinct @Font(family, size, weight) specs declared
+  // by the addon. It is a static lower bound: px() rounding can create more
+  // engine fonts per spec when the viewport changes.
+  const fontSpecs=new Map<string,ts.Node>()
+  function failUi(n:ts.Node,code:string,message:string):never{
+    return fail(n,code+': '+message)
+  }
+  function rawDecorated(n:ts.Node){
+    return (ts.canHaveDecorators(n)?ts.getDecorators(n)??[]:[]).length>0
+  }
+  function numberLiteral(expr:ts.Expression|undefined):number|undefined{
+    if(!expr)return undefined
+    if(ts.isParenthesizedExpression(expr))return numberLiteral(expr.expression)
+    if(ts.isNumericLiteral(expr))return Number(expr.text)
+    if(ts.isPrefixUnaryExpression(expr)&&expr.operator===ts.SyntaxKind.MinusToken){
+      const value=numberLiteral(expr.operand)
+      return value===undefined?undefined:-value
+    }
+    return undefined
+  }
+  function colorCallKind(n:ts.CallExpression):'rgb'|'rgba'|undefined{
+    const s=symbol(checker,n.expression)
+    if(!s||s.valueDeclaration?.getSourceFile().fileName!==drawingFile)return undefined
+    return s.name==='rgb'||s.name==='rgba'?s.name:undefined
+  }
+  function validHexColor(value:string){
+    return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)
+  }
+  function colorCallInfo(n:ts.CallExpression,kind:'rgb'|'rgba'):{literal:boolean,invalid?:string}{
+    const args=n.arguments
+    if(kind==='rgb'){
+      return {literal:args.length===3&&args.every(a=>numberLiteral(a)!==undefined)}
+    }
+    if(args.length===1&&ts.isStringLiteralLike(args[0])){
+      return validHexColor(args[0].text)
+        ?{literal:true}
+        :{literal:false,invalid:'Invalid rgba color literal '+JSON.stringify(args[0].text)+'; expected "#rgb", "#rrggbb" or "#rrggbbaa"'}
+    }
+    return {literal:(args.length===3||args.length===4)&&args.every(a=>numberLiteral(a)!==undefined)}
+  }
+  function colorCall(n:ts.CallExpression){
+    const kind=colorCallKind(n)
+    return kind?{kind,info:colorCallInfo(n,kind)}:undefined
+  }
+  function nativeColorCall(n:ts.CallExpression){
+    const s=symbol(checker,n.expression)
+    return s?.name==='Color'&&s.valueDeclaration?.getSourceFile().fileName===nativeFile
+  }
+  function classInstanceType(c:ts.ClassDeclaration):ts.Type|undefined{
+    const sym=c.name?checker.getSymbolAtLocation(c.name):undefined
+    return sym?checker.getDeclaredTypeOfSymbol(sym):checker.getTypeAtLocation(c)
+  }
+  function surfaceOptions(call:ts.CallExpression,c:ts.ClassDeclaration){
+    const arg=call.arguments[0]
+    if(!arg||!ts.isObjectLiteralExpression(arg))
+      failUi(call,'E-UI-ARG-LITERAL','@Surface3D requires one inline options object')
+    const values=new Map<string,ts.Expression>()
+    for(const prop of arg.properties){
+      if(!ts.isPropertyAssignment(prop)||!(ts.isIdentifier(prop.name)||ts.isStringLiteral(prop.name)))
+        failUi(prop,'E-UI-ARG-LITERAL','@Surface3D options must be literal key/value pairs')
+      const name=prop.name.text
+      if(values.has(name))failUi(prop,'E-UI-ARG-LITERAL','Duplicate @Surface3D option '+JSON.stringify(name))
+      values.set(name,prop.initializer)
+    }
+    const allowed=new Set(['pixels','width','maxDistance','face','ignoreZ','translucent'])
+    for(const key of values.keys())if(!allowed.has(key))
+      failUi(values.get(key)!, 'E-UI-ARG-LITERAL','Unknown @Surface3D option '+JSON.stringify(key))
+    const pixelsExpr=values.get('pixels')
+    if(!pixelsExpr||!ts.isArrayLiteralExpression(pixelsExpr)||pixelsExpr.elements.length!==2||
+      pixelsExpr.elements.some(e=>ts.isSpreadElement(e)))
+      failUi(pixelsExpr??arg,'E-UI-ARG-LITERAL','@Surface3D pixels must be a literal [width, height] pair')
+    const pixelValues=pixelsExpr.elements.map(e=>numberLiteral(e))
+    if(pixelValues.some(v=>v===undefined||!(v>0)))
+      failUi(pixelsExpr,'E-UI-ARG-LITERAL','@Surface3D pixels must be positive numbers')
+    const pixels:[number,number]=[pixelValues[0]!,pixelValues[1]!]
+    const widthExpr=values.get('width')
+    const width=numberLiteral(widthExpr)
+    if(width===undefined||!(width>0))
+      failUi(widthExpr??arg,'E-UI-ARG-LITERAL','@Surface3D width must be a positive numeric literal')
+    let maxDistance=600
+    if(values.has('maxDistance')){
+      const value=numberLiteral(values.get('maxDistance'))
+      if(value===undefined||!(value>0))
+        failUi(values.get('maxDistance')!,'E-UI-ARG-LITERAL','@Surface3D maxDistance must be a positive numeric literal')
+      maxDistance=value
+    }
+    let face:'world'|'player'='world'
+    if(values.has('face')){
+      const value=values.get('face')!
+      if(!ts.isStringLiteralLike(value)||!['world','player'].includes(value.text))
+        failUi(value,'E-UI-ARG-LITERAL','@Surface3D face must be "world" or "player"')
+      face=value.text as 'world'|'player'
+    }
+    let ignoreZ=false
+    if(values.has('ignoreZ')){
+      const value=values.get('ignoreZ')!
+      if(value.kind===ts.SyntaxKind.TrueKeyword)ignoreZ=true
+      else if(value.kind===ts.SyntaxKind.FalseKeyword)ignoreZ=false
+      else failUi(value,'E-UI-ARG-LITERAL','@Surface3D ignoreZ must be a boolean literal')
+    }
+    let translucent=true
+    if(values.has('translucent')){
+      const value=values.get('translucent')!
+      if(value.kind===ts.SyntaxKind.TrueKeyword)translucent=true
+      else if(value.kind===ts.SyntaxKind.FalseKeyword)translucent=false
+      else failUi(value,'E-UI-ARG-LITERAL','@Surface3D translucent must be a boolean literal')
+    }
+    const type=classInstanceType(c)
+    if(!type||!type.getProperty('origin')||!type.getProperty('paint')||(face==='world'&&!type.getProperty('angles')))
+      failUi(c,'E-UI-ARG-LITERAL','@Surface3D classes require origin() and paint(ui)'+(face==='world'?', and angles() for face "world"':''))
+    return {pixels,width,maxDistance,face,ignoreZ,translucent}
+  }
+
+  function scanUiClass(c:ts.ClassDeclaration){
+    let hasUi=false
+    let ds:Map<string,ts.CallExpression>|undefined
+    if(rawDecorated(c)){
+      ds=decorators(c,checker)
+      if(ds.has('HideHud')||ds.has('Font')||ds.has('HudPaint')||ds.has('Panel')||ds.has('Surface3D'))hasUi=true
+    }
+    for(const m of c.members){
+      if(!rawDecorated(m))continue
+      const mds=decorators(m,checker)
+      if(mds.has('Font')||mds.has('HudPaint')||mds.has('HideHud'))hasUi=true
+    }
+    if(!hasUi)return
+    ds=ds??(rawDecorated(c)?decorators(c,checker):new Map<string,ts.CallExpression>())
+    const panel=ds.get('Panel')
+    const surface=ds.get('Surface3D')
+    if(scope(c)!=='client')
+      failUi(c,'E-UI-REALM','UI decorators require a client-realm class; mark it @Client() or move it to a client file')
+    if(panel){
+      if(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))
+        failUi(c,'E-UI-ARG-LITERAL','A @Panel class cannot also be @Addon, @Gamemode or @Service')
+      if(!c.name||!c.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+        c.modifiers.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword||m.kind===ts.SyntaxKind.AbstractKeyword))
+        failUi(c,'E-PANEL-NAME','@Panel classes require a concrete named export')
+      if(!ts.isSourceFile(c.parent))failUi(c,'E-PANEL-NAME','@Panel classes must be top-level exports')
+      const ctor=c.members.find(ts.isConstructorDeclaration)
+      if(ctor)failUi(ctor,'E-PANEL-CTOR','@Panel classes cannot have a constructor')
+      if(panel.arguments.length!==1||!ts.isStringLiteralLike(panel.arguments[0]))
+        failUi(panel,'E-UI-ARG-LITERAL','@Panel requires one literal engine base class name')
+      const base=panel.arguments[0].text
+      if(!panelBaseNames.has(base))
+        failUi(panel.arguments[0],'E-UI-ARG-LITERAL','Unknown @Panel base '+JSON.stringify(base)+'; expected one of '+[...panelBaseNames].join(', '))
+      panelDefs.set(c,{base})
+    }else if(surface){
+      if(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))
+        failUi(c,'E-UI-ARG-LITERAL','A @Surface3D class cannot also be @Addon, @Gamemode or @Service')
+      if(!c.name||!c.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword)||
+        c.modifiers.some(m=>m.kind===ts.SyntaxKind.DefaultKeyword||m.kind===ts.SyntaxKind.AbstractKeyword))
+        failUi(c,'E-PANEL-NAME','@Surface3D classes require a concrete named export')
+      if(!ts.isSourceFile(c.parent))failUi(c,'E-PANEL-NAME','@Surface3D classes must be top-level exports')
+      const ctor=c.members.find(ts.isConstructorDeclaration)
+      if(ctor&&ctor.parameters.length)failUi(ctor,'E-UI-ARG-LITERAL','@Surface3D classes cannot have constructor parameters')
+      surfaceDefs.set(c,surfaceOptions(surface,c))
+    }else if(!(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))){
+      failUi(c,'E-UI-UNREGISTERED','HUD decorators require the class to be registered with @Addon, @Gamemode or @Service')
+    }
+    if(ds.has('Font'))failUi(c,'E-UI-ARG-LITERAL','@Font must decorate a property')
+    if(ds.has('HudPaint'))failUi(c,'E-UI-ARG-LITERAL','@HudPaint must decorate a method')
+    const meta:UiClassMeta={fonts:[],hudPaint:[],hideHud:[]}
+    const hide=ds.get('HideHud')
+    if((panel||surface)&&hide)failUi(hide,'E-UI-ARG-LITERAL','@HideHud cannot be combined with @Panel or @Surface3D')
+    if(hide){
+      const seen=new Set<string>()
+      for(const arg of hide.arguments){
+        if(!ts.isStringLiteralLike(arg))
+          failUi(arg,'E-UI-ARG-LITERAL','@HideHud arguments must be string literals')
+        const name=arg.text
+        const engine=hudElementNames[name]
+        if(!engine)
+          failUi(arg,'E-UI-ARG-LITERAL','Unknown HUD element '+JSON.stringify(name)+'; expected one of '+Object.keys(hudElementNames).join(', '))
+        if(seen.has(engine))
+          failUi(arg,'E-UI-ARG-LITERAL','Duplicate @HideHud element '+JSON.stringify(name))
+        seen.add(engine)
+        meta.hideHud.push(engine)
+      }
+      for(const m of c.members){
+        if(!ts.isMethodDeclaration(m)||!rawDecorated(m))continue
+        const hook=decorators(m,checker).get('Hook')
+        if(hook&&ts.isStringLiteralLike(hook.arguments[0])&&hook.arguments[0].text==='HUDShouldDraw')
+          failUi(m,'E-UI-HUDSHOULDDRAW-DUP','@HideHud cannot be combined with @Hook("HUDShouldDraw") in the same class')
+      }
+    }
+    for(const m of c.members){
+      if(!rawDecorated(m))continue
+      const mds=decorators(m,checker)
+      if(ts.isPropertyDeclaration(m)){
+        if(mds.has('HideHud'))failUi(m,'E-UI-ARG-LITERAL','@HideHud must decorate a class')
+        if(mds.has('HudPaint'))failUi(m,'E-UI-ARG-LITERAL','@HudPaint must decorate a method')
+        const font=mds.get('Font')
+        if(font){
+          if(m.modifiers?.some(x=>x.kind===ts.SyntaxKind.StaticKeyword))
+            failUi(m,'E-UI-ARG-LITERAL','@Font must decorate an instance property')
+          if(!ts.isIdentifier(m.name)&&!ts.isStringLiteral(m.name))
+            failUi(m,'E-UI-ARG-LITERAL','@Font property must have an identifier or string name')
+          if(font.arguments.length<2||font.arguments.length>3)
+            failUi(font,'E-UI-ARG-LITERAL','Expected @Font(family, size, weight?)')
+          const familyArg=font.arguments[0]
+          if(!familyArg||!ts.isStringLiteralLike(familyArg))
+            failUi(familyArg??font,'E-UI-ARG-LITERAL','@Font family must be a string literal')
+          const size=numberLiteral(font.arguments[1])
+          if(size===undefined)
+            failUi(font.arguments[1]??font,'E-UI-ARG-LITERAL','@Font size must be a numeric literal')
+          if(!(size>0))
+            failUi(font.arguments[1]??font,'E-UI-ARG-LITERAL','@Font size must be positive')
+          let weight=500
+          if(font.arguments.length===3){
+            const value=numberLiteral(font.arguments[2])
+            if(value===undefined)
+              failUi(font.arguments[2],'E-UI-ARG-LITERAL','@Font weight must be a numeric literal')
+            weight=value
+          }
+          meta.fonts.push({property:m.name.text,family:familyArg.text,size,weight})
+          const key=familyArg.text+'|'+String(size)+'|'+String(weight)
+          if(!fontSpecs.has(key))fontSpecs.set(key,m)
+        }
+      }else if(ts.isMethodDeclaration(m)){
+        if(mds.has('Font'))failUi(m,'E-UI-ARG-LITERAL','@Font must decorate a property')
+        if(mds.has('HideHud'))failUi(m,'E-UI-ARG-LITERAL','@HideHud must decorate a class')
+        const hudPaint=mds.get('HudPaint')
+        if((panel||surface)&&hudPaint)failUi(m,'E-UI-ARG-LITERAL','@HudPaint is not supported on @Panel/@Surface3D classes')
+        if(hudPaint){
+          if(!ts.isIdentifier(m.name)||m.modifiers?.some(x=>x.kind===ts.SyntaxKind.StaticKeyword))
+            failUi(m,'E-UI-ARG-LITERAL','@HudPaint must decorate a named instance method')
+          if(scope(m)!=='client')
+            failUi(m,'E-UI-REALM','@HudPaint requires a client-realm method')
+          if(hudPaint.arguments.length>1)
+            failUi(hudPaint.arguments[1],'E-UI-ARG-LITERAL','@HudPaint accepts at most one options argument')
+          const spec:{method:string,event:'HUDPaint'|'HUDPaintBackground',alive:boolean}={method:m.name.text,event:'HUDPaint',alive:false}
+          const arg=hudPaint.arguments[0]
+          if(arg){
+            if(!ts.isObjectLiteralExpression(arg))
+              failUi(arg,'E-UI-ARG-LITERAL','@HudPaint options must be an inline object literal')
+            const seen=new Set<string>()
+            for(const prop of arg.properties){
+              if(!ts.isPropertyAssignment(prop)||!(ts.isIdentifier(prop.name)||ts.isStringLiteral(prop.name)))
+                failUi(prop,'E-UI-ARG-LITERAL','@HudPaint options must be literal key/value pairs')
+              const name=prop.name.text
+              if(seen.has(name))failUi(prop,'E-UI-ARG-LITERAL','Duplicate @HudPaint option '+JSON.stringify(name))
+              seen.add(name)
+              if(name==='alive'){
+                if(prop.initializer.kind===ts.SyntaxKind.TrueKeyword)spec.alive=true
+                else if(prop.initializer.kind===ts.SyntaxKind.FalseKeyword)spec.alive=false
+                else failUi(prop.initializer,'E-UI-ARG-LITERAL','@HudPaint option "alive" must be a boolean literal')
+              }else if(name==='layer'){
+                if(!ts.isStringLiteralLike(prop.initializer)||!['paint','paintBackground'].includes(prop.initializer.text))
+                  failUi(prop.initializer,'E-UI-ARG-LITERAL','@HudPaint option "layer" must be "paint" or "paintBackground"')
+                spec.event=prop.initializer.text==='paintBackground'?'HUDPaintBackground':'HUDPaint'
+              }else{
+                failUi(prop,'E-UI-ARG-LITERAL','Unknown @HudPaint option '+JSON.stringify(name))
+              }
+            }
+          }
+          meta.hudPaint.push(spec)
+        }
+      }else if(mds.has('Font')||mds.has('HudPaint')||mds.has('HideHud')){
+        failUi(m,'E-UI-ARG-LITERAL','UI decorators are not supported on this class member')
+      }
+    }
+    uiMeta.set(c,meta)
+  }
+  const perFrameEvents=new Set(['HUDPaint','HUDPaintBackground','PostDrawTranslucentRenderables'])
+  function scanAllocation(n:ts.Node,method:string){
+    if(ts.isTypeNode(n))return
+    if(ts.isObjectLiteralExpression(n)||ts.isArrayLiteralExpression(n)){
+      warn(n,'W-UI-ALLOC','Per-frame method '+method+' creates a table here; move the value out of the frame path')
+    }
+    if(ts.isArrowFunction(n)||ts.isFunctionExpression(n)){
+      warn(n,'W-UI-ALLOC','Per-frame method '+method+' creates a closure here; hoist it out of the frame path')
+    }
+    if(ts.isCallExpression(n)){
+      const info=colorCall(n)
+      if(info){
+        if(!info.info.literal&&!info.info.invalid)
+          warn(n,'W-UI-ALLOC','Per-frame method '+method+' calls non-literal '+info.kind+'(...); hoist literal colors to module scope')
+      }else if(nativeColorCall(n)){
+        warn(n,'W-UI-ALLOC','Per-frame method '+method+' calls Color(...); hoist it or reuse a ReadonlyColor')
+      }
+    }
+    ts.forEachChild(n,child=>scanAllocation(child,method))
+  }
+  function validateUserFile(f:ts.SourceFile){
+    const walk=(n:ts.Node)=>{
+      if(ts.isTypeNode(n))return
+      if(ts.isCallExpression(n)){
+        const info=colorCall(n)
+        if(info?.info.invalid)failUi(n,'E-UI-ARG-LITERAL',info.info.invalid)
+      }
+      if(ts.isMethodDeclaration(n)&&rawDecorated(n)){
+        const ds=decorators(n,checker)
+        const hook=ds.get('Hook')
+        const frame=ds.has('HudPaint')||(hook&&hook.arguments[0]&&ts.isStringLiteralLike(hook.arguments[0])&&perFrameEvents.has(hook.arguments[0].text))
+        if(frame&&n.body)scanAllocation(n.body,ts.isIdentifier(n.name)?n.name.text:n.name.getText())
+      }
+      const cls=n.parent&&ts.isClassDeclaration(n.parent)?n.parent:undefined
+      if(cls&&(panelDefs.has(cls)||surfaceDefs.has(cls))&&ts.isMethodDeclaration(n)&&n.body&&
+        ts.isIdentifier(n.name)&&(n.name.text==='paint'||n.name.text==='paintOver'))
+        scanAllocation(n.body,n.name.text)
+      ts.forEachChild(n,walk)
+    }
+    walk(f)
+  }
+  for(const file of program.getSourceFiles()){
+    if(program.isSourceFileDefaultLibrary(file)||!owner(file.fileName,projects))continue
+    const walk=(n:ts.Node)=>{
+      if(ts.isClassDeclaration(n))scanUiClass(n)
+      ts.forEachChild(n,walk)
+    }
+    walk(file)
+  }
+  for(const file of program.getSourceFiles()){
+    if(program.isSourceFileDefaultLibrary(file)||!owner(file.fileName,projects))continue
+    validateUserFile(file)
+  }
+  if(fontSpecs.size>24){
+    const nodes=[...fontSpecs.values()]
+    warn(nodes[24]??nodes[0],'W-FONT-COUNT','Addon declares '+fontSpecs.size+
+      ' distinct @Font specifications (limit 24); px() can create additional engine fonts across resolution changes. Share font specs where possible')
+  }
+  diagnostics(ts.getPreEmitDiagnostics(program))
   // SENT/SWEP classes are templates for both realms. Validate them once here so
   // a class in a client-only file (invisible to the server split) fails with a
   // clear error instead of silently registering only in one realm.
@@ -293,15 +656,21 @@ export function analyze(p:Project){
   }
   const entitySeen:{server:Set<ts.ClassDeclaration>,client:Set<ts.ClassDeclaration>}={server:new Set(),client:new Set()}
   // Keep the side and native ABI attached to the original member declaration.
-  const restrictions=new Map<ts.Symbol,{origin: Realm,alias?:{name:string,text:string}}>()
+  const restrictions=new Map<ts.Symbol,{origin: Realm,alias?:{name:string,text:string},prop?:{kind:'set'|'callback',text:string}}>()
   const sdkTagFiles=new Set([...sdkFiles,path.join(packages,'core/native.d.ts')])
   function tagComment(tag:ts.JSDocTag){
     const comment=tag.comment
     return typeof comment==='string'?comment:ts.getTextOfJSDocComment(comment)??''
   }
+  function loweringTagText(tag:ts.JSDocTag){
+    const comment=tagComment(tag)
+    if(comment)return comment
+    // TypeScript treats @callback as a special JSDoc tag and drops its comment.
+    return tag.getText().replace(/^@\w+\s*/,'').split(/[\r\n]/)[0].replace(/\*\/\s*$/,'').trim()
+  }
   function restriction(s:ts.Symbol){
     if(restrictions.has(s))return restrictions.get(s)!
-    let native:Realm|undefined,alias:{name:string,text:string}|undefined
+    let native:Realm|undefined,alias:{name:string,text:string}|undefined,prop:{kind:'set'|'callback',text:string}|undefined
     // Read JSDoc per declaration instead of from the merged symbol so an alias
     // tag cannot be supplied by a non-SDK declaration merged into an SDK type.
     for(const declaration of s.declarations??[]){
@@ -314,13 +683,20 @@ export function analyze(p:Project){
           if(!/^[A-Za-z_$][\w$]*$/.test(text))
             fail(declaration,'Invalid SDK alias tag @'+name+': expected a Lua identifier')
           alias??={name,text}
+        }else if(name==='set'||name==='callback'){
+          if(!sdkTagFiles.has(declaration.getSourceFile().fileName))
+            fail(declaration,'SDK alias tag @'+name+' is only allowed in Weld SDK declarations')
+          const text=loweringTagText(tag)
+          if(!/^[A-Za-z_$][\w$]*$/.test(text))
+            fail(declaration,'Invalid SDK alias tag @'+name+': expected a Lua identifier')
+          prop??={kind:name,text}
         }else if((name==='server'||name==='client')&&!native){
           native=name
         }
       }
     }
     const origin:Realm=native??(s.valueDeclaration?scope(s.valueDeclaration):'shared')
-    const result={origin,alias}
+    const result={origin,alias,prop}
     restrictions.set(s,result)
     return result
   }
@@ -330,10 +706,10 @@ export function analyze(p:Project){
     const visit=(n:ts.Node)=>{
       for(const tag of ts.getJSDocTags(n)){
         const name=tag.tagName.text
-        if(name!=='weldCall'&&name!=='weldGet'&&name!=='weldAccessor')continue
+        if(name!=='weldCall'&&name!=='weldGet'&&name!=='weldAccessor'&&name!=='set'&&name!=='callback')continue
         if(!sdkTagFiles.has(n.getSourceFile().fileName))
           fail(n,'SDK alias tag @'+name+' is only allowed in Weld SDK declarations')
-        const text=tagComment(tag)
+        const text=loweringTagText(tag)
         if(!/^[A-Za-z_$][\w$]*$/.test(text))
           fail(n,'Invalid SDK alias tag @'+name+': expected a Lua identifier')
       }
@@ -341,11 +717,69 @@ export function analyze(p:Project){
     }
     for(const file of program.getSourceFiles()){
       if(program.isSourceFileDefaultLibrary(file))continue
-      if(!/@weld(?:Call|Get|Accessor)\b/.test(file.text))continue
+      if(!/@(?:weld(?:Call|Get|Accessor)|set|callback)\b/.test(file.text))continue
       visit(file)
     }
   }
   validateAliasTags()
+  const uiSdkFile=sdk('ui')
+  const multiArgSetters=new Set(['SetSize','SetPos','DockMargin','DockPadding'])
+  function panelInstanceType(expr:ts.Expression):ts.Type|undefined{
+    const sym=symbol(checker,expr)
+    if(sym){
+      const declared=checker.getDeclaredTypeOfSymbol(sym)
+      if(declared && !(declared.flags&ts.TypeFlags.Any))return declared
+    }
+    const type=checker.getTypeAtLocation(expr)
+    const signature=type.getConstructSignatures()[0]
+    return signature?.getReturnType()
+  }
+  function panelPropSpec(type:ts.Type|undefined,key:string){
+    if(!type)return undefined
+    const prop=type.getProperty(key)??checker.getApparentType(type).getProperty(key)
+    return prop?restriction(prop).prop:undefined
+  }
+  function panelPropLines(panelVar:string,type:ts.Type|undefined,props:ts.ObjectLiteralExpression|undefined,f:ts.SourceFile){
+    const lines:string[]=[]
+    if(!props)return lines
+    for(const prop of props.properties){
+      if(!ts.isPropertyAssignment(prop)||!(ts.isIdentifier(prop.name)||ts.isStringLiteral(prop.name)))
+        failUi(prop,'E-PANEL-PROPS-DYNAMIC','Panel props must be literal key/value pairs with no spread or computed keys')
+      const key=prop.name.text
+      const spec=panelPropSpec(type,key)
+      if(!spec)failUi(prop,'E-PANEL-PROPS-DYNAMIC','Unknown panel property '+JSON.stringify(key))
+      const value=prop.initializer
+      if(spec.kind==='callback'){
+        lines.push(panelVar+'.'+spec.text+' = '+value.getText(f))
+        continue
+      }
+      if(multiArgSetters.has(spec.text)){
+        if(!ts.isArrayLiteralExpression(value))
+          failUi(value,'E-UI-ARG-LITERAL','Panel property '+JSON.stringify(key)+' expects a literal tuple for '+spec.text)
+        const arity=spec.text==='SetSize'||spec.text==='SetPos'?2:4
+        if(value.elements.length!==arity||value.elements.some(e=>ts.isSpreadElement(e)))
+          failUi(value,'E-UI-ARG-LITERAL','Panel property '+JSON.stringify(key)+' expects '+arity+' literal values for '+spec.text)
+        lines.push(panelVar+'.'+spec.text+'('+value.elements.map(e=>e.getText(f)).join(', ')+')')
+      }else{
+        lines.push(panelVar+'.'+spec.text+'('+value.getText(f)+')')
+      }
+    }
+    return lines
+  }
+  function vguiCreateCall(n:ts.CallExpression){
+    if(!ts.isPropertyAccessExpression(n.expression))return false
+    const s=symbol(checker,n.expression)
+    const nativeFile=path.join(packages,'core/native.d.ts')
+    return s?.declarations?.some(d=>d.getSourceFile().fileName===nativeFile&&
+      ts.isFunctionDeclaration(d)&&d.name?.text==='Create'&&d.parent&&ts.isModuleBlock(d.parent)&&
+      d.parent.parent&&ts.isModuleDeclaration(d.parent.parent)&&d.parent.parent.name.getText()==='vgui')??false
+  }
+  function panelCallKind(n:ts.CallExpression):'add'|'create'|'open'|undefined{
+    if(!ts.isPropertyAccessExpression(n.expression))return undefined
+    const s=symbol(checker,n.expression)
+    if(!s||s.valueDeclaration?.getSourceFile().fileName!==uiSdkFile)return undefined
+    return s.name==='add'||s.name==='create'||s.name==='open'?s.name:undefined
+  }
   function hasSdkMetadata(type:ts.Type):boolean{
     const t=checker.getNonNullableType(type)
     if(t.isUnion())return t.types.some(hasSdkMetadata)
@@ -389,7 +823,9 @@ export function analyze(p:Project){
       const original=src.getProperty(prop.name)
       if(!original||original===prop)continue
       const {origin,alias}=restriction(original)
-      if(opposite(origin,side) || alias && !restriction(prop).alias)
+      const target=restriction(prop)
+      if(origin===target.origin && alias?.name===target.alias?.name && alias?.text===target.alias?.text)continue
+      if(opposite(origin,side) || alias && !target.alias)
         fail(n,'Structural conversion loses SDK or realm metadata for '+original.name)
     }
   }
@@ -397,6 +833,8 @@ export function analyze(p:Project){
     const files=new Map<string,string>(), names=new Map<ts.SourceFile,string>()
     const classes=new Map<ts.ClassDeclaration,string>()
     const realmEntities=new Map<ts.ClassDeclaration,EntityRegistration>()
+    const realmPanels=new Map<ts.ClassDeclaration,PanelRegistration>()
+    const realmSurfaces=new Map<ts.ClassDeclaration,SurfaceRegistration>()
     const sources:Record<string,string>={}
     const types=new Map<ts.SourceFile,string>()
     function declare(f:ts.SourceFile):string{
@@ -447,6 +885,88 @@ export function analyze(p:Project){
       function replace(n:ts.Node,value=''){
         const original=n.getText()
         edits.push({start:n.getStart(),end:n.getEnd(),value:value+'\n'.repeat(original.split('\n').length-1)})
+      }
+      // Literal rgb/rgba calls are compile-time constants. They are hoisted to
+      // one module-level const after imports and call sites reference it.
+      const hoistedColors=new Map<string,string>()
+      const usedIdentifiers=new Set<string>()
+      let colorIndex=0
+      if(!internal){
+        const collect=(n:ts.Node)=>{
+          if(ts.isIdentifier(n))usedIdentifiers.add(n.text)
+          ts.forEachChild(n,collect)
+        }
+        collect(f)
+      }
+      function hoistColor(n:ts.CallExpression):string|undefined{
+        if(internal)return undefined
+        const info=colorCall(n)
+        if(!info||!info.info.literal)return undefined
+        const text=n.getText(f)
+        let name=hoistedColors.get(text)
+        if(!name){
+          do{name='__weld_color_'+(colorIndex++)}while(usedIdentifiers.has(name))
+          usedIdentifiers.add(name)
+          hoistedColors.set(text,name)
+        }
+        return name
+      }
+      let panelIndex=0
+      function lowerPanelCall(n:ts.CallExpression,kind:'add'|'create'|'open',side:Realm):string{
+        if(side!=='client')failUi(n,'E-UI-REALM','Panel calls require a client-realm context')
+        const args=n.arguments
+        const typeArg=args[0]
+        if(!typeArg)failUi(n,'E-UI-ARG-LITERAL','Expected a panel class argument')
+        const instanceType=panelInstanceType(typeArg)
+        if(!instanceType)failUi(typeArg,'E-UI-ARG-LITERAL','Expected a panel class argument')
+        const typeExprText=typeArg.getText(f)
+        let props:ts.ObjectLiteralExpression|undefined
+        let parentText:string|undefined
+        if(kind==='add'){
+          if(args.length>2)failUi(args[2],'E-PANEL-PROPS-DYNAMIC','Panel add expects only a class and an optional literal props object')
+          const propsArg=args[1]
+          if(propsArg){
+            if(!ts.isObjectLiteralExpression(propsArg))
+              failUi(propsArg,'E-PANEL-PROPS-DYNAMIC','Panel add props must be an inline object literal')
+            props=propsArg
+          }
+          parentText=ts.isPropertyAccessExpression(n.expression)?n.expression.expression.getText(f):'undefined'
+        }else{
+          if(args.length>3)failUi(args[3],'E-UI-ARG-LITERAL','Ui.'+kind+' accepts at most three arguments')
+          const propsArg=args[1]
+          if(propsArg&&propsArg.kind!==ts.SyntaxKind.UndefinedKeyword){
+            if(!ts.isObjectLiteralExpression(propsArg))
+              failUi(propsArg,'E-PANEL-PROPS-DYNAMIC','Ui.'+kind+' props must be an inline object literal')
+            props=propsArg
+          }
+          parentText=args[2]?.getText(f)
+        }
+        const receiver=ts.isPropertyAccessExpression(n.expression)?n.expression.expression.getText(f):'Ui'
+        const idx=panelIndex++
+        const typeVar='__weld_panel_type_'+idx
+        const panelVar='__weld_panel_'+idx
+        const parentVar='__weld_parent_'+idx
+        const propsLines=panelPropLines(panelVar,instanceType,props,f).map(l=>l+';')
+        const lines:string[]=['(() => {','const '+typeVar+' = '+typeExprText+';']
+        if(kind==='add'){
+          lines.push('const '+panelVar+' = vgui.Create(('+typeVar+' as any).__weldPanelName, '+parentText+') as unknown as InstanceType<typeof '+typeVar+'>;')
+          lines.push(...propsLines)
+          lines.push('return '+panelVar+';')
+        }else if(kind==='create'){
+          lines.push('const '+parentVar+' = '+(parentText??'undefined')+';')
+          lines.push('const '+panelVar+' = vgui.Create(('+typeVar+' as any).__weldPanelName, '+parentVar+') as unknown as InstanceType<typeof '+typeVar+'>;')
+          lines.push(...propsLines)
+          lines.push('return '+receiver+'.__track('+panelVar+', '+parentVar+');')
+        }else{
+          lines.push('const '+parentVar+' = '+(parentText??'undefined')+';')
+          lines.push('return '+receiver+'.__open('+typeVar+', '+parentVar+', () => {')
+          lines.push('const '+panelVar+' = vgui.Create(('+typeVar+' as any).__weldPanelName, '+parentVar+') as unknown as InstanceType<typeof '+typeVar+'>;')
+          lines.push(...propsLines)
+          lines.push('return '+panelVar+';')
+          lines.push('});')
+        }
+        lines.push('})()')
+        return lines.join('\n')
       }
       // SDK modules have no top-level external side effects. Keep explicit
       // side-effect imports and never prune user packages based on usage.
@@ -535,6 +1055,47 @@ export function analyze(p:Project){
           guardIndirect(n,side)
           if(ts.isIdentifier(n)||ts.isPropertyAccessExpression(n)||n.kind===ts.SyntaxKind.ThisKeyword)
             guardErasure(n as ts.Expression,side)
+          if(ts.isBinaryExpression(n)&&n.operatorToken.kind===ts.SyntaxKind.EqualsToken&&ts.isPropertyAccessExpression(n.left)){
+            const ps=checker.getSymbolAtLocation(n.left.name)
+            const prop=ps?restriction(ps).prop:undefined
+            if(prop){
+              if(side!=='client')failUi(n,'E-UI-REALM','Panel property lowering requires a client-realm context')
+              const nameStart=n.left.name.getStart(f),nameEnd=n.left.name.getEnd()
+              if(prop.kind==='callback'){
+                edits.push({start:nameStart,end:nameEnd,value:prop.text})
+              }else{
+                const multi=multiArgSetters.has(prop.text)
+                if(multi){
+                  if(!ts.isArrayLiteralExpression(n.right))
+                    failUi(n.right,'E-UI-ARG-LITERAL','Panel property '+JSON.stringify(prop.text)+' expects a literal tuple')
+                  const arity=prop.text==='SetSize'||prop.text==='SetPos'?2:4
+                  if(n.right.elements.length!==arity||n.right.elements.some(e=>ts.isSpreadElement(e)))
+                    failUi(n.right,'E-UI-ARG-LITERAL','Panel property '+JSON.stringify(prop.text)+' expects '+arity+' literal values')
+                  edits.push({start:nameStart,end:nameEnd,value:prop.text+'('})
+                  edits.push({start:n.operatorToken.getStart(f),end:n.operatorToken.getEnd(),value:''})
+                  edits.push({start:n.right.getStart(f),end:n.right.getStart(f)+1,value:''})
+                  edits.push({start:n.right.getEnd()-1,end:n.right.getEnd(),value:''})
+                  edits.push({start:n.getEnd(),end:n.getEnd(),value:')'})
+                }else{
+                  edits.push({start:nameStart,end:nameEnd,value:prop.text+'('})
+                  edits.push({start:n.operatorToken.getStart(f),end:n.operatorToken.getEnd(),value:''})
+                  edits.push({start:n.getEnd(),end:n.getEnd(),value:')'})
+                }
+              }
+            }
+          }
+          if(ts.isCallExpression(n)){
+            const kind=panelCallKind(n)
+            if(kind){
+              const lowered=lowerPanelCall(n,kind,side)
+              replace(n,n.parent&&ts.isExpressionStatement(n.parent)?';'+lowered+';':lowered)
+              return
+            }
+            if(vguiCreateCall(n)&&(n.arguments.length<2||(ts.isIdentifier(n.arguments[1])&&n.arguments[1].text==='undefined')))
+              warn(n,'W-PANEL-UNTRACKED','Root vgui.Create(...) is not tracked for addon cleanup; use Ui.create/Ui.open or pass a parent')
+            const hoisted=hoistColor(n)
+            if(hoisted)replace(n,hoisted)
+          }
           if(ts.isMethodDeclaration(n)){
             const event=decorators(n,checker).get('Hook')?.arguments[0]
             if(event && ts.isStringLiteralLike(event)){
@@ -587,6 +1148,10 @@ export function analyze(p:Project){
             if(ds.has('Addon')||ds.has('Gamemode')||ds.has('Service'))classes.set(n,id)
             const meta=entityDefs.get(n)
             if(meta)realmEntities.set(n,{moduleId:id,...meta})
+            const panel=panelDefs.get(n)
+            if(panel)realmPanels.set(n,{moduleId:id,name:n.name!.text,base:panel.base,fonts:uiMeta.get(n)?.fonts??[]})
+            const surface=surfaceDefs.get(n)
+            if(surface)realmSurfaces.set(n,{moduleId:id,name:n.name!.text,...surface,fonts:uiMeta.get(n)?.fonts??[]})
           }
           if(ts.isIfStatement(n)&&side==='shared'){
             let condition=n.expression
@@ -625,6 +1190,13 @@ export function analyze(p:Project){
         ts.forEachChild(n,walk)
       }
       walk(f)
+      if(hoistedColors.size){
+        const declarations:string[]=[]
+        for(const [text,name] of hoistedColors)declarations.push('const '+name+' = '+text)
+        const imports=f.statements.filter(ts.isImportDeclaration)
+        const at=imports.length?imports[imports.length-1].getEnd():0
+        edits.push({start:at,end:at,value:(at?'\n':'')+declarations.join('\n')+'\n'})
+      }
       let code=f.text
       for(const e of edits.sort((a,b)=>b.start-a.start))code=code.slice(0,e.start)+e.value+code.slice(e.end)
       files.set(id+'.ts',code.replace(/^\/\/\/ <reference path="\.\/native.d.ts" \/>/,'')+'\nexport {}\n')
@@ -636,11 +1208,19 @@ export function analyze(p:Project){
     const core=names.get(coreFile)??declare(coreFile)
     files.set('native.d.ts',fs.readFileSync(path.join(packages,'core/native.d.ts'),'utf8').replaceAll('"./index"','"./'+core+'"'))
     for(const c of realmEntities.keys())entitySeen[realm].add(c)
-    const reg=registration(classes,checker,n=>!opposite(scope(n),realm),{realm,realmOf:scope,warn,entities:realmEntities})
+    const reg=registration(classes,checker,n=>!opposite(scope(n),realm),{realm,realmOf:scope,warn,entities:realmEntities,ui:uiMeta,panels:realmPanels,surfaces:realmSurfaces,release:!!options.release,
+      sdkModule:name=>visit(program.getSourceFile(sdk(name))!)})
     files.set('main.ts',(names.has(root)?'import "./m0"\n':'')+reg.entry+'\nexport {}\n')
     const typeSources:Record<string,string>={}
     for(const [file,id] of types)typeSources[id]=file.fileName
-    return {files,sources,...reg,types:typeSources}
+    // Runtime sections this bundle actually references. A bundle with no
+    // registered class needs neither `construct` nor the DI registry; a bundle
+    // with no external injection needs neither the ABI scheduler nor `di`.
+    const sections:string[]=[]
+    if(reg.classes) sections.push('construct')
+    if(reg.deferred||reg.provides!=='{}'||reg.instantiated) sections.push('di')
+    if(reg.deferred||reg.requirements!=='{}'||reg.optionals!=='{}'||reg.provides!=='{}') sections.push('scheduler')
+    return {files,sources,...reg,types:typeSources,sections}
   }
   const server=split('server'),client=split('client')
   for(const c of entityDefs.keys()){

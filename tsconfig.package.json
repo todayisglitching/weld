@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "npm-dist",
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "noEmitOnError": true,
+    "removeComments": false,
+    "sourceMap": false
+  },
+  "include": [
+    "packages/cli/**/*.ts",
+    "packages/compiler/**/*.ts",
+    "packages/package-manager/**/*.ts"
+  ],
+  "exclude": [
+    "tests",
+    "examples",
+    "packages/core",
+    "packages/drawing",
+    "packages/network",
+    "packages/runtime"
+  ]
+}

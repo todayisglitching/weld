@@ -2,6 +2,27 @@
   "format": 1,
   "git": {},
   "members": {
+    "examples/arena": {
+      "arena": {
+        "version": "0.1.0",
+        "type": "gamemode",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-drawing": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-network": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
     "examples/config": {
       "config": {
         "version": "0.1.0",
@@ -178,6 +199,27 @@
         "entry": "src/index.ts",
         "dependencies": {
           "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/toolbox": {
+      "toolbox": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-drawing": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-network": {
             "range": "0.1",
             "version": "0.1.0"
           }

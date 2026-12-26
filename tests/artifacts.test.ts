@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {existsSync,mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,readdirSync} from "node:fs"
+import {existsSync,mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync,readdirSync,symlinkSync} from "node:fs"
 import {tmpdir} from "node:os"
 import {join} from "node:path"
 import {resolveProject} from "../packages/package-manager/index.ts"
@@ -81,6 +81,19 @@ test("Release output is reproducible and unrelated files never enter dist",t=>{
   assert.ok(!existsSync(outA))
 })
 
+test("asset symlinks are rejected without following them outside the project", t => {
+  const dir=fixture(mixed)
+  const outside=mkdtempSync(join(tmpdir(),"weld asset outside "))
+  t.after(()=>{rmSync(dir,{recursive:true,force:true});rmSync(outside,{recursive:true,force:true})})
+  mkdirSync(join(outside,"secret"),{recursive:true})
+  writeFileSync(join(outside,"secret","leak.vmt"),'"VertexLitGeneric" { }')
+  mkdirSync(join(dir,"assets/materials"),{recursive:true})
+  symlinkSync(outside,join(dir,"assets/materials/linked"))
+  const p=resolveProject(dir,{offline:true})[0]
+  assert.throws(()=>build(p,{release:true}),/Unsupported special file or link|Unsupported asset/)
+  assert.ok(!existsSync(join(dir,"dist")),"no output may be written for an unsafe asset tree")
+})
+
 test("check validates assets, emission and the client size guard without writing output", t => {
   const dir=fixture(mixed)
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
@@ -95,7 +108,7 @@ test("check validates assets, emission and the client size guard without writing
   const big=fixture(`import { Addon, Client, Hook } from "@weld/core";\n@Client() @Addon({ name: "big" }) export class Big { @Hook("HUDPaint") paint() { print("${"x".repeat(65000)}") } }\n`)
   t.after(()=>rmSync(big,{recursive:true,force:true}))
   const pb=resolveProject(big,{offline:true})[0]
-  assert.throws(()=>build(pb,{check:true}),/64 KB/)
+  assert.throws(()=>build(pb,{check:true}),/index\.ts.*alone exceeds the 64000-byte file limit/)
   assert.ok(!existsSync(join(big,"dist")))
 })
 

@@ -1,4 +1,4 @@
-# Weld 0.5 — быстрый старт для Arch Linux и Zed
+# Weld 1.0 — быстрый старт для Arch Linux и Zed
 
 Weld компилирует TypeScript в обычный самостоятельный аддон Garry's Mod:
 отдельные GLua-бандлы для сервера и клиента, без Node.js и без доработки

@@ -130,6 +130,19 @@ weld build --locked --offline # use the lockfile and local caches only
 weld clean                    # remove generated output owned by Weld
 ```
 
+Development builds keep source maps. If Garry's Mod reports a Lua error such as
+`.../weld_my-addon/server.lua:412: attempt to index a nil value`, map that line
+back to TypeScript:
+
+```sh
+weld map-error lua/weld_my_addon/server.lua:412
+```
+
+Runtime/bootstrap lines are reported as runtime code, not user source. Release
+builds strip source maps, so map errors from development builds. To make
+compiler warnings fatal, pass `--warnings-as-errors` or set
+`[build] warnings-as-errors = true` in `Weld.toml`.
+
 Never put hand-written files into `dist/`. Weld refuses to replace output it
 did not create or that was modified after the build.
 

@@ -1,41 +1,71 @@
-import { Addon, Client, Command, Logger, type DFrame, type DPanel } from "@weld/core"
+import { Addon, Client, Command, Logger, type Angle, type Vector } from "@weld/core"
+import { Align, Font, FontId, rgb, rgba } from "@weld/drawing"
+import { DButton, DFrame, DLabel, DListView, DProgress, DTextEntry, Dock, Panel, Surface3D, Ui } from "@weld/ui"
+
+const SIGN_POS = Vector(0, 0, 180)
+const SIGN_ANG = Angle(0, 180, 0)
+
+@Client()
+@Panel("DFrame")
+export class ExampleWindow extends DFrame {
+  private items = ["Hello from Weld", "Panels are tracked and cleaned up"]
+  private progress!: DProgress
+  private step = 0
+
+  init() {
+    this.title = "Weld example"
+    this.size = [360, 260]
+    this.center()
+    this.MakePopup()
+    this.add(DLabel, { text: "Hello from Weld", dock: Dock.Top, textColor: Color(240, 246, 254) })
+    const list = this.add(DListView, { dock: Dock.Fill })
+    for (const item of this.items) list.AddLine(item)
+    this.progress = this.add(DProgress, { dock: Dock.Bottom, fraction: 0.25 })
+    this.add(DButton, { text: "Advance", dock: Dock.Bottom, onClick: () => this.advance() })
+    this.add(DButton, { text: "Close", dock: Dock.Bottom, onClick: () => this.close() })
+  }
+
+  paint(w: number, h: number) {
+    super.paint(w, h)
+    surface.SetDrawColor(10, 20, 30, 255)
+    surface.DrawRect(0, 0, w, h)
+  }
+
+  private advance() {
+    this.step = (this.step + 1) % 4
+    this.progress.SetFraction((this.step + 1) / 4)
+  }
+
+  private close() {
+    Logger.info("panel closed")
+    this.Remove()
+  }
+}
 
 @Client()
 @Addon({ name: "derma example" })
 export class DermaExample {
-  // Custom panel derived from DPanel. Registered at start, not at module top
-  // level, because top-level code is shared and vgui is client-only.
-  onStart() {
-    vgui.Register("weld_example_badge", {
-      Init(this: DPanel) { this.SetSize(120, 24) },
-      Paint(this: DPanel, width: number, height: number) {
-        surface.SetDrawColor(40, 120, 200, 255)
-        surface.DrawRect(0, 0, width, height)
-      },
-    }, "DPanel")
-  }
-
   @Command("weld_example_panel")
   open() {
-    const frame = vgui.Create("DFrame")
-    frame.SetTitle("Weld example")
-    frame.SetSize(320, 160)
-    frame.Center()
-    frame.MakePopup()
+    const frame = Ui.open(ExampleWindow)
+    const entry = Ui.create(DTextEntry, { dock: Dock.Bottom, placeholderText: "Type a note" }, frame)
+    entry.SetValue("Hello")
+    entry.SetEditable(true)
+  }
+}
 
-    const label = vgui.Create("DLabel", frame)
-    label.SetText("Hello from Weld")
-    label.Dock(TOP)
+@Client()
+@Surface3D({ pixels: [400, 200], width: 48, maxDistance: 600, face: "world", ignoreZ: true })
+export class ExampleSign {
+  @Font("Roboto", 48, 800) title!: FontId
+  private background = rgba("#0e1420eb")
+  private foreground = rgb(240, 246, 254)
 
-    const badge = vgui.Create<DPanel>("weld_example_badge", frame)
-    if (badge !== undefined) badge.Dock(TOP)
+  origin(): Vector | undefined { return SIGN_POS }
+  angles(): Angle { return SIGN_ANG }
 
-    const button = vgui.Create("DButton", frame)
-    button.SetText("Close")
-    button.Dock(BOTTOM)
-    button.DoClick = () => {
-      Logger.info("panel closed")
-      frame.Remove()
-    }
+  paint(ui: Ui) {
+    ui.box(0, 0, 400, 200, this.background, 12)
+    ui.text("SHOP", 200, 20, this.foreground, this.title, Align.Center)
   }
 }

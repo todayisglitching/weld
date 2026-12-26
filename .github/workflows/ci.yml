@@ -43,3 +43,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Windows path/build smoke (Node-only, no Lua required)
+        run: node --test tests/windows-paths.test.ts
