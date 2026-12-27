@@ -23,6 +23,7 @@
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "examples": "node bin/weld.mjs build --release",
     "bench": "node tests/benchmarks/run.ts",
+    "bench:ui": "node tests/benchmarks/ui.ts",
     "acceptance": "node tests/acceptance/run.ts"
   },
   "dependencies": {

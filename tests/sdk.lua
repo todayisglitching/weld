@@ -307,6 +307,12 @@ hooks = {}
 resetRecords()
 start("hud-probe")
 flush()
+local screenLogged, screenPrint = {}, print
+print = function(...) screenLogged[#screenLogged + 1] = table.concat({...}, " ") end
+commands.hud_probe_screen()
+print = screenPrint
+assert(#screenLogged == 1 and screenLogged[1] == "1600 900 same no-recurse inherited",
+    "Screen live size, inheritance or Ui.raw identity failed: " .. tostring(screenLogged[1]))
 resetRecords()
 event("HUDPaint")
 assert(#records.rects == 3)

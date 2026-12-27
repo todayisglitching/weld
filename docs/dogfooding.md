@@ -96,10 +96,10 @@ wish list.
    write the same small helper.
 4. **The client guard is real but has less headroom than the source suggests.**
    The release client bundle for this small HUD, panel and receiver is
-   48,528 bytes against the 64,000-byte guard. The embedded runtime and
-   bootstrap take a large share; the budget is not a concern for this example,
-   but it leaves roughly 15 KB before a larger client feature would require
-   splitting. No attempt was made to hide or raise the guard.
+   53,248 bytes after the 1.2 size pass (48,528 bytes at 1.0), against the
+   64,000-byte guard. The embedded runtime and bootstrap take a large share;
+   the budget is not a concern for this example, but a larger client feature
+   would require splitting. No attempt was made to hide or raise the guard.
 5. **The Derma callback documentation drifted from observed behavior.**
    `docs/bindings.md` says assigning `button.DoClick = ...` emits the advisory
    `W-METHOD-VALUE` warning. In this build the warning was not emitted, which
@@ -142,7 +142,7 @@ node ../../bin/weld.mjs build --release
 ```
 
 Result: check succeeds; release build writes `dist/arena`. The client bundle is
-**48,528 bytes**, under the 64,000-byte guard. The generated client bundle has
+**53,248 bytes** after the 1.2 size pass (2026-12-27; 48,528 bytes at 1.0), under the 64,000-byte guard. The generated client bundle has
 no `ArenaState`, `CreateConVar` or `PlayerDeath` markers, and the server bundle
 does not contain the client HUD/panel code.
 

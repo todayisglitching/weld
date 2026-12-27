@@ -359,9 +359,13 @@ is in [performance.md](performance.md). Limits are documented in
 
 ### Drawing
 
-[`packages/drawing/index.ts`](../packages/drawing/index.ts) is an
-immediate-mode helper over `surface`/`draw`/`Material`, not a retained UI
-framework. Font definitions and materials are cached by key and created once;
+[`packages/drawing`](../packages/drawing) is an immediate-mode helper over
+`surface`/`draw`/`Material`, not a retained UI framework. The package entry
+`index.ts` holds the HUD runtime and the public barrel; `draw.ts`, `screen.ts`
+and `raw.ts` hold the legacy `Draw`/`Screen` slices and the per-addon table
+shared by `Ui.raw` and `Draw`. The compiler stages only value-used slices, so a
+UI-only addon does not pay for `Draw`/`Screen` or the TSTL descriptor lualib.
+Font definitions and materials are cached by key and created once;
 the Modern HUD caches colors, font IDs and measurements rather than allocating
 resources each frame. `Screen.smooth` is exponential interpolation using the
 frame time. Draw calls do not allocate wrapper objects for vectors, players or
@@ -371,7 +375,8 @@ compile-time `rgb`/`rgba` color hoisting, `@Font` with a shared font cache,
 `@HudPaint` and `@HideHud`; `@Surface3D` uses the same `Ui` context in
 surface-pixel space. `@weld/ui` supplies typed Derma classes, `@Panel`
 registration, tracked `Ui.create`/`Ui.open` roots and the class-level
-`@Surface3D` decorator. These are compile-time lowerings over `surface`,
+`@Surface3D` decorator; its controls are split by file behind the public
+barrel and only used controls are staged. These are compile-time lowerings over `surface`,
 `draw`, `cam` and `vgui`; no retained scene graph is kept. See
 [drawing.md](drawing.md) and [design-ui.md](design-ui.md).
 
@@ -457,7 +462,7 @@ licence before redistributing.
 ## What is verified and what is not
 
 The compiler, resolver, runtime, networking and example outputs are exercised
-by 167 automated tests, including running compiled GLua under Lua 5.1 and
+by 175 automated tests, including running compiled GLua under Lua 5.1 and
 LuaJIT against a mock GMod API. In addition, `pnpm acceptance` is a repeatable
 server-side check on a LinuxGSM Docker Compose Garry's Mod server: it builds
 three independently built plugin providers and a consumer, deploys temporary

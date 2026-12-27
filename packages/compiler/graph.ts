@@ -6,14 +6,23 @@ import {registration, type EntityRegistration, type UiClassMeta, type PanelRegis
 
 export const packages = path.resolve(import.meta.dirname,'..')
 const sdk = (name:string)=> path.join(packages,name,'index.ts')
+// SDK packages may be split into several files. A symbol belongs to the SDK
+// when its declaration lives anywhere under packages/<sdk>/, not only index.ts.
+const sdkRoots=new Map(['core','drawing','network','ui'].map(name=>[path.resolve(packages,name)+path.sep,name]))
+function sdkName(file:string):string|undefined{
+  const resolved=path.resolve(file)
+  for(const [root,name] of sdkRoots)if(resolved.startsWith(root))return name
+  return undefined
+}
+const sdkFile=(file:string,expected?:string)=>sdkName(file)!==undefined && (!expected||sdkName(file)===expected)
 // Decorators are compiler directives. A decorator is accepted only when its
-// declaration comes from one of these SDK modules and is listed here; other
-// functions exported by the same module are not decorators. Future SDKs (for
-// example a UI/Derma package) add their module and decorator names here.
+// declaration comes from one of these SDK packages and is listed here; other
+// functions exported by the same package are not decorators. Future SDKs (for
+// example a UI/Derma package) add their package and decorator names here.
 const decoratorSdks:Record<string,Set<string>>={
-  [sdk('core')]:new Set(['Sent','Swep','Addon','Gamemode','Service','Hook','Command','Server','Client','Shared','Inject','Optional']),
-  [sdk('drawing')]:new Set(['Font','HudPaint','HideHud']),
-  [sdk('ui')]:new Set(['Panel','Surface3D']),
+  core:new Set(['Sent','Swep','Addon','Gamemode','Service','Hook','Command','Server','Client','Shared','Inject','Optional']),
+  drawing:new Set(['Font','HudPaint','HideHud']),
+  ui:new Set(['Panel','Surface3D']),
 }
 // Friendly @HideHud names map to the engine HUD element names accepted by
 // HUDShouldDraw. Keep this in sync with HudElement in packages/drawing.
@@ -86,7 +95,8 @@ export function decorators(node:ts.Node,checker:ts.TypeChecker){
     const call=d.expression
     if(!ts.isCallExpression(call))fail(d,'Use a Weld decorator factory')
     const s=symbol(checker,call.expression)
-    const allowed=s?.valueDeclaration&&decoratorSdks[s.valueDeclaration.getSourceFile().fileName]
+    const sdkPackage=s?.valueDeclaration?sdkName(s.valueDeclaration.getSourceFile().fileName):undefined
+    const allowed=sdkPackage&&decoratorSdks[sdkPackage]
     if(!s || !allowed || !allowed.has(s.name))fail(d,'Unsupported decorator')
     if(result.has(s.name))fail(d,'Duplicate decorator '+s.name)
     result.set(s.name,call)
@@ -136,7 +146,7 @@ function fileRealm(f:ts.SourceFile,projects:Map<string,Project>):Realm{
   if(sides.size>1)fail(f,'Conflicting file realms')
   return [...sides][0] as Realm || 'shared'
 }
-const sdkFiles=new Set(['core','drawing','network','ui'].map(sdk))
+const isSdkFile=(file:string)=>sdkFile(file)
 
 // An extends expression uses a runtime constructor. Other type references are erased.
 function erased(n:ts.Node){
@@ -252,7 +262,6 @@ export function analyze(p:Project,options:{release?:boolean}={}){
   // ---- HUD/UI decorators and compile-time lowering ----
   // UI decorators are validated before general TypeScript diagnostics so the
   // dedicated diagnostic codes win over the decorator's structural type error.
-  const drawingFile=sdk('drawing')
   const nativeFile=path.join(packages,'core/native.d.ts')
   const uiMeta=new Map<ts.ClassDeclaration,UiClassMeta>()
   const panelDefs=new Map<ts.ClassDeclaration,{base:string}>()
@@ -279,7 +288,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
   }
   function colorCallKind(n:ts.CallExpression):'rgb'|'rgba'|undefined{
     const s=symbol(checker,n.expression)
-    if(!s||s.valueDeclaration?.getSourceFile().fileName!==drawingFile)return undefined
+    if(!s||!s.valueDeclaration||!sdkFile(s.valueDeclaration.getSourceFile().fileName,'drawing'))return undefined
     return s.name==='rgb'||s.name==='rgba'?s.name:undefined
   }
   function validHexColor(value:string){
@@ -657,7 +666,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
   const entitySeen:{server:Set<ts.ClassDeclaration>,client:Set<ts.ClassDeclaration>}={server:new Set(),client:new Set()}
   // Keep the side and native ABI attached to the original member declaration.
   const restrictions=new Map<ts.Symbol,{origin: Realm,alias?:{name:string,text:string},prop?:{kind:'set'|'callback',text:string}}>()
-  const sdkTagFiles=new Set([...sdkFiles,path.join(packages,'core/native.d.ts')])
+  const isSdkTagFile=(file:string)=>isSdkFile(file)||path.resolve(file)===path.resolve(nativeFile)
   function tagComment(tag:ts.JSDocTag){
     const comment=tag.comment
     return typeof comment==='string'?comment:ts.getTextOfJSDocComment(comment)??''
@@ -677,14 +686,14 @@ export function analyze(p:Project,options:{release?:boolean}={}){
       for(const tag of ts.getJSDocTags(declaration)){
         const name=tag.tagName.text
         if(name==='weldCall'||name==='weldGet'||name==='weldAccessor'){
-          if(!sdkTagFiles.has(declaration.getSourceFile().fileName))
+          if(!isSdkTagFile(declaration.getSourceFile().fileName))
             fail(declaration,'SDK alias tag @'+name+' is only allowed in Weld SDK declarations')
           const text=tagComment(tag)
           if(!/^[A-Za-z_$][\w$]*$/.test(text))
             fail(declaration,'Invalid SDK alias tag @'+name+': expected a Lua identifier')
           alias??={name,text}
         }else if(name==='set'||name==='callback'){
-          if(!sdkTagFiles.has(declaration.getSourceFile().fileName))
+          if(!isSdkTagFile(declaration.getSourceFile().fileName))
             fail(declaration,'SDK alias tag @'+name+' is only allowed in Weld SDK declarations')
           const text=loweringTagText(tag)
           if(!/^[A-Za-z_$][\w$]*$/.test(text))
@@ -707,7 +716,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
       for(const tag of ts.getJSDocTags(n)){
         const name=tag.tagName.text
         if(name!=='weldCall'&&name!=='weldGet'&&name!=='weldAccessor'&&name!=='set'&&name!=='callback')continue
-        if(!sdkTagFiles.has(n.getSourceFile().fileName))
+        if(!isSdkTagFile(n.getSourceFile().fileName))
           fail(n,'SDK alias tag @'+name+' is only allowed in Weld SDK declarations')
         const text=loweringTagText(tag)
         if(!/^[A-Za-z_$][\w$]*$/.test(text))
@@ -722,7 +731,6 @@ export function analyze(p:Project,options:{release?:boolean}={}){
     }
   }
   validateAliasTags()
-  const uiSdkFile=sdk('ui')
   const multiArgSetters=new Set(['SetSize','SetPos','DockMargin','DockPadding'])
   function panelInstanceType(expr:ts.Expression):ts.Type|undefined{
     const sym=symbol(checker,expr)
@@ -777,7 +785,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
   function panelCallKind(n:ts.CallExpression):'add'|'create'|'open'|undefined{
     if(!ts.isPropertyAccessExpression(n.expression))return undefined
     const s=symbol(checker,n.expression)
-    if(!s||s.valueDeclaration?.getSourceFile().fileName!==uiSdkFile)return undefined
+    if(!s||!s.valueDeclaration||!sdkFile(s.valueDeclaration.getSourceFile().fileName,'ui'))return undefined
     return s.name==='add'||s.name==='create'||s.name==='open'?s.name:undefined
   }
   function hasSdkMetadata(type:ts.Type):boolean{
@@ -837,6 +845,212 @@ export function analyze(p:Project,options:{release?:boolean}={}){
     const realmSurfaces=new Map<ts.ClassDeclaration,SurfaceRegistration>()
     const sources:Record<string,string>={}
     const types=new Map<ts.SourceFile,string>()
+    const root=program.getSourceFile(p.entry)!
+    const sdkIndex=(file:ts.SourceFile)=>isSdkFile(file.fileName)&&path.basename(file.fileName)==='index.ts'
+    const resolveAlias=(s:ts.Symbol|undefined)=>s&&(s.flags&ts.SymbolFlags.Alias)?checker.getAliasedSymbol(s):s
+    function moduleTarget(specifier:ts.Expression|undefined,file:ts.SourceFile){
+      if(!specifier||!ts.isStringLiteralLike(specifier))return undefined
+      const resolved=ts.resolveModuleName(specifier.text,file.fileName,parsed.options,ts.sys).resolvedModule
+      return resolved&&program.getSourceFile(resolved.resolvedFileName)
+    }
+    // Named exports of SDK index barrels point at their defining file. The
+    // compiler stages only the files whose exports are actually used as values
+    // in this realm; unused re-exports become type-only declarations so the
+    // public barrel contract stays intact without pulling unused SDK slices.
+    type BarrelExport={symbol:ts.Symbol,target:ts.SourceFile}
+    const barrelCache=new Map<ts.SourceFile,Map<string,BarrelExport>>()
+    function barrelExports(f:ts.SourceFile){
+      const cached=barrelCache.get(f)
+      if(cached)return cached
+      const map=new Map<string,BarrelExport>()
+      for(const statement of f.statements){
+        if(!ts.isExportDeclaration(statement)||statement.isTypeOnly||!statement.moduleSpecifier||
+          !statement.exportClause||!ts.isNamedExports(statement.exportClause))continue
+        const target=moduleTarget(statement.moduleSpecifier,f)
+        if(!target)continue
+        for(const specifier of statement.exportClause.elements){
+          const symbol=resolveAlias(checker.getSymbolAtLocation(specifier.name))
+          if(symbol)map.set(specifier.name.text,{symbol,target})
+        }
+      }
+      barrelCache.set(f,map)
+      return map
+    }
+    const valueUsed=new Set<ts.Symbol>()
+    let rawUsed=false
+    const uiRawAliases=new Set<ts.Symbol>()
+    const isUiRawSymbol=(sym:ts.Symbol|undefined)=>sym?.name==='raw'&&
+      !!sym.declarations?.some(declaration=>sdkFile(declaration.getSourceFile().fileName,'drawing'))
+    function typeRawProperty(type:ts.Type){
+      const target=checker.getNonNullableType(type)
+      if(target.isUnion())return target.types.map(part=>checker.getApparentType(part).getProperty('raw')).find(Boolean)
+      return checker.getApparentType(target).getProperty('raw')
+    }
+    function unwrapValueExpression(expression:ts.Expression):ts.Expression{
+      while(ts.isParenthesizedExpression(expression)||ts.isAsExpression(expression)||ts.isTypeAssertionExpression(expression)||
+        ts.isNonNullExpression(expression)||ts.isSatisfiesExpression(expression))expression=expression.expression
+      return expression
+    }
+    function stringLiteralValue(expression:ts.Expression):string|undefined{
+      const value=unwrapValueExpression(expression)
+      return ts.isStringLiteralLike(value)?value.text:undefined
+    }
+    function expressionHasUiRaw(expression:ts.Expression,seen=new Set<ts.Node>()):boolean{
+      const value=unwrapValueExpression(expression)
+      if(seen.has(value))return false
+      seen.add(value)
+      if(isUiRawSymbol(typeRawProperty(checker.getTypeAtLocation(value))))return true
+      if(ts.isIdentifier(value)){
+        const symbol=checker.getSymbolAtLocation(value)
+        if(symbol&&uiRawAliases.has(symbol))return true
+        for(const declaration of symbol?.declarations??[]){
+          if((ts.isVariableDeclaration(declaration)||ts.isParameter(declaration))&&declaration.initializer&&
+            expressionHasUiRaw(declaration.initializer,seen))return true
+        }
+      }
+      return false
+    }
+    function bindingSourceHasUiRaw(pattern:ts.BindingPattern):boolean{
+      if(isUiRawSymbol(typeRawProperty(checker.getTypeAtLocation(pattern))))return true
+      const parent=pattern.parent
+      if((ts.isVariableDeclaration(parent)||ts.isParameter(parent))&&parent.initializer)return expressionHasUiRaw(parent.initializer)
+      return false
+    }
+    function mayBeRawKey(type:ts.Type):boolean{
+      if(type.isUnion())return type.types.some(mayBeRawKey)
+      if(type.isIntersection())return type.types.some(mayBeRawKey)
+      if(type.isStringLiteral())return type.value==='raw'
+      if(type.flags&(ts.TypeFlags.Any|ts.TypeFlags.Unknown|ts.TypeFlags.String|ts.TypeFlags.StringLike|
+        ts.TypeFlags.TemplateLiteral|ts.TypeFlags.TypeParameter|ts.TypeFlags.EnumLike))return true
+      return false
+    }
+    function keyMayBeRaw(expression:ts.Expression):boolean{
+      const literal=stringLiteralValue(expression)
+      if(literal!==undefined)return literal==='raw'
+      return mayBeRawKey(checker.getTypeAtLocation(expression))
+    }
+    function bindingKeyMayBeRaw(n:ts.BindingElement):boolean{
+      const name=n.propertyName??n.name
+      if(ts.isIdentifier(name)||ts.isStringLiteralLike(name))return name.text==='raw'
+      if(ts.isComputedPropertyName(name))return keyMayBeRaw(name.expression)
+      return false
+    }
+    function markAllBarrelExports(file:ts.SourceFile){
+      for(const info of barrelExports(file).values())valueUsed.add(info.symbol)
+    }
+    function namespaceAccess(n:ts.Identifier){
+      let current:ts.Node=n
+      while(true){
+        const parent=current.parent
+        if(!parent)return undefined
+        if((ts.isParenthesizedExpression(parent)||ts.isAsExpression(parent)||ts.isTypeAssertionExpression(parent)||
+          ts.isNonNullExpression(parent)||ts.isSatisfiesExpression(parent))&&parent.expression===current){
+          current=parent
+          continue
+        }
+        if(ts.isPropertyAccessExpression(parent)&&parent.expression===current)
+          return {kind:'property' as const,name:parent.name.text}
+        if(ts.isElementAccessExpression(parent)&&parent.expression===current)
+          return {kind:'element' as const,argument:parent.argumentExpression}
+        return undefined
+      }
+    }
+    function markNamespaceUse(n:ts.Identifier,file:ts.SourceFile){
+      const access=namespaceAccess(n)
+      if(access?.kind==='property'){
+        const info=barrelExports(file).get(access.name)
+        if(info){valueUsed.add(info.symbol);return}
+        markAllBarrelExports(file)
+        return
+      }
+      if(access?.kind==='element'){
+        const literal=stringLiteralValue(access.argument)
+        if(literal!==undefined){
+          const info=barrelExports(file).get(literal)
+          if(info){valueUsed.add(info.symbol);return}
+        }
+      }
+      // Passing the namespace around or indexing it dynamically can read any
+      // export, so conservatively keep the whole barrel.
+      markAllBarrelExports(file)
+    }
+    function collectValue(n:ts.Node,typeOnly=false){
+      if(ts.isImportDeclaration(n)||ts.isDecorator(n)||opposite(scope(n),realm))return
+      if(ts.isExportDeclaration(n)&&n.isTypeOnly)typeOnly=true
+      if(ts.isExportSpecifier(n)&&n.isTypeOnly)typeOnly=true
+      typeOnly ||= erased(n)
+      if(ts.isIdentifier(n)){
+        const ref=(ts.isShorthandPropertyAssignment(n.parent)?checker.getShorthandAssignmentValueSymbol(n.parent):
+          ts.isExportSpecifier(n.parent)?checker.getExportSpecifierLocalTargetSymbol(n.parent):undefined)??
+          checker.getSymbolAtLocation(n)
+        if(ref&&!typeOnly){
+          const target=resolveAlias(ref)
+          if(target){
+            valueUsed.add(target)
+            const moduleFile=target.declarations?.find(ts.isSourceFile)
+            if(moduleFile&&sdkIndex(moduleFile))markNamespaceUse(n,moduleFile)
+          }
+        }
+      }
+      if(!typeOnly&&ts.isExportDeclaration(n)&&n.moduleSpecifier&&
+        (!n.exportClause||ts.isNamespaceExport(n.exportClause))){
+        const target=moduleTarget(n.moduleSpecifier,n.getSourceFile())
+        if(target&&sdkIndex(target))markAllBarrelExports(target)
+      }
+      if(!typeOnly&&realm==='client'){
+        if(ts.isPropertyAccessExpression(n)&&n.name.text==='raw'&&expressionHasUiRaw(n.expression))rawUsed=true
+        else if(ts.isElementAccessExpression(n)&&expressionHasUiRaw(n.expression)&&keyMayBeRaw(n.argumentExpression))rawUsed=true
+        else if(ts.isBindingElement(n)&&bindingKeyMayBeRaw(n)&&bindingSourceHasUiRaw(n.parent))rawUsed=true
+      }
+      ts.forEachChild(n,child=>collectValue(child,typeOnly))
+    }
+    // Scan only files reachable from the entry through runtime imports, mirroring
+    // what `visit` will stage for this realm.
+    const reachable=new Set<ts.SourceFile>()
+    const reachableFiles:ts.SourceFile[]=[]
+    const queue:ts.SourceFile[]=[]
+    if(!opposite(scope(root),realm))queue.push(root)
+    while(queue.length){
+      const file=queue.shift()!
+      if(reachable.has(file))continue
+      reachable.add(file)
+      if(program.isSourceFileDefaultLibrary(file)||file.isDeclarationFile||isSdkFile(file.fileName))continue
+      if(!owner(file.fileName,projects)||opposite(scope(file),realm))continue
+      reachableFiles.push(file)
+      const enqueue=(target:ts.SourceFile|undefined)=>{
+        if(!target||reachable.has(target)||program.isSourceFileDefaultLibrary(target)||target.isDeclarationFile||
+          isSdkFile(target.fileName)||opposite(scope(target),realm))return
+        queue.push(target)
+      }
+      for(const statement of file.statements){
+        if(ts.isImportDeclaration(statement)){
+          const clause=statement.importClause
+          if(clause?.isTypeOnly)continue
+          const bindings=clause?.namedBindings
+          if(bindings&&ts.isNamedImports(bindings)&&!clause?.name&&bindings.elements.length>0&&
+            bindings.elements.every(element=>element.isTypeOnly))continue
+          enqueue(moduleTarget(statement.moduleSpecifier,file))
+        }else if(ts.isExportDeclaration(statement)){
+          if(statement.isTypeOnly||!statement.moduleSpecifier)continue
+          const clause=statement.exportClause
+          if(clause&&ts.isNamedExports(clause)&&clause.elements.length>0&&
+            clause.elements.every(element=>element.isTypeOnly))continue
+          enqueue(moduleTarget(statement.moduleSpecifier,file))
+        }
+      }
+    }
+    // Follow simple alias assignments before collecting uses so a later raw
+    // access through `let u: any; u = ui` still sees the Ui-derived value.
+    const collectAliases=(n:ts.Node)=>{
+      if(ts.isBinaryExpression(n)&&n.operatorToken.kind===ts.SyntaxKind.EqualsToken&&ts.isIdentifier(n.left)&&
+        expressionHasUiRaw(n.right)){
+        const symbol=checker.getSymbolAtLocation(n.left)
+        if(symbol)uiRawAliases.add(symbol)
+      }
+      ts.forEachChild(n,collectAliases)
+    }
+    for(let pass=0;pass<2;pass++)for(const file of reachableFiles)collectAliases(file)
+    for(const file of reachableFiles)collectValue(file)
     function declare(f:ts.SourceFile):string{
       if(types.has(f))return types.get(f)!
       const id='t'+types.size
@@ -878,7 +1092,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
       const id='m'+names.size
       names.set(f,id)
       const project=owner(f.fileName,projects)
-      const internal=sdkFiles.has(f.fileName)
+      const internal=isSdkFile(f.fileName)
       if(!internal&&!project)fail(f,'Source outside declared packages')
       sources[id]=f.fileName
       const edits:{start:number,end:number,value:string}[]=[]
@@ -993,6 +1207,32 @@ export function analyze(p:Project,options:{release?:boolean}={}){
       }
       function walk(n:ts.Node){
         if(ts.isDecorator(n)){replace(n);return}
+        // SDK index barrels re-export their slices. Keep value re-exports only
+        // for symbols used in this realm; the rest stay available for type
+        // checking as `export type` without staging their runtime module.
+        if(internal&&sdkIndex(f)&&ts.isExportDeclaration(n)&&n.moduleSpecifier&&n.exportClause&&ts.isNamedExports(n.exportClause)){
+          const exportsMap=barrelExports(f)
+          const groups=new Map<string,{target:ts.SourceFile,value:boolean,specs:string[]}>()
+          for(const element of n.exportClause.elements){
+            const name=element.name.text
+            const info=exportsMap.get(name)
+            const value=!n.isTypeOnly&&!element.isTypeOnly&&(!info||valueUsed.has(info.symbol))
+            const target=info?.target??checker.getSymbolAtLocation(n.moduleSpecifier)?.declarations?.find(ts.isSourceFile)
+            if(!target){replace(n);continue}
+            const key=(value?'v:':'t:')+target.fileName
+            const spec=(element.propertyName?element.propertyName.getText(f)+' as ':'')+element.name.getText(f)
+            const group=groups.get(key)??{target,value,specs:[]}
+            group.specs.push(spec)
+            groups.set(key,group)
+          }
+          const lines:string[]=[]
+          for(const group of groups.values()){
+            const id=group.value?visit(group.target):(names.get(group.target)??declare(group.target))
+            lines.push('export '+(group.value?'':'type ')+'{ '+group.specs.join(', ')+' } from "./'+id+'"')
+          }
+          replace(n,lines.join('\n'))
+          return
+        }
         if(ts.isImportDeclaration(n)||ts.isExportDeclaration(n)){
           const spec=n.moduleSpecifier
           if(!spec)return
@@ -1006,7 +1246,7 @@ export function analyze(p:Project,options:{release?:boolean}={}){
           const dep=owner(target.fileName,projects)
           if(project && dep && project!==dep && !Object.values(project.dependencies).includes(dep))
             fail(spec,'Declare a direct dependency on '+dep.name)
-          const sdkImport=!internal && clause && sdkFiles.has(target.fileName)
+          const sdkImport=!internal && clause && isSdkFile(target.fileName)
           if(sdkImport && unusedSdk(clause,referenced)){replace(n);return}
           if(typeOnly || sdkImport && unusedSdk(clause,used)){
             replace(spec,JSON.stringify('./'+(names.get(target)??declare(target))))
@@ -1202,7 +1442,6 @@ export function analyze(p:Project,options:{release?:boolean}={}){
       files.set(id+'.ts',code.replace(/^\/\/\/ <reference path="\.\/native.d.ts" \/>/,'')+'\nexport {}\n')
       return id
     }
-    const root=program.getSourceFile(p.entry)!
     if(!opposite(scope(root),realm))visit(root)
     const coreFile=program.getSourceFile(sdk('core'))!
     const core=names.get(coreFile)??declare(coreFile)
@@ -1210,7 +1449,15 @@ export function analyze(p:Project,options:{release?:boolean}={}){
     for(const c of realmEntities.keys())entitySeen[realm].add(c)
     const reg=registration(classes,checker,n=>!opposite(scope(n),realm),{realm,realmOf:scope,warn,entities:realmEntities,ui:uiMeta,panels:realmPanels,surfaces:realmSurfaces,release:!!options.release,
       sdkModule:name=>visit(program.getSourceFile(sdk(name))!)})
-    files.set('main.ts',(names.has(root)?'import "./m0"\n':'')+reg.entry+'\nexport {}\n')
+    // Ui.raw is usable even when the addon only receives a Ui value through a
+    // type annotation. Stage the Draw slice and load it for its shared binder
+    // side effect whenever client code mentions `raw`.
+    let rawImport=''
+    if(rawUsed&&realm==='client'){
+      const drawFile=program.getSourceFile(path.join(packages,'drawing','draw.ts'))
+      if(drawFile)rawImport='import "./'+visit(drawFile)+'"\n'
+    }
+    files.set('main.ts',rawImport+(names.has(root)?'import "./m0"\n':'')+reg.entry+'\nexport {}\n')
     const typeSources:Record<string,string>={}
     for(const [file,id] of types)typeSources[id]=file.fileName
     // Runtime sections this bundle actually references. A bundle with no

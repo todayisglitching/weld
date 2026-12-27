@@ -248,30 +248,58 @@ For comparison, the same hook-only addon emitted 12,886 bytes before the
 change: the trimmed runtime removes about 5.7 KB (44%) from bundles that do
 not need the ABI scheduler and DI registry.
 
-All 15 examples build in release mode; the largest inspected client bundle in
-this checkout is `derma-panel` at 59,116 B (with split files for oversized
-clients handled separately), below the 64,000-byte guard.
+All 15 examples build in release mode; the largest client bundle that does not
+need splitting is `arena` at 53,248 B, below the 64,000-byte guard (split files
+for oversized clients are handled separately).
 
 ## Weld 1.2 UI additions (working tree, unreleased)
 
 These are whole release bundles measured after `pnpm examples`, not isolated
-runtime sections. They show the current pay-for-use cost of the HUD/Derma/3D2D
-implementation; the design's separate small-section targets were not met
-because the shared `Ui` runtime lives in `@weld/drawing` and `@weld/ui` is one
-module containing both Derma and `@Surface3D` support.
+runtime sections. The design's separate small-section targets are still not
+met as isolated sections, but the SDK is now split: a UI-only addon does not
+stage the legacy `Draw`/`Screen` slices or the TSTL descriptor lualib. The
+`@Surface3D` decorator is compile-time-only and does not pull the Derma
+runtime (`tests/surface.test.ts` asserts this), though a surface addon still
+carries the shared HUD `Ui` runtime. `@weld/ui` is split by control; the
+compiler keeps only value-used barrel exports, so a Derma addon carries the
+controls and panel runtime it uses, not the full module. `Ui.raw` is the same
+per-addon table as `Draw`; the compiler detects a client `ui.raw` reference and
+includes the legacy Draw slice only then.
 
-| Addon or probe | Client | Server | Notes |
-| --- | ---: | ---: | --- |
-| `examples/modern-hud` | 30,686 B | 4,715 B | HUD API (`Ui`, `@Font`, `@HudPaint`, `@HideHud`, hoisted colors) |
-| `examples/derma-panel` | 59,116 B | 4,785 B | typed Derma window plus one `@Surface3D` sign; below 64,000 B |
-| Derma mock probe (one `@Panel` + `@Font`) | 50,621 B | 4,715 B | includes the drawing runtime and the full `@weld/ui` module |
-| Surface mock probe (five `@Surface3D` classes + `@HudPaint`) | 29,350 B | 4,786 B | includes `@weld/ui`, therefore the Derma classes too |
+Size pass (2026-12-27): `pnpm bench:ui` before/after (release raw Lua bytes).
+Server sizes were unchanged by the size pass (4,711 / 4,710 / 4,712 / 4,773):
 
-During HUD development the drawing runtime grew about 9 KB for addons that
-imported the new HUD symbols (`examples/modern-hud` was recorded at 21,118 B
-before, 30,121 B after the HUD slice). The later surface-mode `Ui` helpers made
-the current HUD-only build 30,686 B, about +565 B. Addons that use neither
-`@weld/drawing` nor `@weld/ui` are unaffected by these runtime additions.
-`@Font` count is a static lower bound; the shared font cache and allocation
-probe are covered by tests, not by this size table. Real-client timing and
-renderer state remain unmeasured.
+| Feature | Client before | Client after | Client delta vs baseline | Server delta vs baseline |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline (`@weld/core` addon, no UI) | 7,325 | 7,325 | — | — |
+| HUD (`@weld/drawing` + `@HudPaint` + `@Font`) | 28,099 | 18,875 | +11,550 | -1 |
+| Derma (`@weld/ui` + drawing) | 49,716 | 39,427 | +32,102 | +1 |
+| Surface3D (`@weld/drawing` + generated hook) | 28,360 | 19,136 | +11,811 | +62 |
+
+The HUD and surface fixtures now exclude the legacy `Draw`/`Screen` slices and
+the descriptor lualib; the Derma fixture adds the `@weld/ui` runtime and used
+controls on top of the shared HUD runtime. These are whole-bundle deltas
+against a bare addon, not isolated 1.5 KB runtime sections.
+
+| Addon or probe | Client before | Client after | Server | Notes |
+| --- | ---: | ---: | ---: | --- |
+| `examples/modern-hud` | 30,686 B | 21,462 B | 4,715 B | HUD API (`Ui`, `@Font`, `@HudPaint`, `@HideHud`, hoisted colors) |
+| `examples/derma-panel` | 59,116 B | 50,952 B | 4,786 B | typed Derma window plus one `@Surface3D` sign; below 64,000 B |
+| `examples/arena` | 58,744 B | 53,248 B | 53,286 B | gamemode using legacy `Draw`/`Screen`; below 64,000 B |
+
+The largest non-split example client is `arena` at 53,248 B; `derma-panel` is
+50,952 B. `examples/toolbox` still splits into `client.lua` (61,548 B) and
+`client_2.lua` (54,915 B).
+
+All 11 examples that import neither `@weld/drawing` nor `@weld/ui` produced
+byte-identical client/server Lua before and after the split (sha256 comparison
+after `pnpm examples`); `pnpm bench` stayed at client 38,536 B, server 4,624 B,
+total 43,300 B and bootstrap source 11,507 B. `@Font` count is a static lower
+bound; the shared font cache and allocation probe are covered by tests, not by
+this size table. Real-client timing and renderer state remain unmeasured.
+
+Re-running the general `pnpm bench` at the 1.2 size checkpoint produced the same
+benchmark sizes as the 1.0 table: benchmark client 38,536 B, server 4,624 B,
+total Lua 43,300 B, bootstrap source 11,507 B. That confirms non-UI output is
+unchanged. Build medians in that run were 1093.46 / 237.91 / 802.43 ms (full /
+cached / changed), within the environment variance seen across runs.

@@ -118,11 +118,14 @@ test("Surface3D lowers hooks, culling, orientation, fonts and dev/release safety
     assert.match(dev.client.init, /exports\.__weldEndSurfaceUi\(\)/)
     assert.match(dev.client.init, /exports\.__weldFonts\.get\("Roboto", exports\.__weldPx\(40\), 800\)/)
     assert.match(dev.client.init, /OnScreenSizeChanged/)
-    assert.match(dev.client.init, /local ok, err = pcall\(function\(\) s0:paint\(exports\.__weldUi\) end\)/)
+    assert.match(dev.client.init, /local ok, err = pcall\(s0\.paint, s0, exports\.__weldUi\)/)
     assert.match(dev.client.init, /if not ok then error\(err, 0\) end/)
     assert.match(release.client.init, /s0:paint\(exports\.__weldUi\)/)
     assert.doesNotMatch(release.client.init, /pcall\(function\(\) s0:paint/)
     assert.doesNotMatch(dev.server.init, /__weldSurfaceInstance|PostDrawTranslucentRenderables|__weldUi/)
+    const sourcePaths = Object.values(dev.client.sources).map(file => file.replaceAll("\\", "/"))
+    assert.equal(sourcePaths.some(file => file.endsWith("packages/ui/index.ts")), false)
+    assert.equal(sourcePaths.some(file => file.endsWith("packages/drawing/index.ts")), true)
 
     const cases: [string, string, RegExp][] = [
         ["non-literal options", `import { Client } from "@weld/core"
