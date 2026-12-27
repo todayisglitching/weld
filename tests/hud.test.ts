@@ -276,6 +276,91 @@ test("existing Draw and Screen helpers still build", t => {
     `)
     assert.match(client, /legacy/)
     assert.doesNotMatch(client, /__weldFonts|__weldUi|__weldResetUi|__weldPx/)
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
+})
+
+test("Ui-only addons do not pull legacy Draw, Screen or descriptor helpers", t => {
+    const { client } = built(t, core + `import { Align, Anchor, Font, FontId, HudPaint, rgb, type Ui } from "@weld/drawing"
+        @Client() @Addon({ name: "HudOnly" }) export class HudOnly {
+            @Font("Roboto", 18, 600) font!: FontId
+            private color = rgb(240, 246, 254)
+            @HudPaint()
+            paint(_me: Player, ui: Ui) {
+                ui.at(Anchor.TopLeft, 12, 12)
+                ui.box(0, 0, 200, 32, this.color)
+                ui.text("bench", 8, 8, this.color, this.font, Align.Left)
+            }
+        }
+    `)
+    assert.doesNotMatch(client, /Draw\.|Screen\.|namespace Draw/)
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
+})
+
+test("unrelated .raw properties and locals do not pull drawing", t => {
+    const { client } = built(t, `import { Addon, Client } from "@weld/core"
+        const config = { raw: 1 }
+        const raw = "local"
+        @Client() @Addon({ name: "PlainRaw" }) export class PlainRaw {
+            onStart() { print(config.raw, raw) }
+        }
+    `, {}, false)
+    assert.doesNotMatch(client, /Draw\.|Screen\.|namespace Draw/)
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
+})
+
+test("Ui.raw detection covers typed destructuring", t => {
+    const { client } = built(t, core + `import { HudPaint, type Ui } from "@weld/drawing"
+        @Client() @Addon({ name: "RawParam" }) export class RawParam {
+            @HudPaint()
+            paint({ raw }: Ui) { raw.text("raw-param", 1, 2, Color(1, 2, 3)) }
+        }
+    `)
+    assert.match(client, /Draw\.text/)
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
+})
+
+test("type-erased and computed Ui.raw references stage Draw", () => {
+    const cases: [string, string][] = [
+        ["any cast", `print((ui as any).raw)`],
+        ["any alias", `const u: any = ui; print(u.raw)`],
+        ["computed destructuring", `const { ["raw"]: r } = ui; print(r)`],
+    ]
+    for (const [name, body] of cases) {
+        const graph = analyzed(core + `import { HudPaint, type Ui } from "@weld/drawing"
+            @Client() @Addon({ name: "RawErased" }) export class RawErased {
+                @HudPaint() paint(ui: Ui) { ${body} }
+            }
+        `)
+        const paths = Object.values(graph.client.sources).map(file => file.replaceAll("\\", "/"))
+        assert.ok(paths.some(file => file.endsWith("packages/drawing/draw.ts")), name)
+        assert.equal(paths.some(file => file.endsWith("packages/drawing/screen.ts")), false, name)
+    }
+})
+
+test("typed non-raw dynamic Ui access does not stage Draw", () => {
+    const graph = analyzed(core + `import { HudPaint, type Ui } from "@weld/drawing"
+        @Client() @Addon({ name: "UiKeys" }) export class UiKeys {
+            @HudPaint() paint(ui: Ui) {
+                const key: "width" | "height" = ui.width > 100 ? "width" : "height"
+                print(ui[key])
+            }
+        }
+    `)
+    const paths = Object.values(graph.client.sources).map(file => file.replaceAll("\\", "/"))
+    assert.equal(paths.some(file => file.endsWith("packages/drawing/draw.ts")), false)
+    assert.equal(paths.some(file => file.endsWith("packages/drawing/screen.ts")), false)
+})
+
+test("Ui.raw keeps the shared Draw table available when referenced", t => {
+    const { client } = built(t, core + `import { HudPaint, type Ui } from "@weld/drawing"
+        @Client() @Addon({ name: "Raw" }) export class Raw {
+            @HudPaint()
+            paint(ui: Ui) { ui.raw.text("raw", 1, 2, Color(1, 2, 3)) }
+        }
+    `)
+    assert.match(client, /Draw\.text/)
+    assert.doesNotMatch(client, /Screen\.|namespace Screen/)
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
 })
 
 test("non-UI addons get no HUD hooks or drawing runtime", t => {

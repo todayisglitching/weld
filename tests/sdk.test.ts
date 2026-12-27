@@ -186,8 +186,11 @@ entry = "src/index.ts"
 weld-core = "0.1"
 weld-drawing = "0.1"
 `)
-    writeFileSync(join(probe, "src/index.ts"), `import { Addon, Client, type Player } from "@weld/core"
-import { Anchor, Font, HudPaint, rgb, rgba, type FontId, type Ui } from "@weld/drawing"
+    writeFileSync(join(probe, "src/index.ts"), `import { Addon, Client, Command, type Player } from "@weld/core"
+import { Anchor, Draw, Font, HudPaint, Screen, Ui, rgb, rgba, type FontId } from "@weld/drawing"
+
+@Client()
+class DerivedScreen extends Screen {}
 
 @Client()
 @Addon({ name: "HUD Allocation Probe" })
@@ -209,6 +212,13 @@ export class HudProbe {
     ui.textWidth("probe", this.label)
     ui.textHeight(this.label)
     ui.smooth(0, 1)
+  }
+
+  @Command("hud_probe_screen")
+  probeScreen() {
+    print(Screen.width, Screen.height, Ui.raw === Draw ? "same" : "different",
+      (Screen as any).missing == undefined ? "no-recurse" : "bad",
+      DerivedScreen.scale(16) === Screen.scale(16) ? "inherited" : "broken")
   }
 }
 `)
@@ -270,8 +280,10 @@ test("strict SDK infers payloads and validates hook arguments", () => {
 })
 
 test("drawing caches fonts and materials and scales to viewport", () => {
-    const source = readFileSync("packages/drawing/index.ts", "utf8")
-    const js = ts.transpileModule(source, {compilerOptions: {
+    const draw = ts.transpileModule(readFileSync("packages/drawing/draw.ts", "utf8"), {compilerOptions: {
+        module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020
+    }}).outputText
+    const screen = ts.transpileModule(readFileSync("packages/drawing/screen.ts", "utf8"), {compilerOptions: {
         module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020
     }}).outputText
     const sdk = {} as {
@@ -280,21 +292,28 @@ test("drawing caches fonts and materials and scales to viewport", () => {
             material(path: string): object
             measure(value: string): {width: number, height: number}
         }
+    }
+    const raw: Record<string, unknown> = {}
+    let fonts = 0
+    let materials = 0
+    runInNewContext(draw, {
+        exports: sdk, __weldId: "hud", ScrW: () => 960, ScrH: () => 600, _G: {},
+        require: (id: string) => id === "./raw" ? { raw } : undefined,
+        Material: () => { materials++; return {} },
+        surface: {
+            CreateFont() { fonts++ }, SetFont() {}, GetTextSize() { return [56, 20] }
+        }
+    })
+    const screenSdk = {} as {
         Screen: {
-            width: number, height: number
             scale(px: number): number
             anchor(x: number, y: number, dx: number, dy: number): {x: number,y: number}
             smooth(from: number, to: number, speed: number, dt: number): number
         }
     }
-    let fonts = 0
-    let materials = 0
-    runInNewContext(js, {
-        exports: sdk, __weldId: "hud", ScrW: () => 960, ScrH: () => 600, _G: {},
-        Material: () => { materials++; return {} },
-        surface: {
-            CreateFont() { fonts++ }, SetFont() {}, GetTextSize() { return [56, 20] }
-        }
+    runInNewContext(screen, {
+        exports: screenSdk, ScrW: () => 960, ScrH: () => 600, FrameTime: () => 0.01,
+        setmetatable(target: object) { return target },
     })
     for (let i = 0; i < 10; i++) {
         assert.equal(sdk.Draw.font("heading", "Roboto", 18), "hud.heading")
@@ -313,8 +332,10 @@ test("drawing caches fonts and materials and scales to viewport", () => {
     assert.equal(fonts, 3)
     assert.equal(materials, 1)
     assert.deepEqual({...sdk.Draw.measure("sample")}, { width: 56, height: 20 })
-    assert.equal(sdk.Screen.scale(16), 8)
-    assert.deepEqual({...sdk.Screen.anchor(1, .5, -12, 4)}, { x: 948, y: 304 })
-    const step = (x: number, dt: number) => sdk.Screen.smooth(x, 100, 8, dt)
+    assert.equal(raw.font, sdk.Draw.font)
+    assert.equal(raw.measure, sdk.Draw.measure)
+    assert.equal(screenSdk.Screen.scale(16), 8)
+    assert.deepEqual({...screenSdk.Screen.anchor(1, .5, -12, 4)}, { x: 948, y: 304 })
+    const step = (x: number, dt: number) => screenSdk.Screen.smooth(x, 100, 8, dt)
     assert.ok(Math.abs(step(step(0, .1), .1) - step(0, .2)) < .00001)
 })

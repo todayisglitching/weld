@@ -242,8 +242,10 @@ Assigning a callback field (`this.onClick = fn`) maps to the engine callback
 setter/callback calls, returning the precise panel type. Props must be inline
 literals with known keys; spreads, computed keys and dynamic objects fail with
 `E-PANEL-PROPS-DYNAMIC`. The complete setter map is the `PanelBase` class in
-`packages/ui/index.ts`; additional Derma setters are declared on the typed
-control classes.
+`packages/ui/panel-base.ts`; additional Derma setters are declared on the typed
+control classes. Controls are split into one file per control behind the
+`packages/ui/index.ts` barrel, and the compiler stages only the controls used
+by value, so a Derma addon does not carry unused controls.
 
 #### Tracking and cleanup
 
@@ -263,6 +265,11 @@ on `OnScreenSizeChanged`.
 import { Client, type Angle, type Vector } from "@weld/core"
 import { Align, Font, FontId, rgb, type Ui } from "@weld/drawing"
 import { Surface3D } from "@weld/ui"
+
+const SIGN_POS = Vector(0, 0, 180)
+// cam.Start3D2D uses the angle's forward as 2D +X and its up vector as the
+// plane normal, so this is a vertical sign facing -X.
+const SIGN_ANG = Angle(0, -90, 90)
 
 @Client()
 @Surface3D({ pixels: [400, 200], width: 40, maxDistance: 600, face: "world", ignoreZ: true })

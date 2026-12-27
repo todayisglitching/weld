@@ -418,7 +418,7 @@ end`)
         if(meta.ignoreZ)lines.push('  cam.IgnoreZ(false)')
         lines.push('  cam.End3D2D()')
       }else{
-        lines.push('  local ok, err = pcall(function() '+paint+' end)')
+        lines.push('  local ok, err = pcall('+id+'.paint, '+id+', exports.__weldUi)')
         lines.push('  exports.__weldEndSurfaceUi()')
         if(meta.ignoreZ)lines.push('  cam.IgnoreZ(false)')
         lines.push('  cam.End3D2D()')

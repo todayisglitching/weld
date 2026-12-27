@@ -12,7 +12,7 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite (167 tests): compiler/type diagnostics, realm
+- The repository test suite (175 tests): compiler/type diagnostics, realm
   splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
   with a real local Git repository, workspace and lockfile behaviour, offline
   mode, deployment safety, and release determinism.
@@ -442,11 +442,20 @@ validations.
   check. `ignoreZ` restores `cam.IgnoreZ(false)` rather than an arbitrary
   previous depth range. There is no texture render target/cached surface and no
   `vgui.Start3D2D`.
-- `@weld/ui` is currently one runtime module: surface-only addons also carry the
-  Derma classes, and HUD-only addons that import `@weld/drawing` carry the
-  surface-mode helpers. The separate small runtime-section size targets are not
-  yet isolated. `@Font` is a static lower bound for `W-FONT-COUNT`; engine fonts
-  are never freed.
+- The shared `Ui` runtime is part of `@weld/drawing`; HUD, surface and Derma
+  users carry that drawing runtime. The legacy `Draw`/`Screen` slices are
+  separate files and are not staged for a UI-only addon; `ui.raw` is the same
+  per-addon table as `Draw`, and the compiler includes `Draw` when a client
+  `ui.raw` reference is found. `Screen` remains a class, but its dynamic
+  `width`/`height` come from a Lua metatable instead of accessors, so the TSTL
+  descriptor lualib is not pulled. `@Surface3D` itself is compile-time-only
+  and does not pull the Derma runtime. `@weld/ui` is split by control and the
+  compiler stages only value-used controls, so Derma users no longer carry the
+  full module. The design's separate small runtime-section size targets are
+  still not met as isolated sections (see `docs/performance.md` and
+  `pnpm bench:ui`); the whole-bundle HUD/surface/Derma costs are recorded
+  there. `@Font` is a static lower bound for `W-FONT-COUNT`; engine fonts are
+  never freed.
 
 ## Packaging limits
 

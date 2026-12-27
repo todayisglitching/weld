@@ -3,7 +3,9 @@ import { Align, Font, FontId, rgb, rgba } from "@weld/drawing"
 import { DButton, DFrame, DLabel, DListView, DProgress, DTextEntry, Dock, Panel, Surface3D, Ui } from "@weld/ui"
 
 const SIGN_POS = Vector(0, 0, 180)
-const SIGN_ANG = Angle(0, 180, 0)
+// cam.Start3D2D uses the angle's forward as 2D +X and its up vector as the
+// plane normal; this vertical sign faces -X and hangs down from SIGN_POS.
+const SIGN_ANG = Angle(0, -90, 90)
 
 @Client()
 @Panel("DFrame")

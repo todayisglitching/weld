@@ -249,7 +249,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 167 automated tests pass (`pnpm test`). The suite covers compiler and realm
+- 175 automated tests pass (`pnpm test`). The suite covers compiler and realm
   analysis, realm markers in emitted GLua, HUD lowering and runtime allocation,
   Derma panel registration and mock-engine cleanup, Surface3D hooks/culling/
   error recovery, Surface3D and Derma mock-Lua execution,

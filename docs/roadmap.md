@@ -209,8 +209,8 @@ themselves, and all client behaviour waits for the owner's manual checklist.
   user would: server round state, bundled DI, ConVars, four commands, typed
   networking v2 in both directions, a client HUD and a Derma panel, split into
   shared/server/client files. It builds inside the 64 KB client guard (48,528
-  bytes). The friction found while building it is recorded in
-  [dogfooding.md](dogfooding.md).
+  bytes at 1.0; 53,248 bytes after the 1.2 size pass). The friction found while
+  building it is recorded in [dogfooding.md](dogfooding.md).
 - Client bundle splitting, incremental compilation and a package registry were
   **not** added: dogfooding did not show a need, and the roadmap makes each
   conditional.
@@ -261,7 +261,7 @@ drop to raw Lua for an ordinary GMod library call. 1.0 froze the *contracts*;
   split files. `tests/split.test.ts`; details in
   [limitations.md](limitations.md). Not yet loaded by a real client.
 - **`examples/toolbox`.** A multi-file addon (shared catalog/locale, server
-  wallet and shop, client browser and HUD) whose client is ~111 KB and therefore
+  wallet and shop, client browser and HUD) whose client is ~116 KB and therefore
   exercises splitting in every `pnpm examples` run.
 
 **Status (1.1, implemented in the working tree, unreleased):** steps 1-7 are
@@ -296,7 +296,7 @@ implemented and step 8's compiler follow-up is in:
 
 These are ambient declarations only; no runtime wrapper is inserted and each
 call lowers directly to the GMod global. Verification in this checkout:
-`pnpm check` passes; `pnpm test` passes 167 tests (including the 1.2 UI tests);
+`pnpm check` passes; `pnpm test` passes 175 tests (including the 1.2 UI tests);
 `pnpm examples` builds 15 examples; `pnpm coverage` reports 2,719 members, 0 missing, 106 deprecated and
 4 menu-only exclusions. The new bindings are exercised by
 `tests/bindings-1-1.test.ts`, `tests/bindings-1-1-complete.test.ts` and their
@@ -386,8 +386,8 @@ on 2026-12-26 and steps 1–4 are implemented: HUD (`Ui`, `rgb`/`rgba`, `@Font`,
 `Ui.create`/`Ui.open` tracking and `W-PANEL-UNTRACKED`) and class-level 3D2D
 (`@Surface3D`, distance culling, world/billboard orientation, balanced
 `cam.Start3D2D`/`End3D2D`, dev error recovery and `ignoreZ` restore). Step 5's
-docs and examples are updated; the benchmark/runtime section targets remain
-measurement work (the current `@weld/ui` module is monolithic, see below).
+docs and examples are updated; `pnpm bench:ui` now records whole-bundle UI costs,
+but the design's separate small-section targets remain unmet (see below).
 Per the approved decisions in §15 of the design, `hover`/`pressed` cursor
 interaction and SENT-method surfaces are **not** shipped; they wait for the
 manual client checklist. Real-client engine verification is therefore still
@@ -400,19 +400,29 @@ Evidence in the working tree: compiler marker and diagnostics tests in
 mock-engine call-sequence/cleanup tests in `tests/derma.lua`,
 `tests/surface.lua` and the extended `tests/sdk.lua`; `examples/modern-hud`
 rewritten on the HUD API; `examples/derma-panel` rewritten as a typed `@Panel`
-window plus a `@Surface3D` sign. `pnpm check`, `pnpm test` (167 tests) and
-`pnpm examples` pass. No `Weld.toml`, lockfile or ABI change was made. The UI
-SDK is available as `@weld/ui` (and HUD helpers remain in `@weld/drawing`).
+window plus a `@Surface3D` sign. `pnpm check`, `pnpm test` (175 tests after
+the size pass; 167 at the 1.2 checkpoint) and `pnpm examples` pass. No
+`Weld.toml`, lockfile or ABI change was made. The UI SDK is available as
+`@weld/ui` (and HUD helpers remain in `@weld/drawing`).
 
 **Deviations recorded:** the `Ui` runtime is a shared helper in
-`@weld/drawing` (not compiler-inlined) and adds about 9 KB to addons that use
-the drawing runtime; the 1.2 surface-mode helpers grew `examples/modern-hud`
-from 30,121 to 30,686 bytes. `@weld/ui` is one runtime module, so a
-surface-only addon currently pulls the Derma classes too (the separate
-`PanelRegistry`/`Surface3DRuntime` size targets are not met as isolated
-sections). Composition with other HUD addons, resolution changes, reload-while-
-open, billboard handedness/blur and 3D2D depth state still require the owner's
-manual client check.
+`@weld/drawing` (not compiler-inlined). The SDK was split on 2026-12-27 so a
+UI-only addon no longer pulls `Draw`/`Screen` or the descriptor lualib, and
+`@weld/ui` is split by control with only value-used slices staged. The legacy
+`Draw`/`Screen` slices remain available, and `ui.raw` is the same table as
+`Draw` within the addon (the compiler includes `Draw` when a client `ui.raw`
+reference is found).
+`examples/modern-hud` is now 21,462 bytes (was 30,686 before the split);
+`pnpm bench:ui` records whole-bundle deltas of +11,550 B HUD, +32,102 B Derma
+and +11,811 B Surface3D. `@Surface3D` is compile-time-only and a surface-only
+addon does not pull the Derma runtime, but it still pays for the shared HUD
+runtime; Derma users carry only the used `@weld/ui` controls and panel runtime
+on top of that shared drawing runtime. The design's separate small-section
+targets (`UiRuntime` ~1.5 KB,
+`PanelRegistry` ~1 KB, `Surface3DRuntime` ~1.5 KB) remain unmet as isolated
+sections. Composition with other HUD addons, resolution changes,
+reload-while-open, billboard handedness/blur and 3D2D depth state still require
+the owner's manual client check.
 
 1. **Design review and spikes.** Resolve the open questions in design-ui.md §14:
    `@Panel` lowering (emit-and-copy vs staged object literal), field decorators

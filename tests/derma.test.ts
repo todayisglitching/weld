@@ -122,6 +122,20 @@ test("Derma panels lower @Panel definitions, fields, props and fonts", () => {
     assert.doesNotMatch(graph.server.files.get("m0.ts") ?? "", /ShopWindow/)
 })
 
+test("Derma controls outside the used set stay out of the client bundle", t => {
+    const dir = project(fixtureSource)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    const out = build(p, { release: true })
+    const client = readFileSync(join(out.dir, "lua/weld_dermatest/client.lua"), "utf8")
+    for (const used of ["DFrame", "DButton", "DLabel"]) assert.match(client, new RegExp(used))
+    for (const unused of ["DListView", "DComboBox", "DHTML", "DCheckBox", "DNumSlider", "DModelPanel",
+        "DPropertySheet", "DScrollPanel", "DTextEntry", "DImage", "DProgress"]) {
+        assert.doesNotMatch(client, new RegExp(unused), unused)
+    }
+    assert.doesNotMatch(client, /__TS__(?:ObjectDefineProperty|SetDescriptor|DescriptorGet|DescriptorSet|CloneDescriptor)/)
+})
+
 test("Derma diagnostics report literal, panel and cleanup problems", () => {
     const cases: [string, string, RegExp][] = [
         ["constructor", `import { Client } from "@weld/core"
@@ -190,6 +204,36 @@ test("Derma diagnostics report literal, panel and cleanup problems", () => {
     `).warnings.filter(w => w.code === "W-PANEL-UNTRACKED")
     assert.equal(warning.length, 1, JSON.stringify(warning))
     assert.match(warning[0].message, /Root vgui\.Create/)
+})
+
+test("UI barrel keeps namespace access and ignores unreachable files", t => {
+    const dynamicDir = project(`import { Addon, Client, Command } from "@weld/core"
+        import * as UI from "@weld/ui"
+        @Client() @Addon({ name: "Dyn" }) export class Dyn {
+            @Command("dyn_panel") run() { print(UI["DFrame"]) }
+        }
+    `)
+    t.after(() => rmSync(dynamicDir, { recursive: true, force: true }))
+    const dynamicProject = resolveProject(dynamicDir, { offline: true })[0]
+    const dynamicOut = build(dynamicProject, { release: true })
+    const dynamicClient = readFileSync(join(dynamicOut.dir, "lua/weld_dermatest/client.lua"), "utf8")
+    assert.match(dynamicClient, /____exports\.DFrame/)
+    assert.doesNotMatch(dynamicClient, /____exports\.DListView/)
+
+    const staleDir = project(`import { Addon, Client, Command } from "@weld/core"
+        import { DFrame, Ui } from "@weld/ui"
+        @Client() @Addon({ name: "Used" }) export class Used {
+            @Command("used_panel") run() { Ui.create(DFrame) }
+        }
+    `, { "stale.ts": `import { DListView } from "@weld/ui"
+        export const stale = DListView
+    ` })
+    t.after(() => rmSync(staleDir, { recursive: true, force: true }))
+    const staleProject = resolveProject(staleDir, { offline: true })[0]
+    const staleOut = build(staleProject, { release: true })
+    const staleClient = readFileSync(join(staleOut.dir, "lua/weld_dermatest/client.lua"), "utf8")
+    assert.match(staleClient, /____exports\.DFrame/)
+    assert.doesNotMatch(staleClient, /____exports\.DListView/)
 })
 
 test("Derma panels create, track, replace and clean up in the mock engine", t => {

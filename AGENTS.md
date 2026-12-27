@@ -20,6 +20,7 @@ Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3
 - `pnpm examples` — release build of the 15-example workspace (`Weld.toml`).
 - `pnpm coverage` — offline roadmap 1.1 coverage report against the pinned wiki snapshot (`scripts/gmod-api-snapshot.json`); non-zero on missing non-deprecated/non-excluded names.
 - `pnpm bench` — benchmarks (`tests/benchmarks/run.ts`); only for perf/size changes.
+- `pnpm bench:ui` — minimal HUD/Derma/Surface3D bundle-size probe (`tests/benchmarks/ui.ts`).
 - `pnpm acceptance` — real GMod Docker server; mutates it. Run only if the user asks.
 - CI (`.github/workflows/ci.yml`): `pnpm check` + `pnpm test` (Linux), `pnpm check` (Windows).
 - `packages/core`, `drawing`, `network`, `ui` are SDK sources compiled into user projects; they are NOT in root `tsconfig.json` — verify via tests/examples build.
