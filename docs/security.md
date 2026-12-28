@@ -16,8 +16,9 @@ manager. This document records what Weld 1.0 does and does not protect.
 - The built addon runs with the same authority as any other Lua addon in
   Garry's Mod. `_G.WELD_ABI_2`, hook IDs and command names are coordination
   conventions, not a security boundary.
-- The build machine and `$WELD_HOME/git` cache are trusted local state. A local
-  attacker who can edit them can change built output.
+- The build machine and `$WELD_HOME/git` object store are trusted local state. Extracted checkout files are verified against
+  the pinned Git object IDs on reuse. A local attacker who can change the compiler,
+  Git object store, or build process itself is outside this trust boundary.
 - End users need no Node.js, TypeScript or Weld runtime. A built addon contains
   ordinary Lua and assets.
 
@@ -28,7 +29,7 @@ manager. This document records what Weld 1.0 does and does not protect.
 | Git dependency URLs | Only HTTPS and local repositories; HTTPS URLs with embedded credentials, query strings or fragments are rejected; protocol allowlist is set for Git. |
 | Git revisions | Revision names are syntax-limited and may not contain `..`; resolved revisions are full 40-character SHA-1 pins in `Weld.lock`. |
 | Git materialization | Only regular files from Git objects are extracted. Symlinks, submodules, special files, `.git` path components and escaping paths are rejected. No checkout hooks or install scripts run. |
-| Cache limits | Git tree listing is bounded (8 MiB) and blob batch output is bounded (64 MiB). |
+| Cache limits and integrity | Git tree listing is bounded (8 MiB) and blob batch output is bounded (64 MiB). Cached regular files are verified against pinned blob IDs; additions, symlinks, deletions and changes are rejected. |
 | Workspace/path containment | Workspace members, entries, outputs and path dependencies must resolve inside their allowed roots; real paths are checked to reject symlink escapes. |
 | Assets | Only regular files under the supported asset directories are copied. Links, hidden files, scripts and unknown top-level asset kinds are rejected. |
 | Build output | Output is assembled in a temporary directory and swapped atomically; existing unmanaged or edited output is not overwritten. Release output is deterministic. |

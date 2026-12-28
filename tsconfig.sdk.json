@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "types": [],
+    "lib": ["ES2020"],
+    "moduleDetection": "force",
+    "noUncheckedSideEffectImports": true
+  },
+  "files": ["packages/core/native.d.ts"],
+  "include": [
+    "packages/core/**/*.ts",
+    "packages/drawing/**/*.ts",
+    "packages/network/**/*.ts",
+    "packages/ui/**/*.ts",
+    "packages/store/**/*.ts",
+    "packages/config/**/*.ts",
+    "packages/i18n/**/*.ts"
+  ]
+}

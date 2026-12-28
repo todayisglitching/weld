@@ -1,7 +1,8 @@
 import ts from "typescript"
 import semver from "semver"
 import path from "node:path"
-import { decorators, fail, packages, symbol as resolveSymbol } from "./graph.ts"
+import { decorators, fail, symbol as resolveSymbol } from "./realms.ts"
+import { packages } from "./project.ts"
 
 function literal(arg: ts.Expression | undefined, n: ts.Node) {
   if (!arg || !ts.isStringLiteral(arg) || !/^[a-zA-Z0-9._:/+-]+$/.test(arg.text))

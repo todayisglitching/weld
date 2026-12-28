@@ -69,7 +69,7 @@ engine lifetime. See [CLI](cli.md), [stability](stability.md) and [limitations](
 - Real client/server versioned RPC returned 42; real native/managed commands;
   real Derma creation and programmatic button interaction at 1280×720.
   No Weld error markers in those two sessions.
-- Full API coverage gate against checked-in snapshot, deterministic large
+- API member-name inventory gate against checked-in snapshot (not signature or engine behavior coverage), deterministic large
   build/map probes, bilingual docs and npm packaging.
 
 The actual test used one human and zero bots, not 64/128 real clients.

@@ -3,6 +3,9 @@ import { createHash } from "node:crypto"
 import {
   closeSync,
   existsSync,
+  lstatSync,
+  readFileSync,
+  readdirSync,
   mkdirSync,
   openSync,
   mkdtempSync,
@@ -33,7 +36,7 @@ function unsafeSegment(segment: string): boolean {
 
 // Extract only regular files from Git objects. This bypasses checkout hooks,
 // smudge filters, submodules and symlinks, including links outside the cache.
-function extract(repo: string, commit: string, dest: string): void {
+function gitFiles(repo: string, commit: string) {
   const paths = execFileSync("git", ["--git-dir", repo, "ls-tree", "-r", "-z", commit], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -61,6 +64,49 @@ function extract(repo: string, commit: string, dest: string): void {
       seen.add(key)
     }
   }
+  return files
+}
+
+/** An extracted checkout lives in a mutable filesystem. Validate bytes against
+ * the pinned Git object IDs, not against a receipt writable beside the files.
+ * Do not follow links or read unbounded files from a damaged cache. */
+function verifyCheckout(repo: string, commit: string, dir: string): void {
+  const invalid = (name: string): never => {
+    throw Error(`Git cache checkout ${commit} is modified or incomplete (${name}). Move aside the cached checkout at ${dir} and retry.`)
+  }
+  if (!lstatSync(dir, {throwIfNoEntry:false})?.isDirectory()) invalid("checkout root")
+  const expected = new Map(gitFiles(repo, commit).map((file) => [file.path, file.hash]))
+  const directories = new Set<string>()
+  for (const file of expected.keys()) {
+    const parts = file.split("/")
+    for (let i=1;i<parts.length;i++) directories.add(parts.slice(0,i).join("/"))
+  }
+  let total = 0
+  function visit(base: string, relativeName = "") {
+    for (const child of readdirSync(base, {withFileTypes:true})) {
+      const name = relativeName ? relativeName + "/" + child.name : child.name
+      const file = join(base, child.name)
+      const stat = lstatSync(file)
+      if (stat.isDirectory()) {
+        if (!directories.has(name)) invalid(name)
+        visit(file,name)
+        continue
+      }
+      if (!stat.isFile() || !expected.has(name)) invalid(name)
+      total += stat.size
+      if (total > 64 << 20) invalid("size limit")
+      const data = readFileSync(file)
+      const hash = createHash("sha1").update(`blob ${data.length}\0`).update(data).digest("hex")
+      if (hash !== expected.get(name)) invalid(name)
+      expected.delete(name)
+    }
+  }
+  visit(dir)
+  if (expected.size) invalid(expected.keys().next().value!)
+}
+
+function extract(repo: string, commit: string, dest: string): void {
+  const files = gitFiles(repo, commit)
   const tmp = mkdtempSync(dest + ".")
   let pos = 0
   try {
@@ -139,7 +185,11 @@ export function checkout(
       },
     ).trim()
   let commit = pin ?? (commitPattern.test(rev) ? rev : undefined)
-  if (commit && existsSync(join(base, commit))) return { source, dir: join(base, commit), commit }
+  if (commit && existsSync(join(base, commit))) {
+    const dir = join(base, commit)
+    verifyCheckout(repo, commit, dir)
+    return { source, dir, commit }
+  }
   if (offline) {
     try {
       commit = git("rev-parse", "--verify", (commit ?? ref) + "^{commit}")
@@ -160,5 +210,6 @@ export function checkout(
   if (!commitPattern.test(commit)) throw Error("Expected Git SHA-1 repository")
   const dir = join(base, commit)
   if (!existsSync(dir)) extract(repo, commit, dir)
+  verifyCheckout(repo, commit, dir)
   return { source, dir, commit }
 }

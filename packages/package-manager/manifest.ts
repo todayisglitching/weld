@@ -103,6 +103,7 @@ function readAddonMetadata(dir: string, data: Table): AddonMetadata | undefined 
     const preview = resolve(dir, metadataString(source.preview, "addon.preview", 512))
     if (!below(dir, preview) || !existsSync(preview))
       throw Error("addon.preview must be an existing file inside the package")
+    contained(dir, preview, "addon.preview")
     if (!lstatSync(preview).isFile())
       throw Error("addon.preview must be a regular file, not a link or directory")
     if (!/^\.(png|jpe?g|webp)$/i.test(extname(preview)))

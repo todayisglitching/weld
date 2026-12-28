@@ -257,6 +257,7 @@ function assemble(
         value: JSON.stringify(
           {
             sources: { ...part.sources, main: p.entry },
+            sourceEdits: part.sourceEdits,
             offset: prefix.split("\n").length - 1,
             map: "lua-cache/" + key + ".lua.map",
             ...(lineMap ? { files: lineMap } : {}),

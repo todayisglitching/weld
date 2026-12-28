@@ -48,7 +48,7 @@
     "docs:build": "pnpm --dir website build",
     "docs:preview": "pnpm --dir website preview",
     "prepack": "node scripts/build-package.mjs",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && tsc -p tsconfig.sdk.json",
     "coverage": "node scripts/gmod-coverage.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "examples": "node bin/weld.mjs build --release",
