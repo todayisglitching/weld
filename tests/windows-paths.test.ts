@@ -7,6 +7,7 @@ import { resolveProject } from "../packages/package-manager/index.ts"
 import { build, clean } from "../packages/compiler/index.ts"
 
 const source = `
+import "./only.server"
 import { Addon, Hook, Logger, Server, type Player } from "@weld/core";
 @Addon({ name: "path-probe" })
 export class Probe {
@@ -33,12 +34,16 @@ test("Windows/mixed-separator paths build a deterministic addon and clean it", (
     `[package]\nname = "path-probe"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`,
   )
   writeFileSync(join(project, "src", "index.ts"), source)
+  writeFileSync(join(project, "src", "only.server.ts"), 'print("server-only marker")')
   const p = resolveProject(project, { offline: true })[0]
   const first = build(p)
   assert.equal(first.cached, false)
   const output = first.dir
   assert.ok(existsSync(join(output, "addon.json")))
   const server = readFileSync(join(output, "lua", "weld_path-probe", "server.lua"), "utf8")
+  const client = readFileSync(join(output, "lua", "weld_path-probe", "client.lua"), "utf8")
+  assert.match(server, /server-only marker/)
+  assert.doesNotMatch(client, /server-only marker|path probe joined/)
   assert.match(server, /path probe ready/)
   assert.match(server, /path probe joined/)
   assert.doesNotMatch(server, /[/\\]src[/\\]index\.ts/) // no absolute source path leaked
