@@ -5,7 +5,7 @@ const hooks = readFileSync(new URL("../../docs/hooks.md", import.meta.url), "utf
   .split("\n")
   .filter((line) => line.startsWith("| ["))
   .join("\n")
-const base = process.env.WELD_BASE || "/weld/"
+const base = process.env.WELD_BASE || "/"
 const repo = "https://github.com/todayisglitching/weld"
 
 function locale(ru) {
