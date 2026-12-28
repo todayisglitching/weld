@@ -65,6 +65,8 @@ export interface Vector {
   /** @deprecated Use Dot. */
   DotProduct(otherVector: Vector): number
   Cross(otherVector: Vector): Vector
+  /** Converts normalized RGB components (0–1) into a color. */
+  ToColor(): GameColor
   /** Mutates this vector in place. */
   Add(vector: Vector): void
   /** Mutates this vector in place. */
@@ -124,6 +126,8 @@ export interface Angle {
   Zero(): void
   /** Rotates this angle in place around the given axis. */
   RotateAroundAxis(axis: Vector, rotation: number): void
+  /** Snaps one component in place and returns this angle. */
+  SnapTo(axis: "p" | "pitch" | "y" | "yaw" | "r" | "roll", degrees: number): Angle
   /** @weldAccessor __weld_IsZero */
   readonly IsZero: Accessor<boolean>
   /** @customName IsZero */

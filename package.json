@@ -55,7 +55,8 @@
     "bench": "node tests/benchmarks/run.ts",
     "bench:ui": "node tests/benchmarks/ui.ts",
     "acceptance": "node tests/acceptance/run.ts",
-    "bench:large": "node tests/benchmarks/large.ts"
+    "bench:large": "node tests/benchmarks/large.ts",
+    "sdk:update": "node scripts/gmod-sdk-update.ts"
   },
   "dependencies": {
     "typescript": "5.9.3",
