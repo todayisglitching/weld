@@ -1,5 +1,7 @@
 # Packages and workspaces
 
+> The [package walkthrough](../website/packages.md) explains when to choose a library or plugin and how to reproduce a locked build. This reference describes the complete manifest and resolver contract.
+
 Weld uses TOML manifests and a JSON lockfile. Start from the Weld checkout
 with the CLI installed on `PATH`. The two example packages below already exist.
 
@@ -114,7 +116,7 @@ warnings-as-errors = true
 or pass `--warnings-as-errors` on the command line. The failure happens before
 any output is written, so a rejected build cannot replace `dist/`.
 
-## Add, remove and update## Add, remove and update
+## Add, remove and update
 
 From a standalone addon, with a sibling library named `shared-library`:
 

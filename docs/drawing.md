@@ -1,5 +1,7 @@
 # Drawing a HUD
 
+> Start with [HUD and Derma](../website/ui.md), which embeds the actual example sources. This reference covers the drawing helpers, coordinate systems, UI state and 3D2D contracts.
+
 Use `@weld/drawing` in client code. [Modern HUD](../examples/modern-hud/src/index.ts) shows the 1.2 HUD API end to end. The older `Draw`/`Screen` helpers remain available and are described below.
 
 ## HUD API (1.2)

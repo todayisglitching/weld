@@ -91,6 +91,8 @@ test("the root package is publishable and ships a runnable compiled CLI", () => 
     "npm-dist/packages/compiler/release-maps.js",
     "npm-dist/packages/ui/flex.ts",
     "npm-dist/packages/ui/surface-hit.ts",
+    "website/public/weld-icon.png",
+    "website/ru/packages.md",
     "website/ru/ui.md",
     "website/network.md",
     "docs/architecture.md",

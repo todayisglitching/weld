@@ -46,7 +46,7 @@ A newly created project contains:
 | File | Meaning |
 | --- | --- |
 | `Weld.toml` | The single source of truth for package metadata, dependencies, build and deployment |
-| `src/index.ts` | Entry module with a typed server hook from the selected template |
+| `src/index.ts` | Entry module with ordinary native TypeScript by default; `--sdk` selects a typed server-hook template |
 | `tsconfig.json` | Generated TypeScript/LSP configuration. Do not edit it; `weld` regenerates it after dependency changes |
 | `.zed/settings.json`, `.zed/tasks.json` | Zed language server and task configuration |
 | `.gitignore` | Ignores `dist/`, `.weld/` and the generated `tsconfig.json` |
@@ -57,7 +57,16 @@ If you intentionally maintain your own `tsconfig.json`, Weld will preserve it
 and stop with an explanatory error instead of overwriting a non-Weld file.
 Rename that file or delete the generated one before running a Weld command.
 
-The default entry shows the intended style:
+The default native entry uses the engine API directly:
+
+```ts
+print("my-addon ready")
+concommand.Add("my-addon", () => print("Hello from my-addon!"))
+```
+
+If you prefer managed decorators, run `weld add weld-core` in the same project
+(or use `weld new my-addon --sdk` at initial creation). Replace the native entry
+with this optional SDK example:
 
 <!-- weld-check -->
 ```ts
@@ -101,7 +110,7 @@ weld build --release
 
 Development builds keep comments and source maps and write metadata for
 mapping generated lines back to TypeScript under `.weld/`. Release builds
-strip comments and source maps. TSTL includes only the Lua helpers a bundle
+strip comments and source maps by default; use `--keep-maps` to archive maps privately. TSTL includes only the Lua helpers a bundle
 needs; the `[build] optimization` setting controls the helper import style
 (see [packages.md](packages.md#manifest)). Both builds are type-checked
 strictly and both run the realm analysis.
@@ -136,11 +145,11 @@ Development builds keep source maps. If Garry's Mod reports a Lua error such as
 back to TypeScript:
 
 ```sh
-weld map-error lua/weld_my_addon/server.lua:412
+weld map-error lua/weld_my-addon/server.lua:412
 ```
 
 Runtime/bootstrap lines are reported as runtime code, not user source. Release
-builds strip source maps, so map errors from development builds. To make
+builds strip source maps by default; preserve them privately with `--keep-maps` and map a released error using its recorded build ID. To make
 compiler warnings fatal, pass `--warnings-as-errors` or set
 `[build] warnings-as-errors = true` in `Weld.toml`.
 

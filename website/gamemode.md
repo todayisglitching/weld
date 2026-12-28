@@ -1,10 +1,12 @@
 # Gamemodes
 
+A gamemode is another output type of the compiler, not a different framework. Start from the sandbox-derived example; select the base intentionally and build your own gameplay rules.
+
 ## Create a mode
 
 ```sh
-weld new city-rp --type gamemode
-cd city-rp
+weld new my-mode --type gamemode
+cd my-mode
 ```
 
 Add this optional table to `Weld.toml`. Install the base separately. Both loaders inherit the same base. Omitted values default to `sandbox`, the package name and `other`.
@@ -12,17 +14,19 @@ Add this optional table to `Weld.toml`. Install the base separately. Both loader
 ```toml
 [gamemode]
 base = "sandbox"
-title = "City RP"
-category = "Roleplay"
+title = "My Mode"
+category = "other"
 ```
 
 ## Spawn a player
 
 Replace `src/index.ts` with the minimal example. The loadout hook grants weapons. The join hook sends a welcome message.
 
+::: details Source: index.ts
 <<< @/../examples/minimal-gamemode/src/index.ts
+:::
 
-Run `weld build --release`. Look under `dist/city-rp/gamemodes/city_rp/` for the descriptor and loaders. For a full round loop explore `examples/arena`. Its scores live in memory.
+Run `weld build --release`. Look under `dist/my-mode/gamemodes/my_mode/` for the descriptor and loaders. For a full round loop explore `examples/arena`. Its scores live in memory.
 
 ## GM methods and operator settings
 

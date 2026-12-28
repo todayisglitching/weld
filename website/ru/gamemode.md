@@ -1,10 +1,12 @@
 # Игровые режимы
 
+Игровой режим — другой тип результата компилятора, а не отдельный фреймворк. Начните с примера на основе Sandbox; явно выбирайте базовый режим и создавайте собственные правила игры.
+
 ## Создание режима
 
 ```sh
-weld new city-rp --type gamemode
-cd city-rp
+weld new my-mode --type gamemode
+cd my-mode
 ```
 
 Добавьте в `Weld.toml` необязательную таблицу. Базовый режим установите отдельно. Оба загрузчика используют одну базу. Значения по умолчанию — `sandbox`, имя пакета и `other`.
@@ -12,17 +14,19 @@ cd city-rp
 ```toml
 [gamemode]
 base = "sandbox"
-title = "City RP"
-category = "Roleplay"
+title = "My Mode"
+category = "other"
 ```
 
 ## Появление игрока
 
 Замените `src/index.ts` минимальным примером. Один хук выдаёт оружие, второй приветствует игрока при входе.
 
+::: details Исходник: index.ts
 <<< @/../examples/minimal-gamemode/src/index.ts
+:::
 
-Выполните `weld build --release`. Описание и загрузчики появятся в `dist/city-rp/gamemodes/city_rp/`. Полный цикл раунда показан в `examples/arena`. Очки хранятся в памяти.
+Выполните `weld build --release`. Описание и загрузчики появятся в `dist/my-mode/gamemodes/my_mode/`. Полный цикл раунда показан в `examples/arena`. Очки хранятся в памяти.
 
 ## Методы GM и настройки
 

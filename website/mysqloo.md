@@ -1,5 +1,7 @@
 # MySQL with MySQLOO
 
+Use this only when an external MySQL database is part of your server design. For a first addon prefer [SQLite](./storage). The safe first experiment is the read-only probe below; no write deployment is claimed verified.
+
 `libraries/mysqloo` is a separate server library. Only addons that declare
 `weld-mysqloo` include it. [SQLite](./storage) and the [F4 example](./inventory)
 keep their existing storage. There is no automatic conversion.
@@ -55,9 +57,13 @@ on demand and runs only `SELECT ? AS marker`. It ignores player calls.
 
 The path is relative to the consumer's manifest. Here is the full probe.
 
+::: details Source: Weld.toml
 <<< @/../libraries/examples/mysql-probe/Weld.toml
+:::
 
+::: details Source: index.server.ts
 <<< @/../libraries/examples/mysql-probe/src/index.server.ts
+:::
 
 Use one long-lived `MySQL` per connection. Pass values as parameters.
 Keep SteamID64 and other exact large integers as strings. Use `SQL_NULL`
@@ -77,7 +83,9 @@ db.query<{ balance: number }>(
 callback runs. On success it returns empty rows and zero affected count.
 For replay protection install the following optional table once as a schema administrator.
 
+::: details Source: receipts.sql
 <<< @/../libraries/mysqloo/receipts.sql
+:::
 
 ```ts
 db.transactionOnce(orderKey, [

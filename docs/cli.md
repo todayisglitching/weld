@@ -1,5 +1,7 @@
 # CLI reference
 
+> New to Weld? Follow the [quick start](../website/start.md) and [troubleshooting guide](../website/cli.md). Use this page when you need exact flags, behavior or failure semantics.
+
 The `weld` binary is [`bin/weld.mjs`](../bin/weld.mjs). It runs on Node.js
 22.18+ and resolves commands relative to the current working directory unless
 stated otherwise. Unknown commands, unknown flags and unexpected positional

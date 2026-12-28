@@ -1,5 +1,7 @@
 # MySQL через MySQLOO
 
+Используйте это только если архитектуре сервера действительно нужна внешняя база MySQL. Для первого аддона предпочтителен [SQLite](./storage). Начните с описанного ниже запроса без записи; проверка реальной установки с записью не заявлена.
+
 `libraries/mysqloo` — отдельная серверная библиотека. Она попадает только
 в аддоны с зависимостью `weld-mysqloo`. [SQLite](./storage) и [пример F4](./inventory)
 продолжают работать по прежней схеме. Автоматического переноса данных нет.
@@ -57,9 +59,13 @@ node ../../../bin/weld.mjs build --release --offline --locked
 
 Путь к библиотеке задаётся относительно манифеста аддона. Ниже весь пример проверки.
 
+::: details Исходник: Weld.toml
 <<< @/../libraries/examples/mysql-probe/Weld.toml
+:::
 
+::: details Исходник: index.server.ts
 <<< @/../libraries/examples/mysql-probe/src/index.server.ts
+:::
 
 Используйте один долгоживущий экземпляр `MySQL` на соединение.
 Передавайте значения параметрами. Для SteamID64 и других больших целых
@@ -81,7 +87,9 @@ db.query<{ balance: number }>(
 и ноль в поле `affected`. Для защиты от повторов администратор схемы один раз
 создаёт дополнительную таблицу.
 
+::: details Исходник: receipts.sql
 <<< @/../libraries/mysqloo/receipts.sql
+:::
 
 ```ts
 db.transactionOnce(orderKey, [

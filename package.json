@@ -1,6 +1,27 @@
 {
   "name": "weld-gmod",
   "version": "2.0.0",
+  "description": "Native-first TypeScript to GLua compiler and Cargo-inspired CLI for Garry's Mod addons and gamemodes.",
+  "keywords": [
+    "garrys-mod",
+    "gmod",
+    "glua",
+    "lua",
+    "typescript",
+    "typescript-to-lua",
+    "transpiler",
+    "compiler",
+    "addon"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/todayisglitching/weld.git"
+  },
+  "homepage": "https://github.com/todayisglitching/weld#readme",
+  "bugs": {
+    "url": "https://github.com/todayisglitching/weld/issues"
+  },
+  "author": "todayisglitching",
   "type": "module",
   "files": [
     "bin",
@@ -8,6 +29,7 @@
     "docs/*.md",
     "website/*.md",
     "website/ru/*.md",
+    "website/public/weld-icon.png",
     "libraries/*/README.md",
     "!docs/work-queue-2.0.md",
     "README.md",

@@ -1,5 +1,7 @@
 # Security review and threat model
 
+> Weld builds source; it is not an addon sandbox. Read the [package walkthrough](../website/packages.md) and this threat model before taking dependencies from a new source.
+
 Weld is a build-time tool and a generated GLua runtime. It is not an anti-cheat
 system, a sandbox, a plugin registry with signatures or a runtime package
 manager. This document records what Weld 1.0 does and does not protect.

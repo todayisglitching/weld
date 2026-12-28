@@ -1,5 +1,7 @@
 # Performance measurements
 
+> Treat the following as reproducible build and mock-VM measurements, not guaranteed game FPS or multiplayer throughput. The [2.0 acceptance record](release-notes-2.0.md) distinguishes actual engine/client checks from these benchmarks.
+
 From the repository root with dependencies installed, run:
 
 ```sh

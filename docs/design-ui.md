@@ -1,5 +1,7 @@
 # Design: UI, HUD, Derma and 3D2D
 
+> Start with the [interactive UI guide](../website/ui.md), then look at this design reference for the detailed API and lifecycle choices. Runtime tests and mock measurements are not visual performance claims.
+
 Status: **approved** (2026-12-26) and **implemented in the working tree**
 (unreleased). The open questions in §14 are resolved by the approved decisions
 in §15. Interaction and SENT-method surfaces are deferred as recorded in §15.

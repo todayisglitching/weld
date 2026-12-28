@@ -1,5 +1,7 @@
 # Networking
 
+> Start with [the networking walkthrough](../website/network.md) for actual snapshot and shop source. This detailed reference covers wire bounds, rate limits and RPC behavior; gameplay authorization remains server-owned.
+
 Declare each channel once at module scope in a shared module so that both ends agree on the schema. The server calls [util.AddNetworkString](https://wiki.facepunch.com/gmod/util.AddNetworkString) automatically. Weld prefixes the channel with the addon ID, inserts a dot and lowercases the result. The SDK limits the resulting name to 127 bytes. Message names should be short stable ASCII identifiers.
 
 <!-- weld-check -->

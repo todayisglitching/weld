@@ -1,10 +1,14 @@
 # HUD and Derma
 
+Build only the UI you need: `weld-drawing` for HUD/3D2D drawing, `weld-ui` for reusable Derma controls. The examples below are actual source files. Start with a HUD, then open a virtual list, then inspect the gallery. Browser demos are illustrations, not GMod performance measurements.
+
 ## Draw a HUD
 
 Use `@HudPaint` for frame-driven drawing. Place colors and fonts on the class. `ui.at` sets the anchor for subsequent calls. HUD coordinates use a 1920 × 1080 reference viewport.
 
+::: details Source: index.ts
 <<< @/../examples/modern-hud/src/index.ts
+:::
 
 ## Build a job browser
 
@@ -21,6 +25,10 @@ Install `examples/derma-panel` and run `weld_jobs`. Switch the filter from **В�
 
 ## Virtual lists and grids
 
+The interactive browser demo below uses separate web components; it illustrates search and recycling, not actual GMod frame timing.
+
+<JobListDemo />
+
 Run `weld_jobs_stress` with 1,500 generated entries. Scroll to the bottom,
 select #1500 and search for `#1500`. Clear the search. The selection survives
 even as the panel displays other jobs. The web demo uses a separate browser
@@ -35,7 +43,9 @@ for this example. Actual rendering costs require a client test.
 
 See [state and motion](./motion) for an example of subscriptions and notifications.
 
+::: details Source: jobs.client.ts
 <<< @/../examples/derma-panel/src/jobs.client.ts
+:::
 
 ## Scoreboard
 
@@ -45,7 +55,9 @@ while open, updates on change and retains the scroll position. The stress
 test uses at most 12 recycled row panels; actual frame times are unmeasured.
 The commands do not change the default scoreboard.
 
+::: details Source: scoreboard.client.ts
 <<< @/../examples/derma-panel/src/scoreboard.client.ts
+:::
 
 ## Product catalog
 
@@ -55,7 +67,9 @@ Enter to select the first result. Set `weld_catalog_scale 1.2` and reopen to
 change geometry and fonts. `styleInput`, `paintCard`, `layoutWrap` and `uiScale`
 are optional helpers; native inputs remain available. No purchases are sent.
 
+::: details Source: products.client.ts
 <<< @/../examples/derma-panel/src/products.client.ts
+:::
 
 ## Check the result
 
@@ -77,7 +91,9 @@ axis with `cross`. Oversized bases shrink proportionally. Resolve
 `typography` and `breakpoint` on resize. Pass a font getter to `styleButton`
 to change fonts without recreating the button.
 
+::: details Source: gallery.client.ts
 <<< @/../examples/derma-panel/src/gallery.client.ts
+:::
 
 ## 3D2D pointer
 

@@ -12,6 +12,7 @@ function locale(ru) {
   const prefix = ru ? "/ru/" : "/"
   const entry = (slug, en, label) => ({ link: prefix + slug, text: ru ? label : en })
   const start = entry("start", "Quick start", "Быстрый старт")
+  const packages = entry("packages", "Packages", "Пакеты")
   const ui = entry("ui", "HUD & Derma", "HUD и Derma")
   const storage = entry("storage", "SQLite storage", "SQLite-хранилище")
   const hooks = entry("hooks", "Hook reference", "Справочник хуков")
@@ -22,12 +23,13 @@ function locale(ru) {
       ? "Аддоны и игровые режимы Garry’s Mod на TypeScript"
       : "TypeScript addons and gamemodes for Garry’s Mod",
     themeConfig: {
-      nav: [start, ui, storage, hooks],
+      nav: [start, packages, ui, hooks],
       sidebar: [
         {
           text: ru ? "Разработка" : "Development",
           items: [
             start,
+            packages,
             entry("realms", "Client and server", "Клиент и сервер"),
             entry("services", "Services & plugins", "Сервисы и плагины"),
             entry("cami", "Permissions and CAMI", "Права и CAMI"),
@@ -63,7 +65,7 @@ export default defineConfig({
   title: "Weld",
   base,
   locales: { root: locale(false), ru: locale(true) },
-  head: [["link", { rel: "icon", href: base + "mark.svg" }]],
+  head: [["link", { rel: "icon", href: base + "weld-icon.png" }]],
   markdown: {
     config(md) {
       md.core.ruler.before("normalize", "weld-hooks", (state) => {
@@ -72,7 +74,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: "/mark.svg",
+    logo: "/weld-icon.png",
     socialLinks: [{ icon: "github", link: repo }],
     search: {
       provider: "local",
