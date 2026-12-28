@@ -1,0 +1,8 @@
+[package]
+name = "weld-mysqloo"
+version = "0.1.0"
+type = "library"
+entry = "src/index.server.ts"
+
+[dependencies]
+weld-core = "0.1"

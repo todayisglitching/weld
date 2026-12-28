@@ -1,4 +1,8 @@
-# Roadmap for Weld 0.5–1.2 (0.5–1.0 complete; 1.1 and 1.2 implemented in working tree, unreleased)
+# Weld roadmap
+
+[Next milestones after 1.2](#next-milestones-after-12) track the current UI,
+build, data and gamemode work. The original 0.5–1.2 roadmap follows.
+Versions 1.1 and 1.2 are implemented in the working tree and unreleased.
 
 This roadmap is directional, not a schedule. It is ordered by what a person
 writing a real Garry's Mod addon in TypeScript needs next, not by internal
@@ -209,7 +213,7 @@ themselves, and all client behaviour waits for the owner's manual checklist.
   user would: server round state, bundled DI, ConVars, four commands, typed
   networking v2 in both directions, a client HUD and a Derma panel, split into
   shared/server/client files. It builds inside the 64 KB client guard (48,528
-  bytes at 1.0; 53,248 bytes after the 1.2 size pass). The friction found while
+  bytes at 1.0; 53,349 bytes after the 1.2 size pass and runtime fixes). The friction found while
   building it is recorded in [dogfooding.md](dogfooding.md).
 - Client bundle splitting, incremental compilation and a package registry were
   **not** added: dogfooding did not show a need, and the roadmap makes each
@@ -237,11 +241,9 @@ themselves, and all client behaviour waits for the owner's manual checklist.
 - **Shipped:** updated size and performance baselines in
   [performance.md](performance.md), recorded after the runtime-section change.
 - **Partial by design:** "full acceptance run on server and client" and
-  "cross-platform CI". The server acceptance stand was attempted for this
-  release but could not complete in this environment because the Docker
-  addons directory is mounted read-only; its cleanup passed and the server
-  booted clean. The client side remains the owner's manual checklist because
-  this checkout has no automated client harness. Windows CI covers
+  "cross-platform CI". The original 1.0 run hit a read-only
+  mount. The current checkout passed server acceptance on an isolated Docker
+  copy on 2026-12-27. Client checks remain manual. Windows CI covers
   `pnpm check` and the Node-only path/build smoke test; the full Lua suite runs
   on Linux. Both gaps are stated in [limitations.md](limitations.md) rather than
   claimed as done.
@@ -296,14 +298,13 @@ implemented and step 8's compiler follow-up is in:
 
 These are ambient declarations only; no runtime wrapper is inserted and each
 call lowers directly to the GMod global. Verification in this checkout:
-`pnpm check` passes; `pnpm test` passes 175 tests (including the 1.2 UI tests);
+`pnpm check` passes; `pnpm test` passes 177 tests (including the 1.2 UI tests);
 `pnpm examples` builds 15 examples; `pnpm coverage` reports 2,719 members, 0 missing, 106 deprecated and
 4 menu-only exclusions. The new bindings are exercised by
 `tests/bindings-1-1.test.ts`, `tests/bindings-1-1-complete.test.ts` and their
-Lua 5.1/LuaJIT mock engines. Real GMod server/client engine checks did not run
-in this environment (the Docker addons directory is read-only and
-`pnpm acceptance` is not run here); server probes and the real-client
-`examples/toolbox` load remain open.
+Lua 5.1/LuaJIT mock engines. The Docker server acceptance run covers selected
+engine bindings. Full coverage of the 1.1 additions and a separately recorded
+real-client `examples/toolbox` load remain open.
 
 **Measured gap at the start of 1.1 (from `packages/core`):** only 14 namespaces
 were declared (`chat concommand draw engine file hook input net player sound
@@ -374,9 +375,8 @@ loads on a real client.
 **Exit gate status (1.1):** the coverage report passes against the pinned
 snapshot (0 missing; 106 deprecated and 4 menu-only entries excluded with
 reasons); the required mock-engine tests pass; all earlier checks stay green.
-Real-client `examples/toolbox` loading and the server-realm acceptance probes
-for the new bindings remain open because the Docker addons directory is
-read-only in this environment.
+Real-client `examples/toolbox` loading and broader engine tests for the new
+bindings remain separate from the passing server smoke tests.
 
 ## 1.2 — UI, HUD, Derma and 3D2D
 
@@ -385,23 +385,21 @@ on 2026-12-26 and steps 1–4 are implemented: HUD (`Ui`, `rgb`/`rgba`, `@Font`,
 `@HudPaint`, `@HideHud`), Derma (`@Panel`, typed `@weld/ui` controls,
 `Ui.create`/`Ui.open` tracking and `W-PANEL-UNTRACKED`) and class-level 3D2D
 (`@Surface3D`, distance culling, world/billboard orientation, balanced
-`cam.Start3D2D`/`End3D2D`, dev error recovery and `ignoreZ` restore). Step 5's
+`cam.Start3D2D`/`End3D2D`, development and release error recovery and `ignoreZ` restore). Step 5's
 docs and examples are updated; `pnpm bench:ui` now records whole-bundle UI costs,
 but the design's separate small-section targets remain unmet (see below).
 Per the approved decisions in §15 of the design, `hover`/`pressed` cursor
 interaction and SENT-method surfaces are **not** shipped; they wait for the
-manual client checklist. Real-client engine verification is therefore still
-open, and the server acceptance stand cannot validate UI because it has no
-renderer. In this environment the Docker addons directory is also read-only,
-so `pnpm acceptance` cannot deploy.
+manual client checklist. The server acceptance stand cannot validate UI because it has no
+renderer.
 
 Evidence in the working tree: compiler marker and diagnostics tests in
 `tests/hud.test.ts`, `tests/derma.test.ts` and `tests/surface.test.ts`;
 mock-engine call-sequence/cleanup tests in `tests/derma.lua`,
 `tests/surface.lua` and the extended `tests/sdk.lua`; `examples/modern-hud`
 rewritten on the HUD API; `examples/derma-panel` rewritten as a typed `@Panel`
-window plus a `@Surface3D` sign. `pnpm check`, `pnpm test` (175 tests after
-the size pass; 167 at the 1.2 checkpoint) and `pnpm examples` pass. No
+window plus a `@Surface3D` sign. `pnpm check`, `pnpm test` (177 tests after
+the network and 3D2D fixes, 167 at the 1.2 checkpoint) and `pnpm examples` pass. No
 `Weld.toml`, lockfile or ABI change was made. The UI SDK is available as
 `@weld/ui` (and HUD helpers remain in `@weld/drawing`).
 
@@ -414,7 +412,7 @@ UI-only addon no longer pulls `Draw`/`Screen` or the descriptor lualib, and
 reference is found).
 `examples/modern-hud` is now 21,462 bytes (was 30,686 before the split);
 `pnpm bench:ui` records whole-bundle deltas of +11,550 B HUD, +32,102 B Derma
-and +11,811 B Surface3D. `@Surface3D` is compile-time-only and a surface-only
+and +11,873 B Surface3D. `@Surface3D` is compile-time-only and a surface-only
 addon does not pull the Derma runtime, but it still pays for the shared HUD
 runtime; Derma users carry only the used `@weld/ui` controls and panel runtime
 on top of that shared drawing runtime. The design's separate small-section
@@ -444,7 +442,7 @@ the owner's manual client check.
    `W-PANEL-UNTRACKED`. Gate: a reload-while-open test in the mock engine and
    an owner client check.
 4. **3D2D surfaces.** `@Surface3D` on classes (distance culling, world and
-   billboard orientation, balanced `Start3D2D/End3D2D`, dev-build error
+   billboard orientation, balanced `Start3D2D/End3D2D`, development and release error
    recovery) and then on SENT methods, together with interaction
    (`hover`/`pressed`) only after the input model is verified on a real client.
    This step has the most `[verify]` items and is the first to drop if they
@@ -481,9 +479,9 @@ then says so instead of claiming it.
 covered by compiler, mock-engine and Lua 5.1/LuaJIT tests; `examples/modern-hud`
 and `examples/derma-panel` are updated. The HUD example is below the 64 KB
 guard and its paint path has an allocation probe, but the separate runtime
-section size targets are not met (documented above). The manual client
-checklist (design-ui.md §16), including interaction and SENT-method surfaces, is
-**not yet run**; docs therefore do not call UI verified.
+section size targets are not met (documented above). The owner reported a successful manual
+client session. Results for individual checks in design-ui.md §16, including
+the latest release error path, remain unrecorded.
 
 ## Deliberately outside the range
 
@@ -494,3 +492,121 @@ checklist (design-ui.md §16), including interaction and SENT-method surfaces, i
 - A Rust/other-language rewrite of the compiler front end.
 - A public registry before it is justified by real users and a documented trust
   model.
+
+## Next milestones after 1.2
+
+These are proposed delivery groups. A checked box refers to code in this
+checkout. Engine, load and visual checks have separate gates.
+
+### 1.3 — UI foundations and F4 preview
+
+- [x] Compact the root registry on creation, look up live windows with
+  `Ui.find`, add `dp` and `layoutGrid`, demonstrate selection in
+  [weld_jobs](../examples/derma-panel/src/jobs.client.ts).
+- [x] Add an optional theme, button painting and equal-size rows and columns.
+  Check job filtering, disabled, pressed, hover and selected states in both Lua VMs.
+- [x] Set up EN/RU VitePress guides and the Pages workflow. The first public
+  deployment still requires the workflow on the GitHub default branch.
+- [x] Reuse native button/input/card/modal styles across screens; add wrapping
+  layouts, bounded user scale, visible keyboard focus and Enter selection.
+  Mock native callbacks and keep unused slices out of the minimal bundle.
+- [ ] Verify keyboard traversal and focus in the actual client.
+- [x] Bind job selection with UiState over Signal. Exercise repeated open,
+  close, disposal, nested writes, recycled hover, favorites and replaceable
+  toasts in the Derma mock. Document the standalone counter in both languages.
+- [x] Bind a server-authoritative SQLite wallet to the inventory shop. Confirm
+  purchases and test pending, cancelled, rejected, replayed and successful requests.
+- [x] Add fixed-height `VirtualGrid`, including a one-column list, searchable
+  jobs and a 1,500-entry mock test in both Lua VMs.
+- [x] Add DragGroup, native slot tooltips and confirmDialog in a 100-slot
+  inventory. Include a local interactive preview in both guides.
+- [x] Add actionMenu and contextual slot actions for swaps, moves and purchases.
+- [x] Use one DModelPanel per jobs view and release it on tab change or close.
+- [x] Add a read-only live scoreboard and a 128-row synthetic stress command.
+  Test row recycling, change detection, scroll retention and cleanup in both Lua VMs.
+- [x] Exercise a 1,500-product catalog: both Lua VMs recycle at most 24 cards
+  through the entire catalog, search/filter, select and clean up.
+- [ ] Measure actual controls/frame times in game for scoreboard, product
+  catalog and inventory.
+- [x] Add client-side fixed-plane picking and an obstruction check in `weld_sign_use`.
+- [ ] Extend picking to SENT surfaces after design review.
+  Verify focus, reach and server validation on a terminal.
+- [ ] Gate on client captures at 720p, 1080p, ultrawide and 4K, Cyrillic text,
+  input, resolution changes, reload and repeated opens. Follow design-ui §16.
+
+### 1.4 — Build size, diagnostics and profiling
+
+- [x] Add `weld build --release --analyze` with realm, module and file sizes.
+- [x] Generate 500 KB, 2 MB and 5 MB client fixtures, `pnpm bench:large`.
+  Check deterministic output, module maps and startup in Lua 5.1/LuaJIT.
+  Split registration across files and test 220 registered classes in both realms.
+- [x] Verify actual large native bundle delivery to a clean GMod client (2.0 run). Lua 5.1
+  still limits a single module to 200 locals; the large fixture groups imports.
+- [x] Keep private release maps by build ID (`--release --keep-maps`).
+- [ ] Profile hook time, panel count, allocations and traffic. Use measured
+  in-game hot paths to design compiler warnings.
+
+### 1.5 — Data and networking
+
+- [x] Bounded records and arrays of records, optional protocol version prefix,
+  client-to-server RPC with timeout/cancel and bounded in-flight requests.
+  Preserve unversioned layouts; mock malformed, mixed versions, replay and
+  out-of-order replies plus compiled two-realm Lua test.
+- [x] Prototype inventory snapshots and slot deltas with revision checks,
+  recipient filtering and resync on gaps. Mock disconnects and new sessions.
+- [ ] Verify reconnects, late joins and native drag behavior on a live server.
+- [x] Add optional `@weld/store` for server SQLite: consecutive migrations,
+  transactions with rollback, bound `sql.QueryTyped` parameters and real
+  SQLite tests in Node. Persist inventory slots and revision by SteamID64.
+- [x] Add an optional MySQLOO library with a bounded queue, initial connection
+  retry, request IDs and transaction receipts. Exercise with mock driver events.
+- [ ] Soak-test reconnects and concurrent operations, then verify on a
+  live server that duplicate purchases and interrupted commits cannot duplicate
+  money or items.
+
+### 1.6 — Gamemodes and addon integration
+
+- [x] Make base, title and category configurable through Weld.toml.
+- [x] Typed `@GameMethod` with explicit base callback, separate from hooks.
+  Verify independent hook ordering, defining-base inheritance and cleanup in
+  Lua 5.1/LuaJIT mocks; actual inherited mode with third-party addon remains open.
+- [x] Add an optional CAMI library and test privilege checks with the pinned Lua
+  implementation and simulated admin overrides. Keep native group APIs in core.
+- [x] Add an optional DarkRP jobs library (adapter regression harness only; public example removed).
+- [ ] Verify with a live admin mod and test DarkRP job IDs, F4 and chat
+  before adding ULX, SAM, Helix and Pointshop adapters.
+- [x] Optional `@weld/config` validated server DATA JSON, `@weld/i18n` RU/EN
+  plural dictionaries, private release diagnostics and Workshop delivery checklist.
+
+### 2.0 — Universal compiler and optional libraries (local release)
+
+Owner clarification (2026-12-28): Weld is a TypeScript→GLua compiler/CLI for
+all addons, including addons running on DarkRP, never an RP framework.
+A native addon has no required SDK, managed runtime, or gamemode dependency.
+Libraries and adapters are opt-in and examples are not product requirements.
+
+- [x] Native default `weld new` template; no SDK in its manifest or lock.
+  A managed addon remains available through `--sdk`. Native output has
+  zero managed bootstrap and zero generated registration bytes.
+- [x] Explicit SDK dependency declarations in new manifests; legacy
+  projects retain import compatibility. `weld add` / `remove` and locked,
+  offline builds verified. A standalone path library and optional i18n
+  compile and run in both Lua 5.1 and LuaJIT with no managed ABI.
+- [x] Final full regression suite **210/210**, no failure/skip/cancellation;
+  compiler coverage, bilingual docs, reproducible large builds/maps, all 16
+  examples locked/offline, real offline installed-package smoke, no cross-realm leaks.
+- [x] Isolated actual GMod dedicated server: native GLua, managed DI/commands,
+  optional i18n, ABI separation and level reload. Reproducible fixtures in
+  `tests/acceptance/universal/`.
+- [x] Actual clean GMod client received and ran native 527,125 / 2,042,088 /
+  5,072,170-byte bundles with max file 63,994 B, native/managed commands,
+  optional i18n, real versioned RPC and Derma creation at 1280×720. Repeated
+  after level change, one human and zero bots, no Weld errors.
+- [ ] Optional 64/128-player capacity, visual UX/resolution, in-game traffic
+  and frame timing measurements are not compiler release claims.
+- [x] Local 2.0.0 version after compiler/CLI/actual client gates; compatibility
+  and migration notes, no publication or commit.
+
+Reference RP was built as an experimental external gameplay proof and is
+outside the workspace, package and release scope. Optional integrations,
+native driver tests and interactive UI measurement remain separate SDK work.

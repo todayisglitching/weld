@@ -63,8 +63,12 @@ narrow it but may not contradict it:
 
 For example, this is valid in a shared file:
 
+<!-- weld-check -->
 ```ts
 import { Addon, Client, Hook, Server, Shared, type Player } from "@weld/core"
+import { Draw } from "@weld/drawing"
+
+const white = Color(255, 255, 255)
 
 @Addon({ name: "Example" })
 export class Example {
@@ -77,7 +81,7 @@ export class Example {
   @Client()
   @Hook("HUDPaint")
   drawHUD() {
-    Draw.text("Hello", 20, 20, Color.white)
+    Draw.text("Hello", 20, 20, white)
   }
 
   @Shared()
@@ -119,7 +123,7 @@ or side effects.
   through `@Inject` (see [dependency-injection.md](dependency-injection.md)).
   An undeclared transitive dependency is an error.
 - Shared modules are included in both bundles. Unused SDK imports are pruned
-  per realm; user library code is not tree-shaken in 0.4.
+  per realm; user library code is not tree-shaken.
 
 ## Native functions and side markers
 
@@ -157,7 +161,7 @@ alias guarantees apply to statically typed SDK values.
 
 ## Hooks
 
-`@Hook("Event")` requires a key of the typed `HookMap`. Weld 0.4 ships 267
+`@Hook("Event")` requires a key of the typed `HookMap`. Weld ships 267
 Garry's Mod hooks generated from the GMod Wiki, with parameter names, return
 types and a full reference in [hooks.md](hooks.md).
 

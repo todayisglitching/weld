@@ -6,3 +6,4 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
+weld-config = "0.1"

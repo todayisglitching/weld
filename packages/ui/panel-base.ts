@@ -1,6 +1,4 @@
-import type {
-  EngineBase, GameColor, IMaterial, Panel as CorePanel,
-} from "../core/index"
+import type { EngineBase, GameColor, IMaterial, Panel as CorePanel } from "../core/index"
 import { createPanel } from "./runtime"
 import type { Dock, PanelClass, PanelProps } from "./types"
 

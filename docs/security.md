@@ -79,7 +79,8 @@ Residual risks are listed below rather than presented as solved.
   removes whatever currently uses that name. Prefix command names with the
   addon/package name and do not share names with other addons.
 - **No anti-cheat or auth layer.** Networking validates shape, bounds, realm
-  direction, rate limits and schema compatibility, not player authorization.
+  direction and rate limits against a local schema. Peers do not negotiate
+  schema versions. Matching lengths alone cannot establish compatibility.
   Server code must enforce game-state authority.
 - **Engine and OS are out of scope.** Weld relies on Garry's Mod's Lua VM and
   on Node.js/Git behavior. OS-level malware, compromised game binaries and

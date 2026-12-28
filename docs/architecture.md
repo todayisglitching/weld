@@ -3,6 +3,15 @@
 This document records the decisions behind Weld 1.0,
 including the research that shaped them. It describes what is implemented, not a target design.
 
+## Product boundary
+
+Weld is a general-purpose TypeScript→GLua compiler and Cargo-style CLI.
+Native declarations are a build-time aid, not a game framework. Raw projects
+emit no managed bootstrap; optional SDK modules and compiler directives add
+only the code they use. Neither the compiler nor the core SDK depends on
+DarkRP, any RP gamemode, or an example. Integrations are ordinary opt-in
+libraries with independent version contracts, including path/Git libraries.
+
 ## Constraints
 
 - A built addon must run with no Node.js, TypeScript, extra interpreter or
@@ -114,7 +123,8 @@ where information can be erased:
 
 Warnings use the TypeScript checker, not only syntax patterns: method symbols,
 declared types, JSDoc tags and the merged `HookMap` properties are consulted.
-They never change the exit status or suppress emission.
+Analysis warnings stop emission when `--warnings-as-errors` is enabled.
+See [all warning codes](cli.md#warning-codes) for DI, UI and Lua verification.
 
 `weld inspect <file>:<line>:<column>` creates the same TypeScript program and
 prints the syntax node, inferred type, symbol/alias, declaration location,
@@ -172,7 +182,7 @@ The generated layout follows the documented loading model:
 - Gamemodes use the
   [gamemode](https://wiki.facepunch.com/gmod/Gamemode) directory layout. A
   Weld gamemode emits `gamemodes/<name>/<name>.txt`, `gamemode/init.lua` and
-  `gamemode/cl_init.lua`, derives from `sandbox`, and uses the same split
+  `gamemode/cl_init.lua`, derives from the configured `[gamemode].base` (default `sandbox`), and uses the same split
   bundles.
 - GMod hooks are a chain: returning a non-nil value from a hook short-circuits
   later handlers. Weld's typed hook signatures distinguish passive hooks from
@@ -201,7 +211,7 @@ Cargo-style caret ranges for bare versions, deterministic ordering and a
 `--locked`/`--offline` workflow. A workspace member may select a different
 version of the same library, while a single member's graph has one source and
 version per name. Git revisions are resolved to full commit IDs and cached as
-immutable source trees. There is no public registry in 0.4; a bare registry
+immutable source trees. There is no public registry; a bare registry
 name fails with an explicit message rather than being fabricated. Details and
 tested edge cases are in [packages.md](packages.md).
 
@@ -226,7 +236,7 @@ packages/
   network/          @weld/network binary schema and rate limiting
   drawing/          @weld/drawing HUD helpers (Ui, colors, fonts, surface mode)
   ui/               @weld/ui Derma panels, typed controls and @Surface3D
-templates/          addon, gamemode, library, plugin project templates
+templates/          bare, addon (managed), gamemode, library, plugin templates
 examples/           fifteen buildable example projects
 tests/              Node tests, Lua mock engine, benchmarks
 docs/               this documentation
@@ -256,7 +266,8 @@ into each addon; it has no npm entry point.
 7. TSTL compiles each transformed tree with bundling (`luaBundle`), the
    bootstrap runtime and the registration wrapper into `client.lua` and
    `server.lua`.
-8. `luac5.1 -p` validates Lua syntax when the compiler is available.
+8. Weld validates Lua syntax with `luac5.1 -p` or `luajit -bl`. A development
+   build warns if neither runs. Checks and release builds require verification.
 9. The addon directory is assembled from generated files and `assets/`, then
    atomically swapped into place. Release output is reproducible byte for
    byte.
@@ -328,9 +339,9 @@ fail with `ErrorNoHalt` and dispose partial registrations. Optional dependencies
 never block on absence or an incompatible published service and resolve to nil.
 The runtime `launch` accepts an optional fifth argument for this metadata;
 older four-argument bundles keep legacy behavior. There is no ABI 1 fallback:
-Weld 0.4 emits only ABI 2, so 0.2 compiled plugins must be rebuilt; the old
+Weld emits only ABI 2, so 0.2 compiled plugins must be rebuilt; the old
 runtime in standalone 0.2 addons still creates its own ABI 1 registry but is
-never used by 0.4 code. ABI 2's registry shape and required-dependency contract
+never used by current code. ABI 2's registry shape and required-dependency contract
 are unchanged, so 0.3 plugin bundles keep the same ABI but lack optional
 metadata and use legacy optional scheduling. The ABI is versioned by global
 name.
@@ -349,7 +360,10 @@ finiteness, vectors and angles for finite components, arrays for bounded length
 and valid elements, the total for a bit budget, and direction for the realm.
 Packets are written only after all fields validate, so a rejected payload cannot
 leave a half-written buffer. The server receiver checks the engine-provided bit
-count before each read and drops truncated, oversized or trailing-bit packets.
+count before each read. For native vectors and angles the receiver checks
+the three-bit minimum and subtracts the actual `net.BytesLeft()` bit delta.
+The schema reserves 69 bits per spatial value. The reader rejects insufficient
+budgets and trailing bits.
 Rate limiting is a fixed one-second window per sender and channel, charged even
 for malformed packets. The sender always comes from the engine, not from the
 payload. JSON and `net.WriteTable` are not used. The specialization trades some
@@ -462,20 +476,20 @@ licence before redistributing.
 ## What is verified and what is not
 
 The compiler, resolver, runtime, networking and example outputs are exercised
-by 175 automated tests, including running compiled GLua under Lua 5.1 and
+by the automated test suite, including running compiled GLua under Lua 5.1 and
 LuaJIT against a mock GMod API. In addition, `pnpm acceptance` is a repeatable
 server-side check on a LinuxGSM Docker Compose Garry's Mod server: it builds
 three independently built plugin providers and a consumer, deploys temporary
 `weld-acc-*` addons in reverse load order, restarts, waits for boot, and
 verifies the ABI 2 chain, internal and optional DI, a server command, a timer,
 bot-driven hooks, a multi-return hook and network-string registration before
-removing the addons and restarting clean. The last completed run (Weld 0.5)
-logged no Lua errors. The Weld 1.0 attempt in this environment could not deploy
-because the Docker addons directory was read-only; its cleanup phase passed
-and the server booted clean. Earlier 0.2/0.3 runs additionally covered accessors and
+removing the addons and restarting clean. The current checkout passed on an isolated Docker
+copy on 2026-12-27, including native spatial write sizes, API checks and
+SENT/SWEP. Both the test run and cleanup boot had no Lua errors. Earlier 0.2/0.3 runs additionally covered accessors and
 `EntityTakeDamage`. The project owner has validated the client side manually in
-a real client (before 0.4); this checkout has no automated client engine
-harness for HUD, AddCSLuaFile transfer, real network traffic or Auto Refresh.
+a real game session. The exact build was not recorded. The separate [2.0 run](release-notes-2.0.md) covered a clean client,
+large downloads, RPC and Derma creation. HUD rendering and Auto Refresh
+still require live checks.
 Bots cannot send network payloads, so the acceptance stand cannot cover real
 client traffic. The limitations document separates these facts and contains
 the client checklist. The mock API tests verify calling conventions and logic,

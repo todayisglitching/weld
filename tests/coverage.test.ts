@@ -55,7 +55,15 @@ const snapshot: Snapshot = {
   },
   classes: {
     Entity: {
-      members: ["GetPos", "GetModel", "IsValid", "MergedMethod", "DeprecatedMethod", "ExcludedMethod", "MissingMethod"],
+      members: [
+        "GetPos",
+        "GetModel",
+        "IsValid",
+        "MergedMethod",
+        "DeprecatedMethod",
+        "ExcludedMethod",
+        "MissingMethod",
+      ],
       deprecated: ["DeprecatedMethod"],
     },
     IMaterial: {
@@ -107,7 +115,7 @@ function run(args: string[]) {
   return spawnSync(process.execPath, [script, ...args], { encoding: "utf8" })
 }
 
-test("diff logic handles accessors, declaration merging, deprecated and excluded names", t => {
+test("diff logic handles accessors, declaration merging, deprecated and excluded names", (t) => {
   const fixture = writeFixture(t)
   const parsed = normalizeSnapshot(JSON.parse(readFileSync(fixture.snapshotPath, "utf8")))
   const report = computeCoverage(parsed, collectDeclaredSurface(fixture.coreDir), {
@@ -115,7 +123,7 @@ test("diff logic handles accessors, declaration merging, deprecated and excluded
     coreDir: fixture.coreDir,
   })
 
-  const team = report.libraries.find(entry => entry.name === "team")
+  const team = report.libraries.find((entry) => entry.name === "team")
   assert.ok(team)
   assert.equal(team.members, 6)
   assert.equal(team.checked, 4)
@@ -125,7 +133,7 @@ test("diff logic handles accessors, declaration merging, deprecated and excluded
   assert.equal(team.declared, 2)
   assert.deepEqual(team.missing, ["MissingFn", "NotAFunction"])
 
-  const entity = report.classes.find(entry => entry.name === "Entity")
+  const entity = report.classes.find((entry) => entry.name === "Entity")
   assert.ok(entity)
   assert.equal(entity.members, 7)
   assert.equal(entity.checked, 5)
@@ -136,7 +144,7 @@ test("diff logic handles accessors, declaration merging, deprecated and excluded
   // MergedMethod (second declaration block) are all covered.
   assert.deepEqual(entity.missing, ["MissingMethod"])
 
-  const material = report.classes.find(entry => entry.name === "IMaterial")
+  const material = report.classes.find((entry) => entry.name === "IMaterial")
   assert.ok(material)
   assert.equal(material.declaredAs, "MaterialHandle")
   assert.equal(material.members, 2)
@@ -157,7 +165,7 @@ test("diff logic handles accessors, declaration merging, deprecated and excluded
   assert.match(text, /IMaterial -> MaterialHandle/)
 })
 
-test("CLI exits 1 for missing names and 0 with --allow-missing or a complete surface", t => {
+test("CLI exits 1 for missing names and 0 with --allow-missing or a complete surface", (t) => {
   const fixture = writeFixture(t)
   const missing = run(["--snapshot", fixture.snapshotPath, "--core", fixture.coreDir, "--json"])
   assert.equal(missing.status, 1)
@@ -169,7 +177,9 @@ test("CLI exits 1 for missing names and 0 with --allow-missing or a complete sur
     "MissingFn",
     "NotAFunction",
   ])
-  assert.deepEqual(report.classes.find((entry: { name: string }) => entry.name === "Entity").missing, ["MissingMethod"])
+  assert.deepEqual(report.classes.find((entry: { name: string }) => entry.name === "Entity").missing, [
+    "MissingMethod",
+  ])
 
   const allowed = run(["--snapshot", fixture.snapshotPath, "--core", fixture.coreDir, "--allow-missing"])
   assert.equal(allowed.status, 0)
@@ -184,7 +194,7 @@ test("CLI exits 1 for missing names and 0 with --allow-missing or a complete sur
   assert.equal(cleanReport.passed, true)
 })
 
-test("CLI reports usage and read errors with exit code 2", t => {
+test("CLI reports usage and read errors with exit code 2", (t) => {
   const fixture = writeFixture(t)
   const missingSnapshot = run([
     "--snapshot",
@@ -200,25 +210,38 @@ test("CLI reports usage and read errors with exit code 2", t => {
   assert.match(unknown.stderr, /Usage:/)
 })
 
-test("nested namespaces and interface inheritance count as declared", t => {
+test("nested namespaces and interface inheritance count as declared", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "weld coverage nested "))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const coreDir = join(dir, "core")
   mkdirSync(coreDir)
-  writeFileSync(join(coreDir, "native.d.ts"), "declare namespace math { namespace ease { function InBack(this: void): number } }\n")
-  writeFileSync(join(coreDir, "index.ts"), "export interface Base { BaseMethod(): void }\nexport interface Derived extends Base { Own(): void }\n")
+  writeFileSync(
+    join(coreDir, "native.d.ts"),
+    "declare namespace math { namespace ease { function InBack(this: void): number } }\n",
+  )
+  writeFileSync(
+    join(coreDir, "index.ts"),
+    "export interface Base { BaseMethod(): void }\nexport interface Derived extends Base { Own(): void }\n",
+  )
   const snapshotPath = join(dir, "snapshot.json")
-  writeFileSync(snapshotPath, JSON.stringify({
-    source: "fixture",
-    fetched: "2026-12-26",
-    libraries: { math: { members: ["ease.InBack"], deprecated: [] } },
-    classes: { Derived: { members: ["BaseMethod", "Own"], deprecated: [] } },
-    excluded: {},
-  }))
-  const report = computeCoverage(normalizeSnapshot(JSON.parse(readFileSync(snapshotPath, "utf8"))), collectDeclaredSurface(coreDir), {
+  writeFileSync(
     snapshotPath,
-    coreDir,
-  })
+    JSON.stringify({
+      source: "fixture",
+      fetched: "2026-12-26",
+      libraries: { math: { members: ["ease.InBack"], deprecated: [] } },
+      classes: { Derived: { members: ["BaseMethod", "Own"], deprecated: [] } },
+      excluded: {},
+    }),
+  )
+  const report = computeCoverage(
+    normalizeSnapshot(JSON.parse(readFileSync(snapshotPath, "utf8"))),
+    collectDeclaredSurface(coreDir),
+    {
+      snapshotPath,
+      coreDir,
+    },
+  )
   assert.equal(report.totals.missing, 0)
   assert.equal(report.passed, true)
   assert.equal(report.libraries[0].missingCount, 0)

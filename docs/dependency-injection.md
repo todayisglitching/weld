@@ -17,6 +17,7 @@ plugins it uses an explicit string token plus a SemVer compatibility range.
 
 ## Bundled services
 
+<!-- weld-check -->
 ```ts
 import { Service, type Player } from "@weld/core"
 
@@ -78,6 +79,7 @@ lifecycle as on addon classes. Disposal happens in reverse registration order.
 
 A plugin publishes a contract:
 
+<!-- weld-check -->
 ```ts
 // economy/src/index.ts
 import { Server, Service, type Player } from "@weld/core"
@@ -97,8 +99,19 @@ export class Wallet implements Economy {
   }
 
   purchase(player: Player, price: number, grant: (this: void) => boolean) {
-    // validate, debit, grant, roll back on failure
-    // ...
+    if (!IsValid(player) || !player.IsPlayer() || price <= 0 || price !== Math.floor(price)) return false
+    const id = player.SteamID64()
+    const before = this.balance(player)
+    if (!id || id === "0" || before < price) return false
+    this.credits[id] = before - price
+    let granted = false
+    try {
+      granted = grant()
+    } catch {
+      granted = false
+    }
+    if (!granted) this.credits[id] += price
+    return granted
   }
 }
 ```
@@ -199,9 +212,9 @@ error and its partial registrations are disposed. This means a provider chain
 across independently built addons starts irrespective of addon/file load order,
 and a provider may itself depend on an external service.
 
-Weld 0.4 emits only ABI 2 and has no ABI 1 fallback. Plugins compiled by
+Weld emits only ABI 2 and has no ABI 1 fallback. Plugins compiled by
 Weld 0.2 must be rebuilt; the registry name changed and ABI 1 addons cannot
-share services with 0.4 addons. ABI 2's registry and required-dependency
+share services with current addons. ABI 2's registry and required-dependency
 contract are unchanged: 0.3 ABI 2 bundles remain compatible, but they carry no
 optional metadata and keep the legacy optional scheduling. The runtime
 `launch` function accepts an optional fifth argument for optional-dependency

@@ -46,31 +46,38 @@ interface Module {
 }
 
 function parse(lua: string) {
-  const lines = lua.split('\n')
-  const open = lines.indexOf('____modules = {')
-  const entry = lines.findIndex(line => line.startsWith('local ____entry = require('))
-  if (open < 0 || entry < 0) throw Error('Cannot split the client bundle: unexpected TSTL bundle layout.')
+  const lines = lua.split("\n")
+  const open = lines.indexOf("____modules = {")
+  const entry = lines.findIndex((line) => line.startsWith("local ____entry = require("))
+  if (open < 0 || entry < 0) throw Error("Cannot split the client bundle: unexpected TSTL bundle layout.")
   let close = entry - 1
-  while (close > open && lines[close] !== '}') close--
-  if (close <= open) throw Error('Cannot split the client bundle: module table is not closed.')
+  while (close > open && lines[close] !== "}") close--
+  if (close <= open) throw Error("Cannot split the client bundle: module table is not closed.")
   const starts: number[] = []
   for (let i = open + 1; i < close; i++) if (HEADER.test(lines[i])) starts.push(i)
-  if (!starts.length) throw Error('Cannot split the client bundle: no modules found.')
+  if (!starts.length) throw Error("Cannot split the client bundle: no modules found.")
   const modules: Module[] = starts.map((start, index) => {
     const end = index + 1 < starts.length ? starts[index + 1] : close
-    const text = lines.slice(start, end).join('\n')
+    const text = lines.slice(start, end).join("\n")
     return { name: HEADER.exec(lines[start])![1], start, end, text, size: bytes(text) + 1 }
   })
   return { lines, open, close, modules }
 }
 
-const loader = (files: string[]) =>
-  'for _, ____part in ipairs({' + files.map(file => JSON.stringify(file)).join(', ') + '}) do\n' +
-  '    for ____name, ____fn in pairs(include(____part)(require, __weldId, __weldCleanup)) do ____modules[____name] = ____fn end\n' +
-  'end'
+/** Byte sizes before splitting, excluding the loader and module table. */
+export function moduleSizes(lua: string) {
+  return parse(lua).modules.map(({ name, size }) => ({ name, size }))
+}
 
-const PART_HEAD = 'return function(require, __weldId, __weldCleanup)\nreturn {\n'
-const PART_TAIL = '}\nend\n'
+const loader = (files: string[]) =>
+  "for _, ____part in ipairs({" +
+  files.map((file) => JSON.stringify(file)).join(", ") +
+  "}) do\n" +
+  "    for ____name, ____fn in pairs(include(____part)(require, __weldId, __weldCleanup)) do ____modules[____name] = ____fn end\n" +
+  "end"
+
+const PART_HEAD = "return function(require, __weldId, __weldCleanup)\nreturn {\n"
+const PART_TAIL = "}\nend\n"
 
 /**
  * Move modules out of `lua` until the main file fits.
@@ -82,26 +89,38 @@ const PART_TAIL = '}\nend\n'
  */
 export function splitBundle(
   lua: string,
-  opts: { budget: number; firstLine: number; limit?: number; fileName: (n: number) => string; label?: (module: string) => string },
+  opts: {
+    budget: number
+    firstLine: number
+    limit?: number
+    fileName: (n: number) => string
+    label?: (module: string) => string
+  },
 ): Split {
   const limit = opts.limit ?? FILE_LIMIT
   const { lines, open, close, modules } = parse(lua)
-  const oversize = modules.find(m => bytes(PART_HEAD) + m.size + bytes(PART_TAIL) > limit)
+  const oversize = modules.find((m) => bytes(PART_HEAD) + m.size + bytes(PART_TAIL) > limit)
   if (oversize)
-    throw Error(`Client module "${opts.label?.(oversize.name) ?? oversize.name}" alone exceeds the ${limit}-byte file limit and cannot be split further. ` +
-      'Split the TypeScript module it was compiled from.')
+    throw Error(
+      `Client module "${opts.label?.(oversize.name) ?? oversize.name}" alone exceeds the ${limit}-byte file limit and cannot be split further. ` +
+        "Split the TypeScript module it was compiled from.",
+    )
 
   // Fill the main file first, then each part, in source order. Retry with a
   // smaller main budget because the loader grows with the number of parts.
   let reserve = 0
   for (;;) {
     const frame = lines.slice(0, open + 1).concat(lines.slice(close))
-    let room = opts.budget - bytes(frame.join('\n')) - reserve
+    let room = opts.budget - bytes(frame.join("\n")) - reserve
     const main: Module[] = []
     const partFiles: Module[][] = []
     let partRoom = 0
     for (const module of modules) {
-      if (module.size <= room) { main.push(module); room -= module.size; continue }
+      if (module.size <= room) {
+        main.push(module)
+        room -= module.size
+        continue
+      }
       if (!partFiles.length || module.size > partRoom) {
         partFiles.push([])
         partRoom = limit - bytes(PART_HEAD) - bytes(PART_TAIL)
@@ -111,7 +130,10 @@ export function splitBundle(
     }
     const names = partFiles.map((_, i) => opts.fileName(i + 1))
     const extra = partFiles.length ? bytes(loader(names)) + 1 : 0
-    if (extra > reserve) { reserve = extra; continue }
+    if (extra > reserve) {
+      reserve = extra
+      continue
+    }
 
     const segments: Record<string, Segment[]> = { main: [] }
     const out: string[] = []
@@ -126,20 +148,20 @@ export function splitBundle(
       out.push(...lines.slice(module.start, module.end))
     }
     out.push(lines[close])
-    if (partFiles.length) out.push(...loader(names).split('\n'))
+    if (partFiles.length) out.push(...loader(names).split("\n"))
     track(segments.main, opts.firstLine + out.length, close + 1, lines.length)
     out.push(...lines.slice(close + 1))
 
     const parts = partFiles.map((group, index): SplitPart => {
       const file = names[index]
-      const body: string[] = PART_HEAD.trimEnd().split('\n')
+      const body: string[] = PART_HEAD.trimEnd().split("\n")
       segments[file] = []
       for (const module of group) {
         track(segments[file], body.length + 1, module.start, module.end)
         body.push(...lines.slice(module.start, module.end))
       }
-      return { file, text: body.join('\n') + '\n' + PART_TAIL }
+      return { file, text: body.join("\n") + "\n" + PART_TAIL }
     })
-    return { bundle: out.join('\n'), parts, segments }
+    return { bundle: out.join("\n"), parts, segments }
   }
 }

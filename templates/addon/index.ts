@@ -1,14 +1,14 @@
-import { Addon, Hook, Logger, Server, type Player } from "@weld/core";
+import { Addon, Hook, Logger, Server, type Player } from "@weld/core"
 
 @Addon({ name: "__NAME__" })
 export class Main {
-    onStart() {
-        Logger.info("__NAME__ ready");
-    }
+  onStart() {
+    Logger.info("__NAME__ ready")
+  }
 
-    @Server()
-    @Hook("PlayerInitialSpawn")
-    welcome(player: Player) {
-        player.chat("Welcome to __NAME__!");
-    }
+  @Server()
+  @Hook("PlayerInitialSpawn")
+  welcome(player: Player) {
+    player.chat("Welcome to __NAME__!")
+  }
 }

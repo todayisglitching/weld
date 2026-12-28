@@ -19,8 +19,16 @@
 import { spawnSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
 import {
-  cpSync, existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
-  rmSync, statSync, writeFileSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
 } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { isAbsolute, join, relative, sep } from "node:path"
@@ -41,18 +49,21 @@ const COMMAND_TIMEOUT = 120_000
 const MARKER_TIMEOUT = 20_000
 
 const failures: string[] = []
-const addonNames = members.map(member => readProject(join(fixtures, member)).name)
+const addonNames = members.map((member) => readProject(join(fixtures, member)).name)
 const initialAddons = readdirSync(addonsDir).sort()
 let tempDir: string | undefined
 let cleanupDone = false
 let cleanedUp = false
 const runId = randomUUID().replaceAll("-", "").slice(0, 8)
-const addonLines = () => addonNames.map(name => `Adding Filesystem Addon 'addons/${name}'`)
+const addonLines = () => addonNames.map((name) => `Adding Filesystem Addon 'addons/${name}'`)
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clean = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, "").replaceAll("\r", "")
 const redact = (text: string) =>
-  text.split("\n").filter(line => !/rcon|password/i.test(line)).join("\n")
+  text
+    .split("\n")
+    .filter((line) => !/rcon|password/i.test(line))
+    .join("\n")
 
 function fail(message: string) {
   failures.push(message)
@@ -79,7 +90,9 @@ function run(command: string, args: string[], cwd: string, timeout: number) {
 function compose(args: string[], timeout = COMMAND_TIMEOUT) {
   const result = run("docker", ["compose", ...args], serverDir, timeout)
   if (result.status !== 0) {
-    throw Error(`docker compose ${args[0]} failed:\n${redact(clean(result.stderr || result.stdout)).slice(-2000)}`)
+    throw Error(
+      `docker compose ${args[0]} failed:\n${redact(clean(result.stderr || result.stdout)).slice(-2000)}`,
+    )
   }
   return result.stdout
 }
@@ -92,7 +105,9 @@ function send(command: string) {
     COMMAND_TIMEOUT,
   )
   if (result.status !== 0) {
-    throw Error(`Console command failed (${command}):\n${redact(clean(result.stderr || result.stdout)).slice(-1000)}`)
+    throw Error(
+      `Console command failed (${command}):\n${redact(clean(result.stderr || result.stdout)).slice(-1000)}`,
+    )
   }
 }
 
@@ -107,8 +122,8 @@ function readLog() {
 function luaErrors(text: string) {
   return clean(text)
     .split("\n")
-    .map(line => line.trim())
-    .filter(line => /^\[ERROR\]/.test(line) || line.includes("[Weld/"))
+    .map((line) => line.trim())
+    .filter((line) => /^\[ERROR\]/.test(line) || line.includes("[Weld/"))
 }
 
 async function waitFor(predicate: () => boolean, timeout: number, description: string) {
@@ -137,33 +152,41 @@ function logStat() {
 // boot. When `markers` are given, it also waits for their addon/startup lines
 // or returns early if an error is already logged so the failure is reported
 // without waiting the whole timeout.
-async function restartAndWait(markers: string[], expectedAddons: string[] = [], absent: string[] = []): Promise<string> {
+async function restartAndWait(
+  markers: string[],
+  expectedAddons: string[] = [],
+  absent: string[] = [],
+): Promise<string> {
   const before = readLog()
   const beforeStat = logStat()
   compose(["restart"], BOOT_TIMEOUT)
   let bootedWithError = false
-  await waitFor(() => {
-    const after = readLog()
-    if (!after || after === before) return false
-    const stat = logStat()
-    if (beforeStat && stat && stat.mtimeMs <= beforeStat.mtimeMs) return false
-    // LinuxGSM rotates the console log, but also appends shutdown lines before
-    // it rotates. If the old content is a prefix, only the newly appended part
-    // can be evidence of the new boot; otherwise the whole file is new.
-    const fresh = before && after.startsWith(before) ? after.slice(before.length) : after
-    if (!fresh) return false
-    const text = clean(fresh)
-    if (absent.some(marker => text.includes(marker))) return false
-    const booted = text.includes("VAC secure mode disabled") || text.includes("Network: IP")
-    if (!booted) return false
-    if (!expectedAddons.every(line => text.includes(line))) {
+  await waitFor(
+    () => {
+      const after = readLog()
+      if (!after || after === before) return false
+      const stat = logStat()
+      if (beforeStat && stat && stat.mtimeMs <= beforeStat.mtimeMs) return false
+      // LinuxGSM rotates the console log, but also appends shutdown lines before
+      // it rotates. If the old content is a prefix, only the newly appended part
+      // can be evidence of the new boot; otherwise the whole file is new.
+      const fresh = before && after.startsWith(before) ? after.slice(before.length) : after
+      if (!fresh) return false
+      const text = clean(fresh)
+      if (absent.some((marker) => text.includes(marker))) return false
+      const booted = text.includes("VAC secure mode disabled") || text.includes("Network: IP")
+      if (!booted) return false
+      if (!expectedAddons.every((line) => text.includes(line))) {
+        if (luaErrors(text).length) bootedWithError = true
+        return bootedWithError
+      }
+      if (markers.every((marker) => text.includes(marker))) return true
       if (luaErrors(text).length) bootedWithError = true
       return bootedWithError
-    }
-    if (markers.every(marker => text.includes(marker))) return true
-    if (luaErrors(text).length) bootedWithError = true
-    return bootedWithError
-  }, BOOT_TIMEOUT, "server boot and Weld startup markers")
+    },
+    BOOT_TIMEOUT,
+    "server boot and Weld startup markers",
+  )
   await sleep(750)
   const after = readLog()
   return before && after.startsWith(before) ? after.slice(before.length) : after
@@ -198,7 +221,8 @@ function preflight() {
   if (!lstatSync(addonsDir).isDirectory()) throw Error(`Expected addons directory at ${addonsDir}`)
   for (const member of members) {
     const project = readProject(join(fixtures, member))
-    if (!project.name.startsWith("weld-acc-")) throw Error(`Fixture ${member} has a non-temporary name ${project.name}`)
+    if (!project.name.startsWith("weld-acc-"))
+      throw Error(`Fixture ${member} has a non-temporary name ${project.name}`)
   }
   compose(["up", "-d"], BOOT_TIMEOUT)
 }
@@ -219,8 +243,11 @@ async function cleanup() {
     for (const name of addonNames) {
       check(!text.includes(`Adding Filesystem Addon 'addons/${name}'`), `cleanup: ${name} is not loaded`)
     }
-    const remaining = readdirSync(addonsDir).filter(name => addonNames.includes(name))
-    check(remaining.length === 0, `cleanup: no temporary addon directories remain (${remaining.join(", ") || "none"})`)
+    const remaining = readdirSync(addonsDir).filter((name) => addonNames.includes(name))
+    check(
+      remaining.length === 0,
+      `cleanup: no temporary addon directories remain (${remaining.join(", ") || "none"})`,
+    )
     for (const name of initialAddons) {
       check(existsSync(join(addonsDir, name)), `cleanup: pre-existing addon ${name} is still present`)
     }
@@ -249,7 +276,7 @@ async function main() {
   }
 
   console.log("Building acceptance addons...")
-  const projects = members.map(member => {
+  const projects = members.map((member) => {
     const [project] = resolveProject(join(tempDir!, member), { offline: true })
     build(project, { release: true })
     return project
@@ -260,10 +287,12 @@ async function main() {
   for (const project of projects) deploy(project, join(project.outDir, project.name), addonsDir)
 
   const expectedAddonLines = addonLines()
-  let text = clean(await restartAndWait([
-    "ACC_A_START " + runId, "ACC_B_START " + runId,
-    "ACC_C_START " + runId, "ACC_MAIN_START " + runId,
-  ], expectedAddonLines))
+  let text = clean(
+    await restartAndWait(
+      ["ACC_A_START " + runId, "ACC_B_START " + runId, "ACC_C_START " + runId, "ACC_MAIN_START " + runId],
+      expectedAddonLines,
+    ),
+  )
   const errors = luaErrors(text)
   check(errors.length === 0, "boot log has no Lua or Weld startup errors")
   for (const error of errors.slice(0, 10)) console.error("  " + redact(error))
@@ -271,12 +300,21 @@ async function main() {
   check(text.includes("ACC_A_START " + runId), "ABI provider A started")
   check(text.includes("ACC_B_START " + runId + " AB"), "ABI provider B injected A and started")
   check(text.includes("ACC_C_START " + runId + " ABC"), "ABI provider C injected B and started")
-  check(text.includes("ACC_MAIN_START " + runId + " local ABC"), "addon received bundled DI + optional ABI service")
+  check(
+    text.includes("ACC_MAIN_START " + runId + " local ABC"),
+    "addon received bundled DI + optional ABI service",
+  )
 
-  const order = ["ACC_A_START " + runId, "ACC_B_START " + runId, "ACC_C_START " + runId,
-    "ACC_MAIN_START " + runId].map(marker => text.indexOf(marker))
-  check(order.every((value, index) => value >= 0 && (index === 0 || value > order[index - 1])),
-    "ABI dependency chain started in A -> B -> C -> consumer order")
+  const order = [
+    "ACC_A_START " + runId,
+    "ACC_B_START " + runId,
+    "ACC_C_START " + runId,
+    "ACC_MAIN_START " + runId,
+  ].map((marker) => text.indexOf(marker))
+  check(
+    order.every((value, index) => value >= 0 && (index === 0 || value > order[index - 1])),
+    "ABI dependency chain started in A -> B -> C -> consumer order",
+  )
 
   // Server console command registered from @Command on a server method.
   send("weld_acc_ping")
@@ -294,15 +332,37 @@ async function main() {
   await waitForMarker(new RegExp(`ACC_TIMER ${runId}`), "timer callback", 15_000)
   check(true, "timer callback ran")
 
-  send(`lua_run print("ACC_ABI_${runId}", _G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.a"] and "a" or "-", ` +
-    '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.b"] and "b" or "-", ' +
-    '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.c"] and "c" or "-")')
+  send(
+    `lua_run print("ACC_ABI_${runId}", _G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.a"] and "a" or "-", ` +
+      '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.b"] and "b" or "-", ' +
+      '_G.WELD_ABI_2 and _G.WELD_ABI_2.services["acc.c"] and "c" or "-")',
+  )
   await waitForMarker(new RegExp(`ACC_ABI_${runId}\\s+a\\s+b\\s+c`), "ABI 2 service registry entries")
   check(true, "ABI 2 registry exposes all three provider services")
 
   send(`lua_run print("ACC_NET_STR_${runId}", util.NetworkStringToID("weld-acc-main.acceptance"))`)
-  const netMatch = await waitForMarker(new RegExp(`ACC_NET_STR_${runId}\\s+(\\d+)`), "server network string registration")
+  const netMatch = await waitForMarker(
+    new RegExp(`ACC_NET_STR_${runId}\\s+(\\d+)`),
+    "server network string registration",
+  )
   check(Number(netMatch?.[1] ?? 0) > 0, "network message registered with the engine")
+
+  // Measure native compression without transmitting anything. Keep the
+  // command short enough for Source's console input buffer.
+  send(
+    `lua_run local n=net n.Start("weld-acc-main.acceptance") local f=function() print("W${runId}",n.BytesWritten()) end f() for _,v in ipairs({0,1,1.5}) do n.WriteVector(Vector(v,v,v)) f() n.WriteAngle(Angle(v,v,v)) f() end n.Abort()`,
+  )
+  const widths = () =>
+    [...clean(readLog()).matchAll(new RegExp(`^W${runId}\\s+\\d+\\s+(\\d+)`, "gm"))].map((match) =>
+      Number(match[1]),
+    )
+  await waitFor(() => widths().length >= 7, MARKER_TIMEOUT, "native Vector/Angle measurements")
+  const totals = widths()
+  const deltas = totals.slice(1).map((bits, i) => bits - totals[i])
+  check(
+    deltas.join(",") === "3,3,54,54,69,69",
+    `Vector/Angle widths for 0, 1, 1.5 components (bits): ${deltas.join(", ")}`,
+  )
 
   // GMod's lua_run splits on semicolons, so use one expression without local
   // declarations. player.GetBots() returns the bot created above.
@@ -315,19 +375,27 @@ async function main() {
   send(`lua_run print("ACC_MULTI_RESULT_${runId}", hook.Run("CheckPassword","1","127.0.0.1","","","ACC"))`)
   await waitForMarker(new RegExp(`ACC_MULTI ${runId} `), "multi-return hook handler")
   const multi = await waitForMarker(
-    new RegExp(`ACC_MULTI_RESULT_${runId}\\s+true\\s+acc-multi-ok`), "multi-return hook unpacking")
+    new RegExp(`ACC_MULTI_RESULT_${runId}\\s+true\\s+acc-multi-ok`),
+    "multi-return hook unpacking",
+  )
   check(multi !== null, "multi-return hook returned separate true + string values")
 
   // Everyday API bindings on the real server: ConVar, JSON/trace, data file,
   // sound and timer helpers. The command logs one line only after all succeed.
   send("weld_acc_api")
   const api = await waitForMarker(
-    new RegExp(`ACC_API ${runId} 3 3 (\\d+) json-ok (?:hit|miss) w r e gone 1`), "everyday API command")
+    new RegExp(`ACC_API ${runId} 3 3 (\\d+) json-ok (?:hit|miss) w r e gone 1`),
+    "everyday API command",
+  )
   const convarFlags = Number(api?.[1] ?? 0)
-  check(api !== null && (convarFlags & (8192 + 256)) === (8192 + 256),
-    "ConVar flags include replicated + notify (engine may add its own flags)")
-  const fcvarValues = [0, 1, 4, 8, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536, 131072,
-    4194304, 16777216, 268435456, 536870912, 1073741824]
+  check(
+    api !== null && (convarFlags & (8192 + 256)) === 8192 + 256,
+    "ConVar flags include replicated + notify (engine may add its own flags)",
+  )
+  const fcvarValues = [
+    0, 1, 4, 8, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 65536, 131072, 4194304, 16777216,
+    268435456, 536870912, 1073741824,
+  ]
   const fcvarLine = `ACC_FCVAR ${runId} ${fcvarValues.join(" ")}`
   await waitFor(() => clean(readLog()).includes(fcvarLine), MARKER_TIMEOUT, "FCVAR constant values")
   check(true, "FCVAR constants match the values declared in the SDK")
@@ -336,9 +404,10 @@ async function main() {
   // Scripted entity and weapon registered from the bundle: the engine builds a
   // real entity/weapon from the table. Fields, Use/PrimaryAttack and NW state.
   send("weld_acc_entities")
-  const entPattern =
-    new RegExp(`ACC_ENTITIES ${runId} (\\S+) (\\S+) (\\d+) (\\d+) (-?\\d+) \\| (\\S+) (-?\\d+) (-?\\d+)`)
-  const ent = await waitForMarker(entPattern, "SENT/SWEP command").catch(error => {
+  const entPattern = new RegExp(
+    `ACC_ENTITIES ${runId} (\\S+) (\\S+) (\\d+) (\\d+) (-?\\d+) \\| (\\S+) (-?\\d+) (-?\\d+)`,
+  )
+  const ent = await waitForMarker(entPattern, "SENT/SWEP command").catch((error) => {
     // The log is wiped by the cleanup restart, so show what the engine said now.
     const all = clean(readLog()).split(/\r?\n/)
     const lines = all.slice(Math.max(all.lastIndexOf("weld_acc_entities"), all.length - 30))
@@ -349,10 +418,11 @@ async function main() {
   check(ent?.[1] === "valid" && ent?.[2] === "weld_acc_crate", "SENT spawned as a valid weld_acc_crate")
   check(ent?.[3] === "100" && Number(ent?.[4]) > 0, "SENT template fields reached the entity")
   check(ent?.[5] === "1", "SENT Use ran on the server and updated NW state")
-  check(ent?.[6] === "weapon_weld_acc_gun" && ent?.[7] === "6" && ent?.[8] === "1",
-    "SWEP given to a bot, ClipSize applied and PrimaryAttack ran")
-  check(clean(readLog()).includes("ACC_ENT_USE " + runId + " 1"),
-    "SENT Use logged from the generated class")
+  check(
+    ent?.[6] === "weapon_weld_acc_gun" && ent?.[7] === "6" && ent?.[8] === "1",
+    "SWEP given to a bot, ClipSize applied and PrimaryAttack ran",
+  )
+  check(clean(readLog()).includes("ACC_ENT_USE " + runId + " 1"), "SENT Use logged from the generated class")
   check(clean(readLog()).includes("ACC_SWEP_FIRE " + runId + " 1"), "SWEP PrimaryAttack logged")
 
   // Final error scan includes everything the commands and bot produced.
@@ -367,7 +437,9 @@ async function stopSignal() {
   process.exit(failures.length ? 1 : 130)
 }
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, () => { void stopSignal() })
+  process.on(signal, () => {
+    void stopSignal()
+  })
 }
 
 try {

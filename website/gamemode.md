@@ -1,0 +1,31 @@
+# Gamemodes
+
+## Create a mode
+
+```sh
+weld new city-rp --type gamemode
+cd city-rp
+```
+
+Add this optional table to `Weld.toml`. Install the base separately. Both loaders inherit the same base. Omitted values default to `sandbox`, the package name and `other`.
+
+```toml
+[gamemode]
+base = "sandbox"
+title = "City RP"
+category = "Roleplay"
+```
+
+## Spawn a player
+
+Replace `src/index.ts` with the minimal example. The loadout hook grants weapons. The join hook sends a welcome message.
+
+<<< @/../examples/minimal-gamemode/src/index.ts
+
+Run `weld build --release`. Look under `dist/city-rp/gamemodes/city_rp/` for the descriptor and loaders. For a full round loop explore `examples/arena`. Its scores live in memory.
+
+## GM methods and operator settings
+
+`@GameMethod("PlayerLoadout")` overrides the GM table; `@Hook` adds a separate listener. The override receives `GameBase<"PlayerLoadout">` as its first argument. Call it explicitly with the player when base behavior is wanted. An external hook returning a value can still preempt the GM method. External deferred services are not allowed in an override bundle.
+
+Optional `weld-config = "0.1"` validates server DATA JSON through `Config.read`; `weld-i18n = "0.1"` provides typed phrase dictionaries and RU/EN plural forms. See the repository `docs/gamemode-methods.md`.

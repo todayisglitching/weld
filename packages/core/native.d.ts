@@ -8,11 +8,17 @@ declare const __weldId: string
 declare const SERVER: boolean
 declare const CLIENT: boolean
 declare const GM: { Name: string; Author: string; Base: string }
+
+declare function tostring(this: void, value: unknown): string
 declare const GAMEMODE: typeof GM
 declare function DeriveGamemode(this: void, base: string): void
 declare function print(this: void, ...values: unknown[]): void
 declare function ErrorNoHalt(this: void, text: string): void
-declare function IsValid(this: void, obj: import("./index").Entity | undefined): obj is import("./index").Entity
+declare function RunConsoleCommand(this: void, command: string, ...args: string[]): void
+declare function IsValid(
+  this: void,
+  obj: import("./index").Entity | undefined,
+): obj is import("./index").Entity
 declare function CurTime(this: void): number
 declare function SysTime(this: void): number
 declare function FrameTime(this: void): number
@@ -37,8 +43,14 @@ declare namespace player {
   function GetBySteamID64(this: void, steamID64: string): import("./index").Player | false
   function GetBots(this: void): import("./index").Player[]
   function GetCount(this: void): number
-  function Iterator(this: void): [
-    (this: void, list: import("./index").Player[], index: number) => [number, import("./index").Player] | undefined,
+  function Iterator(
+    this: void,
+  ): [
+    (
+      this: void,
+      list: import("./index").Player[],
+      index: number,
+    ) => [number, import("./index").Player] | undefined,
     import("./index").Player[],
     number,
   ] & { readonly __tstlMultiReturn: unknown }
@@ -50,12 +62,28 @@ declare namespace weapons {
   function GetList(this: void): { ClassName: string; PrintName?: string }[]
 }
 declare namespace hook {
-  function Add<K extends keyof import("./index").HookMap>(this: void, event: K, id: string, fn: import("./index").HookMap[K]): void
+  function Add<K extends keyof import("./index").HookMap>(
+    this: void,
+    event: K,
+    id: string,
+    fn: import("./index").HookMap[K],
+  ): void
   function Remove(this: void, event: string, id: string): void
-  function Run<K extends keyof import("./index").HookMap>(this: void, event: K, ...args: Parameters<import("./index").HookMap[K]>): ReturnType<import("./index").HookMap[K]>
+  function Run<K extends keyof import("./index").HookMap>(
+    this: void,
+    event: K,
+    ...args: Parameters<import("./index").HookMap[K]>
+  ): ReturnType<import("./index").HookMap[K]>
 }
 declare namespace timer {
-  function Create(this: void, id: string, delay: number, repetitions: number, callback: (this: void) => void): void
+  function Simple(this: void, delay: number, callback: (this: void) => void): void
+  function Create(
+    this: void,
+    id: string,
+    delay: number,
+    repetitions: number,
+    callback: (this: void) => void,
+  ): void
   function Remove(this: void, id: string): void
   function Exists(this: void, id: string): boolean
 }
@@ -65,7 +93,10 @@ declare namespace concommand {
 }
 /** @client */
 declare namespace chat {
-  function AddText(this: void, ...parts: (import("./index").GameColor | string | import("./index").Player)[]): void
+  function AddText(
+    this: void,
+    ...parts: (import("./index").GameColor | string | import("./index").Player)[]
+  ): void
 }
 /** @client */
 declare namespace input {
@@ -75,12 +106,33 @@ declare namespace input {
 }
 /** @client */
 declare namespace draw {
-  function RoundedBox(this: void, radius: number, x: number, y: number, w: number, h: number, color: import("./index").GameColor): void
-  function SimpleText(this: void, text: string, font: string, x: number, y: number, color: import("./index").GameColor, ax?: number, ay?: number): void
+  function RoundedBox(
+    this: void,
+    radius: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: import("./index").GameColor,
+  ): void
+  function SimpleText(
+    this: void,
+    text: string,
+    font: string,
+    x: number,
+    y: number,
+    color: import("./index").GameColor,
+    ax?: number,
+    ay?: number,
+  ): void
 }
 /** @client */
 declare namespace surface {
-  function CreateFont(this: void, id: string, options: { font: string; size: number; weight: number; antialias?: boolean }): void
+  function CreateFont(
+    this: void,
+    id: string,
+    options: { font: string; size: number; weight: number; antialias?: boolean },
+  ): void
   function SetFont(this: void, name: string): void
   function GetTextSize(this: void, text: string): [number, number] & { readonly __tstlMultiReturn: unknown }
   function SetDrawColor(this: void, r: number, g: number, b: number, a?: number): void
@@ -109,7 +161,11 @@ declare namespace net {
   function ReadAngle(this: void): import("./index").Angle
   function BytesWritten(this: void): [number, number] & { readonly __tstlMultiReturn: unknown }
   function BytesLeft(this: void): [number, number] & { readonly __tstlMultiReturn: unknown }
-  function Receive(this: void, name: string, fn: ((this: void, bits: number, sender?: import("./index").Player) => void) | undefined): void
+  function Receive(
+    this: void,
+    name: string,
+    fn: ((this: void, bits: number, sender?: import("./index").Player) => void) | undefined,
+  ): void
   /** @server */
   function Send(this: void, target: import("./index").Player | import("./index").Player[]): void
   /** @client */
@@ -143,9 +199,23 @@ declare function GetConVarNumber(this: void, name: string, defaultValue?: number
 declare function GetConVarString(this: void, name: string, defaultValue?: string): string
 declare function ConVarExists(this: void, name: string): boolean
 /** @server */
-declare function CreateConVar(this: void, name: string, defaultValue: string, flags?: number, helpText?: string, min?: number, max?: number): import("./index").ConVar
+declare function CreateConVar(
+  this: void,
+  name: string,
+  defaultValue: string,
+  flags?: number,
+  helpText?: string,
+  min?: number,
+  max?: number,
+): import("./index").ConVar
 /** @client */
-declare function CreateClientConVar(this: void, name: string, defaultValue: string, shouldSave?: boolean, userInfo?: boolean): import("./index").ConVar
+declare function CreateClientConVar(
+  this: void,
+  name: string,
+  defaultValue: string,
+  shouldSave?: boolean,
+  userInfo?: boolean,
+): import("./index").ConVar
 
 declare namespace file {
   function Read(this: void, path: string, gamePath?: import("./index").FileSearchPath): string | undefined
@@ -153,7 +223,12 @@ declare namespace file {
   function Append(this: void, path: string, content: string): boolean
   function Delete(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
   function Exists(this: void, path: string, gamePath?: import("./index").FileSearchPath): boolean
-  function Find(this: void, path: string, gamePath?: import("./index").FileSearchPath, sorting?: import("./index").FileSort): [string[], string[]] & { readonly __tstlMultiReturn: unknown }
+  function Find(
+    this: void,
+    path: string,
+    gamePath?: import("./index").FileSearchPath,
+    sorting?: import("./index").FileSort,
+  ): [string[], string[]] & { readonly __tstlMultiReturn: unknown }
   function CreateDir(this: void, path: string): void
   function Size(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
   function Time(this: void, path: string, gamePath?: import("./index").FileSearchPath): number
@@ -164,11 +239,25 @@ declare namespace file {
 declare namespace util {
   function TraceLine(this: void, input: import("./index").TraceInput): import("./index").TraceResult
   function TraceHull(this: void, input: import("./index").HullTraceInput): import("./index").TraceResult
-  function TraceEntity(this: void, input: import("./index").TraceInput, entity: import("./index").Entity): import("./index").TraceResult
-  function TraceEntityHull(this: void, input: import("./index").HullTraceInput, entity: import("./index").Entity): import("./index").TraceResult
+  function TraceEntity(
+    this: void,
+    input: import("./index").TraceInput,
+    entity: import("./index").Entity,
+  ): import("./index").TraceResult
+  function TraceEntityHull(
+    this: void,
+    input: import("./index").HullTraceInput,
+    entity: import("./index").Entity,
+  ): import("./index").TraceResult
   function JSONToTable<T = import("./index").LuaTable>(this: void, json: string): T | undefined
   function TableToJSON(this: void, value: unknown, prettyPrint?: boolean): string
-  function Effect(this: void, effectName: string, effectData: import("./index").LuaTable, allowOverride?: boolean, ignorePredictionOrRecipientFilter?: boolean | import("./index").CRecipientFilter): void
+  function Effect(
+    this: void,
+    effectName: string,
+    effectData: import("./index").LuaTable,
+    allowOverride?: boolean,
+    ignorePredictionOrRecipientFilter?: boolean | import("./index").CRecipientFilter,
+  ): void
   /** @server */
   function IsInWorld(this: void, position: import("./index").Vector): boolean
   function SteamIDFrom64(this: void, id: string): string
@@ -181,14 +270,37 @@ declare namespace util {
 }
 
 declare namespace sound {
-  function Play(this: void, soundName: string, position?: import("./index").Vector, level?: number, pitch?: number, volume?: number): void
+  function Play(
+    this: void,
+    soundName: string,
+    position?: import("./index").Vector,
+    level?: number,
+    pitch?: number,
+    volume?: number,
+  ): void
   function Add(this: void, info: import("./index").SoundInfo): void
   /** @client */
-  function PlayFile(this: void, path: string, flags?: string, callback?: (this: void, channel: import("./index").SoundChannel | undefined, errorCode: number | undefined, errorName?: string) => void): void
+  function PlayFile(
+    this: void,
+    path: string,
+    flags?: string,
+    callback?: (
+      this: void,
+      channel: import("./index").SoundChannel | undefined,
+      errorCode: number | undefined,
+      errorName?: string,
+    ) => void,
+  ): void
 }
 
 declare namespace timer {
-  function Adjust(this: void, id: string, delay: number, repetitions?: number, callback?: (this: void) => void): boolean
+  function Adjust(
+    this: void,
+    id: string,
+    delay: number,
+    repetitions?: number,
+    callback?: (this: void) => void,
+  ): boolean
   function RepsLeft(this: void, id: string): number
 }
 
@@ -209,10 +321,23 @@ declare const BOTTOM: number
 declare namespace vgui {
   function Create(this: void, className: "DFrame", parent?: import("./index").Panel): import("./index").DFrame
   function Create(this: void, className: "DPanel", parent?: import("./index").Panel): import("./index").DPanel
-  function Create(this: void, className: "DButton", parent?: import("./index").Panel): import("./index").DButton
+  function Create(
+    this: void,
+    className: "DButton",
+    parent?: import("./index").Panel,
+  ): import("./index").DButton
   function Create(this: void, className: "DLabel", parent?: import("./index").Panel): import("./index").DLabel
-  function Create<T extends import("./index").Panel = import("./index").Panel>(this: void, className: string, parent?: import("./index").Panel): T | undefined
-  function Register<P extends import("./index").Panel>(this: void, name: string, panel: import("./index").PanelDefinition<P>, base?: string): import("./index").PanelDefinition<P>
+  function Create<T extends import("./index").Panel = import("./index").Panel>(
+    this: void,
+    className: string,
+    parent?: import("./index").Panel,
+  ): T | undefined
+  function Register<P extends import("./index").Panel>(
+    this: void,
+    name: string,
+    panel: import("./index").PanelDefinition<P>,
+    base?: string,
+  ): import("./index").PanelDefinition<P>
   function GetWorldPanel(this: void): import("./index").Panel
 }
 
@@ -225,7 +350,13 @@ declare const TEAM_UNASSIGNED: number
 declare const TEAM_SPECTATOR: number
 
 declare namespace team {
-  function SetUp(this: void, teamIndex: number, teamName: string, teamColor: import("./index").GameColor, isJoinable?: boolean): void
+  function SetUp(
+    this: void,
+    teamIndex: number,
+    teamName: string,
+    teamColor: import("./index").GameColor,
+    isJoinable?: boolean,
+  ): void
   function GetName(this: void, teamIndex: number): string
   function GetColor(this: void, teamIndex: number): import("./index").GameColor
   function GetScore(this: void, teamIndex: number): number
@@ -234,7 +365,14 @@ declare namespace team {
   function GetPlayers(this: void, teamIndex: number): import("./index").Player[]
   function NumPlayers(this: void, teamIndex: number): number
   function SetSpawnPoint(this: void, index: number, classes: string | string[]): void
-  function GetAllTeams(this: void): { [teamIndex: number]: { Color: import("./index").GameColor; Joinable: boolean; Name: string; Score: number } }
+  function GetAllTeams(this: void): {
+    [teamIndex: number]: {
+      Color: import("./index").GameColor
+      Joinable: boolean
+      Name: string
+      Score: number
+    }
+  }
   function Joinable(this: void, index: number): boolean
   function TotalDeaths(this: void, index: number): number
   function TotalFrags(this: void, entityOrNumber: import("./index").Entity | number): number
@@ -254,7 +392,12 @@ declare namespace game {
   function SinglePlayer(this: void): boolean
   /** @server */
   function ConsoleCommand(this: void, stringCommand: string): void
-  function CleanUpMap(this: void, dontSendToClients?: boolean, extraFilters?: import("./index").LuaTable, callback?: (this: void) => void): void
+  function CleanUpMap(
+    this: void,
+    dontSendToClients?: boolean,
+    extraFilters?: import("./index").LuaTable,
+    callback?: (this: void) => void,
+  ): void
   function GetTimeScale(this: void): number
   /** @server */
   function SetTimeScale(this: void, timeScale: number): void
@@ -297,14 +440,34 @@ declare namespace ents {
   function Create(this: void, className: string): import("./index").Entity
   function FindByClass(this: void, className: string): import("./index").Entity[]
   function FindByName(this: void, name: string): import("./index").Entity[]
-  function FindInSphere(this: void, origin: import("./index").Vector, radius: number): import("./index").Entity[]
-  function FindInBox(this: void, boxMins: import("./index").Vector, boxMaxs: import("./index").Vector): import("./index").Entity[]
-  function FindInCone(this: void, origin: import("./index").Vector, normal: import("./index").Vector, range: number, angleCos: number): import("./index").Entity[]
+  function FindInSphere(
+    this: void,
+    origin: import("./index").Vector,
+    radius: number,
+  ): import("./index").Entity[]
+  function FindInBox(
+    this: void,
+    boxMins: import("./index").Vector,
+    boxMaxs: import("./index").Vector,
+  ): import("./index").Entity[]
+  function FindInCone(
+    this: void,
+    origin: import("./index").Vector,
+    normal: import("./index").Vector,
+    range: number,
+    angleCos: number,
+  ): import("./index").Entity[]
   function GetAll(this: void): import("./index").Entity[]
   function GetByIndex(this: void, entIdx: number): import("./index").Entity
   function GetCount(this: void, includeKillMe?: boolean): number
-  function Iterator(this: void): [
-    (this: void, list: import("./index").Entity[], index: number) => [number, import("./index").Entity] | undefined,
+  function Iterator(
+    this: void,
+  ): [
+    (
+      this: void,
+      list: import("./index").Entity[],
+      index: number,
+    ) => [number, import("./index").Entity] | undefined,
     import("./index").Entity[],
     number,
   ] & { readonly __tstlMultiReturn: unknown }
@@ -318,26 +481,48 @@ declare namespace string {
     ms: number
   }
 
-  function byte(this: void, str: string, startPos?: number, endPos?: number): [number, ...number[]] & { readonly __tstlMultiReturn: unknown }
+  function byte(
+    this: void,
+    str: string,
+    startPos?: number,
+    endPos?: number,
+  ): [number, ...number[]] & { readonly __tstlMultiReturn: unknown }
   function CardinalToOrdinal(this: void, input: number): string
   function char(this: void, ...bytes: number[]): string
   function Comma(this: void, value: number, separator?: string): string
   function EndsWith(this: void, str: string, end: string): boolean
   function Explode(this: void, separator: string, str: string, withPattern?: boolean): string[]
-  function find(this: void, haystack: string, needle: string, startPos?: number, noPatterns?: boolean): ([number, number, ...string[]] & { readonly __tstlMultiReturn: unknown }) | undefined
+  function find(
+    this: void,
+    haystack: string,
+    needle: string,
+    startPos?: number,
+    noPatterns?: boolean,
+  ): ([number, number, ...string[]] & { readonly __tstlMultiReturn: unknown }) | undefined
   function format(this: void, format: string, ...values: unknown[]): string
   function FormattedTime(this: void, seconds: number, format?: string): string | FormattedTimeTable
   function FromColor(this: void, color: import("./index").GameColor): string
   function GetExtensionFromFilename(this: void, path: string): string
   function GetFileFromFilename(this: void, path: string): string
   function GetPathFromFilename(this: void, path: string): string
-  function gsub(this: void, str: string, pattern: string, replacement: string, maxReplaces?: number): [string, number] & { readonly __tstlMultiReturn: unknown }
+  function gsub(
+    this: void,
+    str: string,
+    pattern: string,
+    replacement: string,
+    maxReplaces?: number,
+  ): [string, number] & { readonly __tstlMultiReturn: unknown }
   function Interpolate(this: void, str: string, lookuptable: import("./index").LuaTable): string
   function JavascriptSafe(this: void, str: string): string
   function Left(this: void, str: string, num: number): string
   function len(this: void, str: string): number
   function lower(this: void, str: string): string
-  function match(this: void, str: string, pattern: string, startPosition?: number): ([string, ...string[]] & { readonly __tstlMultiReturn: unknown }) | undefined
+  function match(
+    this: void,
+    str: string,
+    pattern: string,
+    startPosition?: number,
+  ): ([string, ...string[]] & { readonly __tstlMultiReturn: unknown }) | undefined
   function NiceName(this: void, text: string): string
   function NiceSize(this: void, bytes: number): string
   function NiceTime(this: void, num: number): string
@@ -365,7 +550,13 @@ declare namespace table {
   function Add<T extends object>(this: void, target: T, source: object): T
   function ClearKeys(this: void, tbl: object, saveKeys?: boolean): unknown[]
   function CollapseKeyValue(this: void, input: object): import("./index").LuaTable
-  function concat(this: void, tbl: (string | number)[], concatenator?: string, startPos?: number, endPos?: number): string
+  function concat(
+    this: void,
+    tbl: (string | number)[],
+    concatenator?: string,
+    startPos?: number,
+    endPos?: number,
+  ): string
   function Copy<T extends object>(this: void, originalTable: T, lookupTable?: import("./index").LuaTable): T
   function CopyFromTo(this: void, source: object, target: object): void
   function Count(this: void, tbl: object): number
@@ -388,9 +579,15 @@ declare namespace table {
   function MemberValuesFromKey(this: void, inputTable: object, keyName: string): unknown[]
   function Merge<T extends object>(this: void, destination: T, source: object, forceOverride?: boolean): T
   function move<T>(this: void, sourceTbl: T[], from: number, to: number, dest: number, destTbl?: T[]): T[]
-  function Pack<T extends unknown[]>(this: void, ...values: T): [T, number] & { readonly __tstlMultiReturn: unknown }
+  function Pack<T extends unknown[]>(
+    this: void,
+    ...values: T
+  ): [T, number] & { readonly __tstlMultiReturn: unknown }
   function Random<T>(this: void, haystack: T[]): [T, number] & { readonly __tstlMultiReturn: unknown }
-  function Random<T>(this: void, haystack: Record<string, T>): [T, string] & { readonly __tstlMultiReturn: unknown }
+  function Random<T>(
+    this: void,
+    haystack: Record<string, T>,
+  ): [T, string] & { readonly __tstlMultiReturn: unknown }
   function remove<T>(this: void, tbl: T[], index?: number): T | undefined
   function RemoveByValue(this: void, tbl: object, value: unknown): unknown
   function Reverse<T>(this: void, tbl: T[]): T[]
@@ -417,14 +614,33 @@ declare namespace math {
   function atan(this: void, x: number): number
   function atan2(this: void, y: number, x: number): number
   function BinToInt(this: void, bin: string): number
-  function BSplinePoint(this: void, fraction: number, points: import("./index").Vector[], fractionMax: number): import("./index").Vector
+  function BSplinePoint(
+    this: void,
+    fraction: number,
+    points: import("./index").Vector[],
+    fractionMax: number,
+  ): import("./index").Vector
   function calcBSplineN(this: void, i: number, k: number, t: number, tinc: number): number
   function ceil(this: void, x: number): number
-  function CHSpline(this: void, frac: number, point0: import("./index").Vector, tan0: import("./index").Vector, point1: import("./index").Vector, tan1: import("./index").Vector): import("./index").Vector
+  function CHSpline(
+    this: void,
+    frac: number,
+    point0: import("./index").Vector,
+    tan0: import("./index").Vector,
+    point1: import("./index").Vector,
+    tan1: import("./index").Vector,
+  ): import("./index").Vector
   function Clamp(this: void, input: number, min: number, max: number): number
   function cos(this: void, x: number): number
   function cosh(this: void, x: number): number
-  function CubicBezier(this: void, frac: number, p0: import("./index").Vector, p1: import("./index").Vector, p2: import("./index").Vector, p3: import("./index").Vector): import("./index").Vector
+  function CubicBezier(
+    this: void,
+    frac: number,
+    p0: import("./index").Vector,
+    p1: import("./index").Vector,
+    p2: import("./index").Vector,
+    p3: import("./index").Vector,
+  ): import("./index").Vector
   function deg(this: void, radians: number): number
   function Distance(this: void, x1: number, y1: number, x2: number, y2: number): number
   function DistanceSqr(this: void, x1: number, y1: number, x2: number, y2: number): number
@@ -444,14 +660,27 @@ declare namespace math {
   function modf(this: void, base: number): [number, number] & { readonly __tstlMultiReturn: unknown }
   function NormalizeAngle(this: void, angle: number): number
   function pow(this: void, x: number, y: number): number
-  function QuadraticBezier(this: void, frac: number, p0: import("./index").Vector, p1: import("./index").Vector, p2: import("./index").Vector): import("./index").Vector
+  function QuadraticBezier(
+    this: void,
+    frac: number,
+    p0: import("./index").Vector,
+    p1: import("./index").Vector,
+    p2: import("./index").Vector,
+  ): import("./index").Vector
   function rad(this: void, degrees: number): number
   function Rand(this: void, min: number, max: number): number
   function random(this: void): number
   function random(this: void, m: number): number
   function random(this: void, m: number, n: number): number
   function randomseed(this: void, seed: number): void
-  function Remap(this: void, value: number, inMin: number, inMax: number, outMin: number, outMax: number): number
+  function Remap(
+    this: void,
+    value: number,
+    inMin: number,
+    inMax: number,
+    outMin: number,
+    outMax: number,
+  ): number
   function Round(this: void, value: number, decimals?: number): number
   function Sign(this: void, value: number): number
   function sin(this: void, x: number): number
@@ -488,7 +717,13 @@ declare namespace http {
   function Fetch(
     this: void,
     url: string,
-    onSuccess?: (this: void, body: string, size: number, headers: import("./index").LuaTable, code: number) => void,
+    onSuccess?: (
+      this: void,
+      body: string,
+      size: number,
+      headers: import("./index").LuaTable,
+      code: number,
+    ) => void,
     onFailure?: (this: void, error: string) => void,
     headers?: Record<string, string>,
   ): void
@@ -496,23 +731,32 @@ declare namespace http {
     this: void,
     url: string,
     parameters: Record<string, string>,
-    onSuccess?: (this: void, body: string, size: number, headers: import("./index").LuaTable, code: number) => void,
+    onSuccess?: (
+      this: void,
+      body: string,
+      size: number,
+      headers: import("./index").LuaTable,
+      code: number,
+    ) => void,
     onFailure?: (this: void, error: string) => void,
     headers?: Record<string, string>,
   ): void
 }
 
-declare function HTTP(this: void, parameters: {
-  url: string
-  method?: string
-  parameters?: Record<string, string>
-  headers?: Record<string, string>
-  body?: string
-  type?: string
-  timeout?: number
-  success?: (this: void, code: number, body: string, headers: import("./index").LuaTable) => void
-  failed?: (this: void, reason: string) => void
-}): boolean
+declare function HTTP(
+  this: void,
+  parameters: {
+    url: string
+    method?: string
+    parameters?: Record<string, string>
+    headers?: Record<string, string>
+    body?: string
+    type?: string
+    timeout?: number
+    success?: (this: void, code: number, body: string, headers: import("./index").LuaTable) => void
+    failed?: (this: void, reason: string) => void
+  },
+): boolean
 
 declare namespace sql {
   function Query(this: void, query: string): import("./index").LuaTable[] | false | undefined
@@ -522,7 +766,11 @@ declare namespace sql {
   function LastError(this: void): string
   function Begin(this: void): void
   function Commit(this: void): void
-  function QueryTyped(this: void, query: string, ...queryParams: (string | number | boolean | undefined)[]): import("./index").LuaTable[] | false
+  function QueryTyped(
+    this: void,
+    query: string,
+    ...queryParams: (string | number | boolean)[]
+  ): import("./index").LuaTable[] | false
   function IndexExists(this: void, indexName: string): boolean
   function TableExists(this: void, tableName: string): boolean
 }
@@ -551,23 +799,53 @@ declare namespace game {
   function GetAmmoNPCDamage(this: void, id: number): number
   function GetAmmoPlayerDamage(this: void, id: number): number
   function GetAmmoTypes(this: void): { [ammoID: number]: string }
-  function MountGMA(this: void, path: string): [boolean, import("./index").LuaTable | undefined] & { readonly __tstlMultiReturn: unknown }
+  function MountGMA(
+    this: void,
+    path: string,
+  ): [boolean, import("./index").LuaTable | undefined] & { readonly __tstlMultiReturn: unknown }
 }
 
 declare namespace ents {
   /** @client */
   function CreateClientProp(this: void, model?: string): import("./index").Entity
   /** @client */
-  function CreateClientRope(this: void, ent1: import("./index").Entity, ent1attach: number | import("./index").Vector, ent2: import("./index").Entity, ent2attach: number | import("./index").Vector, extra?: import("./index").LuaTable): import("./index").Entity
+  function CreateClientRope(
+    this: void,
+    ent1: import("./index").Entity,
+    ent1attach: number | import("./index").Vector,
+    ent2: import("./index").Entity,
+    ent2attach: number | import("./index").Vector,
+    extra?: import("./index").LuaTable,
+  ): import("./index").Entity
   /** @client */
   function CreateClientside(this: void, className: string): import("./index").Entity
-  function FindAlongRay(this: void, start: import("./index").Vector, end: import("./index").Vector, mins?: import("./index").Vector, maxs?: import("./index").Vector): import("./index").Entity[]
-  function FindByClassAndParent(this: void, className: string, parent: import("./index").Entity): import("./index").Entity[]
+  function FindAlongRay(
+    this: void,
+    start: import("./index").Vector,
+    end: import("./index").Vector,
+    mins?: import("./index").Vector,
+    maxs?: import("./index").Vector,
+  ): import("./index").Entity[]
+  function FindByClassAndParent(
+    this: void,
+    className: string,
+    parent: import("./index").Entity,
+  ): import("./index").Entity[]
   function FindByModel(this: void, model: string): import("./index").Entity[]
   /** @server */
-  function FindInPVS(this: void, viewPoint: import("./index").Entity | import("./index").Vector): import("./index").Entity[]
+  function FindInPVS(
+    this: void,
+    viewPoint: import("./index").Entity | import("./index").Vector,
+  ): import("./index").Entity[]
   /** @server */
-  function FireTargets(this: void, target: string, activator: import("./index").Entity, caller: import("./index").Entity, usetype: number, value: number): void
+  function FireTargets(
+    this: void,
+    target: string,
+    activator: import("./index").Entity,
+    caller: import("./index").Entity,
+    usetype: number,
+    value: number,
+  ): void
   /** @server */
   function GetEdictCount(this: void): number
   function GetMapCreatedEntity(this: void, id: number): import("./index").Entity | undefined
@@ -622,19 +900,60 @@ declare namespace math {
 }
 
 declare namespace util {
-  function AimVector(this: void, viewAngles: import("./index").Angle, viewFOV: number, x: number, y: number, scrWidth: number, scrHeight: number): import("./index").Vector
+  function AimVector(
+    this: void,
+    viewAngles: import("./index").Angle,
+    viewFOV: number,
+    x: number,
+    y: number,
+    scrWidth: number,
+    scrHeight: number,
+  ): import("./index").Vector
   /** @server */
-  function BlastDamage(this: void, inflictor: import("./index").Entity, attacker: import("./index").Entity, damageOrigin: import("./index").Vector, damageRadius: number, damage: number, damageType?: number): void
+  function BlastDamage(
+    this: void,
+    inflictor: import("./index").Entity,
+    attacker: import("./index").Entity,
+    damageOrigin: import("./index").Vector,
+    damageRadius: number,
+    damage: number,
+    damageType?: number,
+  ): void
   /** @server */
-  function BlastDamageInfo(this: void, dmg: import("./index").CTakeDamageInfo, damageOrigin: import("./index").Vector, damageRadius: number): void
+  function BlastDamageInfo(
+    this: void,
+    dmg: import("./index").CTakeDamageInfo,
+    damageOrigin: import("./index").Vector,
+    damageRadius: number,
+  ): void
   function Compress(this: void, str: string): string
   function DateStamp(this: void): string
-  function Decal(this: void, name: string, start: import("./index").Vector, end: import("./index").Vector, filter?: import("./index").Entity): void
+  function Decal(
+    this: void,
+    name: string,
+    start: import("./index").Vector,
+    end: import("./index").Vector,
+    filter?: import("./index").Entity,
+  ): void
   /** @client */
-  function DecalEx(this: void, material: import("./index").MaterialHandle, ent: import("./index").Entity, position: import("./index").Vector, normal: import("./index").Vector, color: import("./index").GameColor, w: number, h: number): void
+  function DecalEx(
+    this: void,
+    material: import("./index").MaterialHandle,
+    ent: import("./index").Entity,
+    position: import("./index").Vector,
+    normal: import("./index").Vector,
+    color: import("./index").GameColor,
+    w: number,
+    h: number,
+  ): void
   function DecalMaterial(this: void, decalName: string): string
   function Decompress(this: void, compressedString: string, maxSize?: number): string | undefined
-  function DistanceToLine(this: void, lineStart: import("./index").Vector, lineEnd: import("./index").Vector, pointPos: import("./index").Vector): [number, import("./index").Vector, number] & { readonly __tstlMultiReturn: unknown }
+  function DistanceToLine(
+    this: void,
+    lineStart: import("./index").Vector,
+    lineEnd: import("./index").Vector,
+    pointPos: import("./index").Vector,
+  ): [number, import("./index").Vector, number] & { readonly __tstlMultiReturn: unknown }
   /** @client */
   function FilterText(this: void, str: string, context?: number, player?: import("./index").Player): string
   function GetActivityIDByName(this: void, activityName: string): number
@@ -642,61 +961,228 @@ declare namespace util {
   function GetAnimEventIDByName(this: void, name: string): number
   function GetAnimEventNameByID(this: void, id: number): string
   function GetModelInfo(this: void, mdl: string): import("./index").LuaTable
-  function GetModelMeshes(this: void, model: string, lod?: number, bodygroupMask?: string | number, skin?: number): [import("./index").LuaTable[], import("./index").LuaTable[]] & { readonly __tstlMultiReturn: unknown }
+  function GetModelMeshes(
+    this: void,
+    model: string,
+    lod?: number,
+    bodygroupMask?: string | number,
+    skin?: number,
+  ): [import("./index").LuaTable[], import("./index").LuaTable[]] & { readonly __tstlMultiReturn: unknown }
   function GetPData(this: void, steamID: string, name: string): string | undefined
   function GetPData<T>(this: void, steamID: string, name: string, defaultValue: T): string | T
   /** @client */
   function GetPixelVisibleHandle(this: void): import("./index").PixelVisHandle
-  function GetPlayerTrace(this: void, ply: import("./index").Player, dir?: import("./index").Vector): import("./index").TraceInput
+  function GetPlayerTrace(
+    this: void,
+    ply: import("./index").Player,
+    dir?: import("./index").Vector,
+  ): import("./index").TraceInput
   /** @client */
   function GetSunInfo(this: void): import("./index").LuaTable | undefined
   function GetSurfaceData(this: void, id: number): import("./index").LuaTable | undefined
   function GetSurfaceIndex(this: void, surfaceName: string): number
   function GetSurfacePropName(this: void, id: number): string
-  /** @server */
-  function GetUserGroups(this: void): Record<string, { name: string; group: string }>
-  function IntersectRayWithOBB(this: void, rayStart: import("./index").Vector, rayDelta: import("./index").Vector, boxOrigin: import("./index").Vector, boxAngles: import("./index").Angle, boxMins: import("./index").Vector, boxMaxs: import("./index").Vector): [import("./index").Vector | undefined, import("./index").Vector | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
-  function IntersectRayWithPlane(this: void, rayOrigin: import("./index").Vector, rayDirection: import("./index").Vector, planePosition: import("./index").Vector, planeNormal: import("./index").Vector): [import("./index").Vector | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
-  function IntersectRayWithSphere(this: void, rayOrigin: import("./index").Vector, rayDelta: import("./index").Vector, spherePosition: import("./index").Vector, sphereRadius: number): [number | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
-  function IntersectRayWithTriangle(this: void, rayOrigin: import("./index").Vector, rayEnd: import("./index").Vector, triA: import("./index").Vector, triB: import("./index").Vector, triC: import("./index").Vector, oneSided?: boolean): [import("./index").Vector | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
+  /** Entries loaded from settings/users.txt, indexed by SteamID. A player can be absent.
+   * @server
+   */
+  function GetUserGroups(this: void): Record<string, { name: string; group: string } | undefined>
+  function IntersectRayWithOBB(
+    this: void,
+    rayStart: import("./index").Vector,
+    rayDelta: import("./index").Vector,
+    boxOrigin: import("./index").Vector,
+    boxAngles: import("./index").Angle,
+    boxMins: import("./index").Vector,
+    boxMaxs: import("./index").Vector,
+  ): [import("./index").Vector | undefined, import("./index").Vector | undefined, number | undefined] & {
+    readonly __tstlMultiReturn: unknown
+  }
+  function IntersectRayWithPlane(
+    this: void,
+    rayOrigin: import("./index").Vector,
+    rayDirection: import("./index").Vector,
+    planePosition: import("./index").Vector,
+    planeNormal: import("./index").Vector,
+  ): [import("./index").Vector | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
+  function IntersectRayWithSphere(
+    this: void,
+    rayOrigin: import("./index").Vector,
+    rayDelta: import("./index").Vector,
+    spherePosition: import("./index").Vector,
+    sphereRadius: number,
+  ): [number | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
+  function IntersectRayWithTriangle(
+    this: void,
+    rayOrigin: import("./index").Vector,
+    rayEnd: import("./index").Vector,
+    triA: import("./index").Vector,
+    triB: import("./index").Vector,
+    triC: import("./index").Vector,
+    oneSided?: boolean,
+  ): [import("./index").Vector | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
   function IsBinaryModuleInstalled(this: void, name: string): boolean
-  function IsBoxIntersectingBox(this: void, boxMin: import("./index").Vector, boxMax: import("./index").Vector, box2Min: import("./index").Vector, box2Max: import("./index").Vector): boolean
-  function IsBoxIntersectingSphere(this: void, boxMin: import("./index").Vector, boxMax: import("./index").Vector, sphere2Position: import("./index").Vector, sphere2Radius: number): boolean
+  function IsBoxIntersectingBox(
+    this: void,
+    boxMin: import("./index").Vector,
+    boxMax: import("./index").Vector,
+    box2Min: import("./index").Vector,
+    box2Max: import("./index").Vector,
+  ): boolean
+  function IsBoxIntersectingSphere(
+    this: void,
+    boxMin: import("./index").Vector,
+    boxMax: import("./index").Vector,
+    sphere2Position: import("./index").Vector,
+    sphere2Radius: number,
+  ): boolean
   function IsModelLoaded(this: void, modelName: string): boolean
-  function IsOBBIntersectingOBB(this: void, box1Origin: import("./index").Vector, box1Angles: import("./index").Angle, box1Mins: import("./index").Vector, box1Maxs: import("./index").Vector, box2Origin: import("./index").Vector, box2Angles: import("./index").Angle, box2Mins: import("./index").Vector, box2Maxs: import("./index").Vector, tolerance: number): boolean
-  function IsPointInCone(this: void, point: import("./index").Vector, coneOrigin: import("./index").Vector, coneAxis: import("./index").Vector, coneSine: number, coneLength: number): boolean
-  function IsRayIntersectingRay(this: void, ray1Start: import("./index").Vector, ray1End: import("./index").Vector, ray2Start: import("./index").Vector, ray2End: import("./index").Vector): [boolean, number | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
+  function IsOBBIntersectingOBB(
+    this: void,
+    box1Origin: import("./index").Vector,
+    box1Angles: import("./index").Angle,
+    box1Mins: import("./index").Vector,
+    box1Maxs: import("./index").Vector,
+    box2Origin: import("./index").Vector,
+    box2Angles: import("./index").Angle,
+    box2Mins: import("./index").Vector,
+    box2Maxs: import("./index").Vector,
+    tolerance: number,
+  ): boolean
+  function IsPointInCone(
+    this: void,
+    point: import("./index").Vector,
+    coneOrigin: import("./index").Vector,
+    coneAxis: import("./index").Vector,
+    coneSine: number,
+    coneLength: number,
+  ): boolean
+  function IsRayIntersectingRay(
+    this: void,
+    ray1Start: import("./index").Vector,
+    ray1End: import("./index").Vector,
+    ray2Start: import("./index").Vector,
+    ray2End: import("./index").Vector,
+  ): [boolean, number | undefined, number | undefined] & { readonly __tstlMultiReturn: unknown }
   /** @client */
   function IsSkyboxVisibleFromPoint(this: void, position: import("./index").Vector): boolean
-  function IsSphereIntersectingCone(this: void, sphereCenter: import("./index").Vector, sphereRadius: number, coneOrigin: import("./index").Vector, coneAxis: import("./index").Vector, coneSine: number, coneCosine: number): boolean
-  function IsSphereIntersectingSphere(this: void, sphere1Position: import("./index").Vector, sphere1Radius: number, sphere2Position: import("./index").Vector, sphere2Radius: number): boolean
+  function IsSphereIntersectingCone(
+    this: void,
+    sphereCenter: import("./index").Vector,
+    sphereRadius: number,
+    coneOrigin: import("./index").Vector,
+    coneAxis: import("./index").Vector,
+    coneSine: number,
+    coneCosine: number,
+  ): boolean
+  function IsSphereIntersectingSphere(
+    this: void,
+    sphere1Position: import("./index").Vector,
+    sphere1Radius: number,
+    sphere2Position: import("./index").Vector,
+    sphere2Radius: number,
+  ): boolean
   function IsValidModel(this: void, modelName: string): boolean
   function IsValidPhysicsObject(this: void, ent: import("./index").Entity, physobj: number): boolean
   function IsValidProp(this: void, modelName: string): boolean
   function IsValidRagdoll(this: void, ragdollName: string): boolean
-  function KeyValuesToTable(this: void, keyValues: string, usesEscapeSequences?: boolean, preserveKeyCase?: boolean): import("./index").LuaTable
-  function KeyValuesToTablePreserveOrder(this: void, keyValues: string, usesEscapeSequences?: boolean, preserveKeyCase?: boolean): import("./index").LuaTable
-  function LocalToWorld(this: void, ent: import("./index").Entity, lpos: import("./index").Vector, bone?: number): import("./index").Vector
+  function KeyValuesToTable(
+    this: void,
+    keyValues: string,
+    usesEscapeSequences?: boolean,
+    preserveKeyCase?: boolean,
+  ): import("./index").LuaTable
+  function KeyValuesToTablePreserveOrder(
+    this: void,
+    keyValues: string,
+    usesEscapeSequences?: boolean,
+    preserveKeyCase?: boolean,
+  ): import("./index").LuaTable
+  function LocalToWorld(
+    this: void,
+    ent: import("./index").Entity,
+    lpos: import("./index").Vector,
+    bone?: number,
+  ): import("./index").Vector
   function MD5(this: void, stringToHash: string): string
   function NetworkIDToString(this: void, stringTableID: number): string
   function NetworkStringToID(this: void, networkString: string): number
   function NiceFloat(this: void, float: number): string
-  function ParticleTracer(this: void, name: string, startPos: import("./index").Vector, endPos: import("./index").Vector, doWhiz: boolean): void
-  function ParticleTracerEx(this: void, name: string, startPos: import("./index").Vector, endPos: import("./index").Vector, doWhiz: boolean, entityIndex: number, attachmentIndex: number): void
+  function ParticleTracer(
+    this: void,
+    name: string,
+    startPos: import("./index").Vector,
+    endPos: import("./index").Vector,
+    doWhiz: boolean,
+  ): void
+  function ParticleTracerEx(
+    this: void,
+    name: string,
+    startPos: import("./index").Vector,
+    endPos: import("./index").Vector,
+    doWhiz: boolean,
+    entityIndex: number,
+    attachmentIndex: number,
+  ): void
   /** @client */
-  function PixelVisible(this: void, position: import("./index").Vector, size: number, pixVis: import("./index").PixelVisHandle): number
+  function PixelVisible(
+    this: void,
+    position: import("./index").Vector,
+    size: number,
+    pixVis: import("./index").PixelVisHandle,
+  ): number
   function PrecacheModel(this: void, modelName: string): void
   function PrecacheSound(this: void, soundName: string): void
-  function QuickTrace(this: void, origin: import("./index").Vector, dir: import("./index").Vector, filter?: import("./index").Entity | import("./index").Entity[] | string[] | ((this: void, entity: import("./index").Entity) => boolean)): import("./index").TraceResult
+  function QuickTrace(
+    this: void,
+    origin: import("./index").Vector,
+    dir: import("./index").Vector,
+    filter?:
+      | import("./index").Entity
+      | import("./index").Entity[]
+      | string[]
+      | ((this: void, entity: import("./index").Entity) => boolean),
+  ): import("./index").TraceResult
   /** @client */
-  function RemoveDecalsAt(this: void, pos: import("./index").Vector, distance: number, limit?: number, permanent?: boolean): number
+  function RemoveDecalsAt(
+    this: void,
+    pos: import("./index").Vector,
+    distance: number,
+    limit?: number,
+    permanent?: boolean,
+  ): number
   function RemovePData(this: void, steamID: string, name: string): void
-  function ScreenShake(this: void, pos: import("./index").Vector, amplitude: number, frequency: number, duration: number, radius: number, airshake?: boolean, filter?: import("./index").CRecipientFilter): void
+  function ScreenShake(
+    this: void,
+    pos: import("./index").Vector,
+    amplitude: number,
+    frequency: number,
+    duration: number,
+    radius: number,
+    airshake?: boolean,
+    filter?: import("./index").CRecipientFilter,
+  ): void
   function SetPData(this: void, steamID: string, name: string, value: unknown): void
   function SHA1(this: void, stringToHash: string): string
-  function SharedRandom(this: void, uniqueName: string, min: number, max: number, additionalSeed?: number): number
+  function SharedRandom(
+    this: void,
+    uniqueName: string,
+    min: number,
+    max: number,
+    additionalSeed?: number,
+  ): number
   /** @server */
-  function SpriteTrail(this: void, ent: import("./index").Entity, attachmentID: number, color: import("./index").GameColor, additive: boolean, startWidth: number, endWidth: number, lifetime: number, textureRes: number, texture: string): import("./index").Entity
+  function SpriteTrail(
+    this: void,
+    ent: import("./index").Entity,
+    attachmentID: number,
+    color: import("./index").GameColor,
+    additive: boolean,
+    startWidth: number,
+    endWidth: number,
+    lifetime: number,
+    textureRes: number,
+    texture: string,
+  ): import("./index").Entity
   function Stack(this: void): import("./index").LuaTable
   function StringToType(this: void, str: string, typename: string): unknown
   function TableToKeyValues(this: void, tbl: import("./index").LuaTable, rootKey?: string): string
@@ -713,8 +1199,19 @@ declare namespace util {
 }
 
 declare namespace file {
-  function AsyncRead(this: void, fileName: string, gamePath: import("./index").FileSearchPath, callback: (this: void, fileName: string, gamePath: string, status: number, data: string) => void, sync?: boolean): number
-  function Open(this: void, fileName: string, fileMode: "r" | "w" | "a" | "rb" | "wb" | "ab", gamePath: import("./index").FileSearchPath): import("./index").File | undefined
+  function AsyncRead(
+    this: void,
+    fileName: string,
+    gamePath: import("./index").FileSearchPath,
+    callback: (this: void, fileName: string, gamePath: string, status: number, data: string) => void,
+    sync?: boolean,
+  ): number
+  function Open(
+    this: void,
+    fileName: string,
+    fileMode: "r" | "w" | "a" | "rb" | "wb" | "ab",
+    gamePath: import("./index").FileSearchPath,
+  ): import("./index").File | undefined
 }
 
 // Roadmap 1.1: client rendering/UI and sandbox libraries.
@@ -722,7 +1219,12 @@ declare namespace file {
 
 declare namespace cam {
   /** @client */
-  function ApplyShake(this: void, pos: import("./index").Vector, angles: import("./index").Angle, factor: number): void
+  function ApplyShake(
+    this: void,
+    pos: import("./index").Vector,
+    angles: import("./index").Angle,
+    factor: number,
+  ): void
   /** @client */
   function End(this: void): void
   /** @client */
@@ -750,20 +1252,54 @@ declare namespace cam {
   /** @client */
   function Start2D(this: void): void
   /** @client */
-  function Start3D(this: void, pos?: import("./index").Vector, angles?: import("./index").Angle, fov?: number, x?: number, y?: number, w?: number, h?: number, zNear?: number, zFar?: number): void
+  function Start3D(
+    this: void,
+    pos?: import("./index").Vector,
+    angles?: import("./index").Angle,
+    fov?: number,
+    x?: number,
+    y?: number,
+    w?: number,
+    h?: number,
+    zNear?: number,
+    zFar?: number,
+  ): void
   /** @client */
-  function Start3D2D(this: void, pos: import("./index").Vector, angles: import("./index").Angle, scale: number): void
+  function Start3D2D(
+    this: void,
+    pos: import("./index").Vector,
+    angles: import("./index").Angle,
+    scale: number,
+  ): void
   /** @client */
-  function StartOrthoView(this: void, leftOffset: number, topOffset: number, rightOffset: number, bottomOffset: number): void
+  function StartOrthoView(
+    this: void,
+    leftOffset: number,
+    topOffset: number,
+    rightOffset: number,
+    bottomOffset: number,
+  ): void
 }
 
 declare namespace render {
   /** @client */
-  function AddBeam(this: void, startPos: import("./index").Vector, width: number, textureEnd: number, color: import("./index").GameColor): void
+  function AddBeam(
+    this: void,
+    startPos: import("./index").Vector,
+    width: number,
+    textureEnd: number,
+    color: import("./index").GameColor,
+  ): void
   /** @client */
   function BindLocalCubemap(this: void, texName: string | undefined): void
   /** @client */
-  function BlurRenderTarget(this: void, rendertarget: import("./index").ITexture, blurx: number, blury: number, passes: number): void
+  function BlurRenderTarget(
+    this: void,
+    rendertarget: import("./index").ITexture,
+    blurx: number,
+    blury: number,
+    passes: number,
+  ): void
   /** @client */
   function BrushMaterialOverride(this: void, mat?: import("./index").IMaterial): void
   /** @client */
@@ -771,57 +1307,167 @@ declare namespace render {
   /** @client */
   function CapturePixels(this: void): void
   /** @client */
-  function Clear(this: void, r: number, g: number, b: number, a: number, clearDepth?: boolean, clearStencil?: boolean): void
+  function Clear(
+    this: void,
+    r: number,
+    g: number,
+    b: number,
+    a: number,
+    clearDepth?: boolean,
+    clearStencil?: boolean,
+  ): void
   /** @client */
-  function ClearBuffersObeyStencil(this: void, red: number, green: number, blue: number, alpha: number, clearDepth: boolean): void
+  function ClearBuffersObeyStencil(
+    this: void,
+    red: number,
+    green: number,
+    blue: number,
+    alpha: number,
+    clearDepth: boolean,
+  ): void
   /** @client */
   function ClearDepth(this: void, clearStencil?: boolean): void
   /** @client */
-  function ClearRenderTarget(this: void, texture: import("./index").ITexture, color: import("./index").GameColor): void
+  function ClearRenderTarget(
+    this: void,
+    texture: import("./index").ITexture,
+    color: import("./index").GameColor,
+  ): void
   /** @client */
   function ClearStencil(this: void): void
   /** @client */
-  function ClearStencilBufferRectangle(this: void, startX: number, startY: number, endX: number, endY: number, stencilBufferValue: number): void
+  function ClearStencilBufferRectangle(
+    this: void,
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    stencilBufferValue: number,
+  ): void
   /** @client */
-  function ComputeDynamicLighting(this: void, position: import("./index").Vector, normal: import("./index").Vector): import("./index").Vector
+  function ComputeDynamicLighting(
+    this: void,
+    position: import("./index").Vector,
+    normal: import("./index").Vector,
+  ): import("./index").Vector
   /** @client */
-  function ComputeLighting(this: void, position: import("./index").Vector, normal?: import("./index").Vector): import("./index").Vector
+  function ComputeLighting(
+    this: void,
+    position: import("./index").Vector,
+    normal?: import("./index").Vector,
+  ): import("./index").Vector
   /** @client */
   function ComputePixelDiameterOfSphere(this: void, point: import("./index").Vector, radius: number): number
   /** @client */
   function CopyRenderTargetToTexture(this: void, Target: import("./index").ITexture): void
   /** @client */
-  function CopyTexture(this: void, texture_from: import("./index").ITexture, texture_to: import("./index").ITexture): void
+  function CopyTexture(
+    this: void,
+    texture_from: import("./index").ITexture,
+    texture_to: import("./index").ITexture,
+  ): void
   /** @client */
   function CullMode(this: void, cullMode: number): void
   /** @client */
   function DepthRange(this: void, depthmin: number, depthmax: number): void
   /** @client */
-  function DrawBeam(this: void, startPos: import("./index").Vector, endPos: import("./index").Vector, width: number, textureStart: number, textureEnd: number, color?: import("./index").GameColor): void
+  function DrawBeam(
+    this: void,
+    startPos: import("./index").Vector,
+    endPos: import("./index").Vector,
+    width: number,
+    textureStart: number,
+    textureEnd: number,
+    color?: import("./index").GameColor,
+  ): void
   /** @client */
-  function DrawBox(this: void, position: import("./index").Vector, angles: import("./index").Angle, mins: import("./index").Vector, maxs: import("./index").Vector, color?: import("./index").GameColor): void
+  function DrawBox(
+    this: void,
+    position: import("./index").Vector,
+    angles: import("./index").Angle,
+    mins: import("./index").Vector,
+    maxs: import("./index").Vector,
+    color?: import("./index").GameColor,
+  ): void
   /** @client */
-  function DrawLine(this: void, startPos: import("./index").Vector, endPos: import("./index").Vector, color?: import("./index").GameColor, writeZ?: boolean): void
+  function DrawLine(
+    this: void,
+    startPos: import("./index").Vector,
+    endPos: import("./index").Vector,
+    color?: import("./index").GameColor,
+    writeZ?: boolean,
+  ): void
   /** @client */
-  function DrawQuad(this: void, vert1: import("./index").Vector, vert2: import("./index").Vector, vert3: import("./index").Vector, vert4: import("./index").Vector, color?: import("./index").GameColor): void
+  function DrawQuad(
+    this: void,
+    vert1: import("./index").Vector,
+    vert2: import("./index").Vector,
+    vert3: import("./index").Vector,
+    vert4: import("./index").Vector,
+    color?: import("./index").GameColor,
+  ): void
   /** @client */
-  function DrawQuadEasy(this: void, position: import("./index").Vector, normal: import("./index").Vector, width: number, height: number, color: import("./index").GameColor, rotation?: number): void
+  function DrawQuadEasy(
+    this: void,
+    position: import("./index").Vector,
+    normal: import("./index").Vector,
+    width: number,
+    height: number,
+    color: import("./index").GameColor,
+    rotation?: number,
+  ): void
   /** @client */
   function DrawScreenQuad(this: void, applyPoster?: boolean): void
   /** @client */
   function DrawScreenQuadEx(this: void, startX: number, startY: number, width: number, height: number): void
   /** @client */
-  function DrawSphere(this: void, position: import("./index").Vector, radius: number, longitudeSteps: number, latitudeSteps: number, color?: import("./index").GameColor): void
+  function DrawSphere(
+    this: void,
+    position: import("./index").Vector,
+    radius: number,
+    longitudeSteps: number,
+    latitudeSteps: number,
+    color?: import("./index").GameColor,
+  ): void
   /** @client */
-  function DrawSprite(this: void, position: import("./index").Vector, width: number, height: number, color?: import("./index").GameColor): void
+  function DrawSprite(
+    this: void,
+    position: import("./index").Vector,
+    width: number,
+    height: number,
+    color?: import("./index").GameColor,
+  ): void
   /** @client */
   function DrawTextureToScreen(this: void, tex: import("./index").ITexture): void
   /** @client */
-  function DrawTextureToScreenRect(this: void, tex: import("./index").ITexture, x: number, y: number, width: number, height: number): void
+  function DrawTextureToScreenRect(
+    this: void,
+    tex: import("./index").ITexture,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): void
   /** @client */
-  function DrawWireframeBox(this: void, position: import("./index").Vector, angle: import("./index").Angle, mins: import("./index").Vector, maxs: import("./index").Vector, color?: import("./index").GameColor, writeZ?: boolean): void
+  function DrawWireframeBox(
+    this: void,
+    position: import("./index").Vector,
+    angle: import("./index").Angle,
+    mins: import("./index").Vector,
+    maxs: import("./index").Vector,
+    color?: import("./index").GameColor,
+    writeZ?: boolean,
+  ): void
   /** @client */
-  function DrawWireframeSphere(this: void, position: import("./index").Vector, radius: number, longitudeSteps: number, latitudeSteps: number, color?: import("./index").GameColor, writeZ?: boolean): void
+  function DrawWireframeSphere(
+    this: void,
+    position: import("./index").Vector,
+    radius: number,
+    longitudeSteps: number,
+    latitudeSteps: number,
+    color?: import("./index").GameColor,
+    writeZ?: boolean,
+  ): void
   /** @client */
   function EnableClipping(this: void, state: boolean): boolean
   /** @client */
@@ -883,7 +1529,11 @@ declare namespace render {
   /** @client */
   function GetSuperFPTex2(this: void): import("./index").ITexture
   /** @client */
-  function GetSurfaceColor(this: void, startPos: import("./index").Vector, endPos: import("./index").Vector): import("./index").Vector
+  function GetSurfaceColor(
+    this: void,
+    startPos: import("./index").Vector,
+    endPos: import("./index").Vector,
+  ): import("./index").Vector
   /** @client */
   function GetToneMappingScaleLinear(this: void): import("./index").Vector
   /** @client */
@@ -905,9 +1555,24 @@ declare namespace render {
   /** @client */
   function OverrideAlphaWriteEnable(this: void, enable: boolean, shouldWrite?: boolean): void
   /** @client */
-  function OverrideBlend(this: void, enabled: boolean, sourceMultiplier: number, destinationMultiplier: number, blendingFunction: number): void
+  function OverrideBlend(
+    this: void,
+    enabled: boolean,
+    sourceMultiplier: number,
+    destinationMultiplier: number,
+    blendingFunction: number,
+  ): void
   /** @client */
-  function OverrideBlend(this: void, enabled: boolean, sourceColorMultiplier: number, destinationColorMultiplier: number, colorBlendingFunction: number, sourceAlphaMultiplier?: number, destinationAlphaMultiplier?: number, alphaBlendingFunction?: number): void
+  function OverrideBlend(
+    this: void,
+    enabled: boolean,
+    sourceColorMultiplier: number,
+    destinationColorMultiplier: number,
+    colorBlendingFunction: number,
+    sourceAlphaMultiplier?: number,
+    destinationAlphaMultiplier?: number,
+    alphaBlendingFunction?: number,
+  ): void
   /** @client */
   function OverrideBlend(this: void, enabled: boolean): void
   /** @client */
@@ -933,9 +1598,20 @@ declare namespace render {
   /** @client */
   function PushFilterMin(this: void, texFilterType: number): void
   /** @client */
-  function PushRenderTarget(this: void, texture?: import("./index").ITexture, x?: number, y?: number, w?: number, h?: number): void
+  function PushRenderTarget(
+    this: void,
+    texture?: import("./index").ITexture,
+    x?: number,
+    y?: number,
+    w?: number,
+    h?: number,
+  ): void
   /** @client */
-  function ReadPixel(this: void, x: number, y: number): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  function ReadPixel(
+    this: void,
+    x: number,
+    y: number,
+  ): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
   /** @client */
   function RedownloadAllLightmaps(this: void, DoStaticProps?: boolean, UpdateStaticLighting?: boolean): void
   /** @client */
@@ -973,13 +1649,26 @@ declare namespace render {
   /** @client */
   function SetMaterial(this: void, mat: import("./index").IMaterial): void
   /** @client */
-  function SetModelLighting(this: void, lightDirection: number, red: number, green: number, blue: number): void
+  function SetModelLighting(
+    this: void,
+    lightDirection: number,
+    red: number,
+    green: number,
+    blue: number,
+  ): void
   /** @client */
   function SetRenderTarget(this: void, texture: import("./index").ITexture): void
   /** @client */
   function SetRenderTargetEx(this: void, rtIndex: number, texture?: import("./index").ITexture): void
   /** @client */
-  function SetScissorRect(this: void, startX: number, startY: number, endX: number, endY: number, enable: boolean): void
+  function SetScissorRect(
+    this: void,
+    startX: number,
+    startY: number,
+    endX: number,
+    endY: number,
+    enable: boolean,
+  ): void
   /** @client */
   function SetShadowColor(this: void, red: number, green: number, blue: number): void
   /** @client */
@@ -1101,9 +1790,24 @@ declare namespace language {
 
 declare namespace surface {
   /** @client */
-  function DrawCircle(this: void, originX: number, originY: number, radius: number, r: number, g: number, b: number, a?: number): void
+  function DrawCircle(
+    this: void,
+    originX: number,
+    originY: number,
+    radius: number,
+    r: number,
+    g: number,
+    b: number,
+    a?: number,
+  ): void
   /** @client */
-  function DrawCircle(this: void, originX: number, originY: number, radius: number, color: import("./index").GameColor): void
+  function DrawCircle(
+    this: void,
+    originX: number,
+    originY: number,
+    radius: number,
+    color: import("./index").GameColor,
+  ): void
   /** @client */
   function DrawOutlinedRect(this: void, x: number, y: number, w: number, h: number, thickness?: number): void
   /** @client */
@@ -1111,11 +1815,38 @@ declare namespace surface {
   /** @client */
   function DrawText(this: void, text: string, forceAdditive?: boolean): void
   /** @client */
-  function DrawTexturedRectRawUV(this: void, x: number, y: number, width: number, height: number, startU: number, startV: number, endU: number, endV: number): void
+  function DrawTexturedRectRawUV(
+    this: void,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    startU: number,
+    startV: number,
+    endU: number,
+    endV: number,
+  ): void
   /** @client */
-  function DrawTexturedRectRotated(this: void, x: number, y: number, width: number, height: number, rotation: number): void
+  function DrawTexturedRectRotated(
+    this: void,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    rotation: number,
+  ): void
   /** @client */
-  function DrawTexturedRectUV(this: void, x: number, y: number, width: number, height: number, startU: number, startV: number, endU: number, endV: number): void
+  function DrawTexturedRectUV(
+    this: void,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    startU: number,
+    startV: number,
+    endU: number,
+    endV: number,
+  ): void
   /** @client */
   function GetAlphaMultiplier(this: void): number
   /** @client */
@@ -1125,7 +1856,9 @@ declare namespace surface {
   /** @client */
   function GetPanelPaintState(this: void): import("./index").LuaTable
   /** @client */
-  function GetScissorRect(this: void): [boolean, number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  function GetScissorRect(
+    this: void,
+  ): [boolean, number, number, number, number] & { readonly __tstlMultiReturn: unknown }
   /** @client */
   function GetTextColor(this: void): import("./index").GameColor
   /** @client */
@@ -1135,7 +1868,10 @@ declare namespace surface {
   /** @client */
   function GetTextureNameByID(this: void, id: number): string
   /** @client */
-  function GetTextureSize(this: void, textureID: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  function GetTextureSize(
+    this: void,
+    textureID: number,
+  ): [number, number] & { readonly __tstlMultiReturn: unknown }
   /** @client */
   function PlaySound(this: void, soundfile: string): void
   /** @client */
@@ -1152,27 +1888,82 @@ declare namespace surface {
 
 declare namespace vgui {
   /** @client */
-  function Create(this: void, className: "DTextEntry", parent?: import("./index").Panel, name?: string): import("./index").DTextEntry
+  function Create(
+    this: void,
+    className: "DTextEntry",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DTextEntry
   /** @client */
-  function Create(this: void, className: "DListView", parent?: import("./index").Panel, name?: string): import("./index").DListView
+  function Create(
+    this: void,
+    className: "DListView",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DListView
   /** @client */
-  function Create(this: void, className: "DScrollPanel", parent?: import("./index").Panel, name?: string): import("./index").DScrollPanel
+  function Create(
+    this: void,
+    className: "DScrollPanel",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DScrollPanel
   /** @client */
-  function Create(this: void, className: "DComboBox", parent?: import("./index").Panel, name?: string): import("./index").DComboBox
+  function Create(
+    this: void,
+    className: "DComboBox",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DComboBox
   /** @client */
-  function Create(this: void, className: "DCheckBox", parent?: import("./index").Panel, name?: string): import("./index").DCheckBox
+  function Create(
+    this: void,
+    className: "DCheckBox",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DCheckBox
   /** @client */
-  function Create(this: void, className: "DNumSlider", parent?: import("./index").Panel, name?: string): import("./index").DNumSlider
+  function Create(
+    this: void,
+    className: "DNumSlider",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DNumSlider
   /** @client */
-  function Create(this: void, className: "DPropertySheet", parent?: import("./index").Panel, name?: string): import("./index").DPropertySheet
+  function Create(
+    this: void,
+    className: "DPropertySheet",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DPropertySheet
   /** @client */
-  function Create(this: void, className: "DModelPanel", parent?: import("./index").Panel, name?: string): import("./index").DModelPanel
+  function Create(
+    this: void,
+    className: "DModelPanel",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DModelPanel
   /** @client */
-  function Create(this: void, className: "DHTML", parent?: import("./index").Panel, name?: string): import("./index").DHTML
+  function Create(
+    this: void,
+    className: "DHTML",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DHTML
   /** @client */
-  function CreateFromTable(this: void, metatable: import("./index").LuaTable, parent?: import("./index").Panel, name?: string): import("./index").Panel
+  function CreateFromTable(
+    this: void,
+    metatable: import("./index").LuaTable,
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").Panel
   /** @client */
-  function CreateX(this: void, class_: string, parent?: import("./index").Panel, name?: string): import("./index").Panel
+  function CreateX(
+    this: void,
+    class_: string,
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").Panel
   /** @client */
   function CursorVisible(this: void): boolean
   /** @client */
@@ -1192,7 +1983,11 @@ declare namespace vgui {
   /** @client */
   function RegisterFile(this: void, file: string): import("./index").LuaTable
   /** @client */
-  function RegisterTable(this: void, panel: import("./index").LuaTable, base?: string): import("./index").LuaTable
+  function RegisterTable(
+    this: void,
+    panel: import("./index").LuaTable,
+    base?: string,
+  ): import("./index").LuaTable
 }
 
 declare namespace spawnmenu {
@@ -1203,21 +1998,56 @@ declare namespace spawnmenu {
   /** @client */
   function ActiveControlPanel(this: void): import("./index").Panel
   /** @client */
-  function AddContentType(this: void, name: string, constructor_: (this: void, ...args: unknown[]) => unknown): void
+  function AddContentType(
+    this: void,
+    name: string,
+    constructor_: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /** @client */
-  function AddCreationTab(this: void, name: string, function_: (this: void, ...args: unknown[]) => unknown, material?: string, order?: number, tooltip?: string): void
+  function AddCreationTab(
+    this: void,
+    name: string,
+    function_: (this: void, ...args: unknown[]) => unknown,
+    material?: string,
+    order?: number,
+    tooltip?: string,
+  ): void
   /** @client */
-  function AddPropCategory(this: void, classname: string, name: string, contents: import("./index").LuaTable, icon: string, id?: number, parentID?: number, needsApp?: string): void
+  function AddPropCategory(
+    this: void,
+    classname: string,
+    name: string,
+    contents: import("./index").LuaTable,
+    icon: string,
+    id?: number,
+    parentID?: number,
+    needsApp?: string,
+  ): void
   /** @client */
   function AddToolCategory(this: void, tabName: string, className: string, printName: string): void
   /** @client */
-  function AddToolMenuOption(this: void, tab: string, category: string, class_: string, name: string, cmd?: string, config?: string, cpanel?: (this: void, ...args: unknown[]) => unknown, table?: import("./index").LuaTable): void
+  function AddToolMenuOption(
+    this: void,
+    tab: string,
+    category: string,
+    class_: string,
+    name: string,
+    cmd?: string,
+    config?: string,
+    cpanel?: (this: void, ...args: unknown[]) => unknown,
+    table?: import("./index").LuaTable,
+  ): void
   /** @client */
   function AddToolTab(this: void, name: string, label?: string, icon?: string): void
   /** @client */
   function ClearToolMenus(this: void): void
   /** @client */
-  function CreateContentIcon(this: void, type_: string, parent?: import("./index").Panel, data?: import("./index").LuaTable): unknown
+  function CreateContentIcon(
+    this: void,
+    type_: string,
+    parent?: import("./index").Panel,
+    data?: import("./index").LuaTable,
+  ): unknown
   /** @client */
   function DoSaveToTextFiles(this: void, spawnlists: import("./index").LuaTable): void
   /** @client */
@@ -1262,7 +2092,11 @@ declare namespace undo {
   /** @server */
   function AddEntity(this: void, ent: import("./index").Entity): void
   /** @server */
-  function AddFunction(this: void, func: (this: void, ...args: unknown[]) => unknown, ...args: unknown[]): void
+  function AddFunction(
+    this: void,
+    func: (this: void, ...args: unknown[]) => unknown,
+    ...args: unknown[]
+  ): void
   /** @server */
   function Create(this: void, name: string): void
   /** @server */
@@ -1273,7 +2107,11 @@ declare namespace undo {
   /** @client */
   function MakeUIDirty(this: void): void
   /** @server */
-  function ReplaceEntity(this: void, from_: import("./index").Entity, to: import("./index").Entity | undefined): boolean
+  function ReplaceEntity(
+    this: void,
+    from_: import("./index").Entity,
+    to: import("./index").Entity | undefined,
+  ): boolean
   /** @server */
   function SetCustomUndoText(this: void, customText: string): void
   /** @server */
@@ -1286,22 +2124,40 @@ declare namespace cleanup {
   /** @server */
   function Add(this: void, pl: import("./index").Player, type_: string, ent: import("./index").Entity): void
   /** @server */
-  function CC_AdminCleanup(this: void, pl: import("./index").Player, command: string, args: import("./index").LuaTable): void
+  function CC_AdminCleanup(
+    this: void,
+    pl: import("./index").Player,
+    command: string,
+    args: import("./index").LuaTable,
+  ): void
   /** @server */
-  function CC_Cleanup(this: void, pl: import("./index").Player, command: string, args: import("./index").LuaTable): void
+  function CC_Cleanup(
+    this: void,
+    pl: import("./index").Player,
+    command: string,
+    args: import("./index").LuaTable,
+  ): void
   /** @server */
   function GetList(this: void): import("./index").LuaTable
   function GetTable(this: void): import("./index").LuaTable
   function Register(this: void, type_: string): void
   /** @server */
-  function ReplaceEntity(this: void, from_: import("./index").Entity, to: import("./index").Entity | undefined): boolean
+  function ReplaceEntity(
+    this: void,
+    from_: import("./index").Entity,
+    to: import("./index").Entity | undefined,
+  ): boolean
   /** @client */
   function UpdateUI(this: void): void
 }
 
 declare namespace scripted_ents {
   function Alias(this: void, alias: string, classname: string): void
-  function Get(this: void, classname: string, tableIn?: import("./index").LuaTable): import("./index").LuaTable
+  function Get(
+    this: void,
+    classname: string,
+    tableIn?: import("./index").LuaTable,
+  ): import("./index").LuaTable
   function GetList(this: void): import("./index").LuaTable
   function GetMember(this: void, class_: string, name: string): unknown
   function GetSpawnable(this: void): import("./index").LuaTable
@@ -1313,7 +2169,11 @@ declare namespace scripted_ents {
 }
 
 declare namespace weapons {
-  function Get(this: void, classname: string, tableIn?: import("./index").LuaTable): import("./index").LuaTable
+  function Get(
+    this: void,
+    classname: string,
+    tableIn?: import("./index").LuaTable,
+  ): import("./index").LuaTable
   function GetStored(this: void, weapon_class: string): import("./index").LuaTable
   function IsBasedOn(this: void, name: string, base: string): boolean
   function OnLoaded(this: void): void
@@ -1343,13 +2203,34 @@ declare namespace navmesh {
   /** @server */
   function ClearWalkableSeeds(this: void): void
   /** @server */
-  function CreateNavArea(this: void, corner: import("./index").Vector, opposite_corner: import("./index").Vector): unknown
+  function CreateNavArea(
+    this: void,
+    corner: import("./index").Vector,
+    opposite_corner: import("./index").Vector,
+  ): unknown
   /** @server */
-  function CreateNavLadder(this: void, top: import("./index").Vector, bottom: import("./index").Vector, width: number, dir: import("./index").Vector, maxHeightAboveTopArea?: number): unknown
+  function CreateNavLadder(
+    this: void,
+    top: import("./index").Vector,
+    bottom: import("./index").Vector,
+    width: number,
+    dir: import("./index").Vector,
+    maxHeightAboveTopArea?: number,
+  ): unknown
   /** @server */
-  function Find(this: void, pos: import("./index").Vector, radius: number, stepHeight: number, dropHeight: number): import("./index").LuaTable
+  function Find(
+    this: void,
+    pos: import("./index").Vector,
+    radius: number,
+    stepHeight: number,
+    dropHeight: number,
+  ): import("./index").LuaTable
   /** @server */
-  function FindInBox(this: void, pos1: import("./index").Vector, pos2: import("./index").Vector): import("./index").LuaTable
+  function FindInBox(
+    this: void,
+    pos1: import("./index").Vector,
+    pos2: import("./index").Vector,
+  ): import("./index").LuaTable
   /** @server */
   function GetAllNavAreas(this: void): import("./index").LuaTable
   /** @server */
@@ -1357,7 +2238,10 @@ declare namespace navmesh {
   /** @server */
   function GetEditCursorPosition(this: void): import("./index").Vector
   /** @server */
-  function GetGroundHeight(this: void, pos: import("./index").Vector): [number, import("./index").Vector] & { readonly __tstlMultiReturn: unknown }
+  function GetGroundHeight(
+    this: void,
+    pos: import("./index").Vector,
+  ): [number, import("./index").Vector] & { readonly __tstlMultiReturn: unknown }
   /** @server */
   function GetMarkedArea(this: void): unknown
   /** @server */
@@ -1371,7 +2255,15 @@ declare namespace navmesh {
   /** @server */
   function GetNavLadderByID(this: void, id: number): unknown
   /** @server */
-  function GetNearestNavArea(this: void, pos: import("./index").Vector, anyZ?: boolean, maxDist?: number, checkLOS?: boolean, checkGround?: boolean, team?: number): unknown
+  function GetNearestNavArea(
+    this: void,
+    pos: import("./index").Vector,
+    anyZ?: boolean,
+    maxDist?: number,
+    checkLOS?: boolean,
+    checkGround?: boolean,
+    team?: number,
+  ): unknown
   /** @server */
   function GetPlayerSpawnName(this: void): string
   /** @server */
@@ -1393,8 +2285,16 @@ declare namespace navmesh {
 }
 
 declare namespace saverestore {
-  function AddRestoreHook(this: void, identifier: string, callback: (this: void, ...args: unknown[]) => unknown): void
-  function AddSaveHook(this: void, identifier: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  function AddRestoreHook(
+    this: void,
+    identifier: string,
+    callback: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  function AddSaveHook(
+    this: void,
+    identifier: string,
+    callback: (this: void, ...args: unknown[]) => unknown,
+  ): void
   function LoadEntity(this: void, ent: import("./index").Entity, save: unknown): void
   function LoadGlobal(this: void, save: unknown): void
   function PreRestore(this: void): void
@@ -1410,63 +2310,338 @@ declare namespace saverestore {
 
 declare namespace constraint {
   /** @server */
-  function AddConstraintTable(this: void, ent1: import("./index").Entity, constrt: import("./index").Entity, ent2?: import("./index").Entity, ent3?: import("./index").Entity, ent4?: import("./index").Entity): void
+  function AddConstraintTable(
+    this: void,
+    ent1: import("./index").Entity,
+    constrt: import("./index").Entity,
+    ent2?: import("./index").Entity,
+    ent3?: import("./index").Entity,
+    ent4?: import("./index").Entity,
+  ): void
   /** @server */
-  function AddConstraintTableNoDelete(this: void, ent1: import("./index").Entity, constrt: import("./index").Entity, ent2?: import("./index").Entity, ent3?: import("./index").Entity, ent4?: import("./index").Entity): void
+  function AddConstraintTableNoDelete(
+    this: void,
+    ent1: import("./index").Entity,
+    constrt: import("./index").Entity,
+    ent2?: import("./index").Entity,
+    ent3?: import("./index").Entity,
+    ent4?: import("./index").Entity,
+  ): void
   /** @server */
-  function AdvBallsocket(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2?: import("./index").Vector, forceLimit?: number, torqueLimit?: number, xMin?: number, yMin?: number, zMin?: number, xMax?: number, yMax?: number, zMax?: number, xFric?: number, yFric?: number, zFric?: number, onlyRotation?: number, noCollide?: number): import("./index").Entity
+  function AdvBallsocket(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2?: import("./index").Vector,
+    forceLimit?: number,
+    torqueLimit?: number,
+    xMin?: number,
+    yMin?: number,
+    zMin?: number,
+    xMax?: number,
+    yMax?: number,
+    zMax?: number,
+    xFric?: number,
+    yFric?: number,
+    zFric?: number,
+    onlyRotation?: number,
+    noCollide?: number,
+  ): import("./index").Entity
   /** @server */
-  function Axis(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, forceLimit?: number, torqueLimit?: number, friction?: number, noCollide?: number, localAxis?: import("./index").Vector, dontAddTable?: boolean): import("./index").Entity
+  function Axis(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    forceLimit?: number,
+    torqueLimit?: number,
+    friction?: number,
+    noCollide?: number,
+    localAxis?: import("./index").Vector,
+    dontAddTable?: boolean,
+  ): import("./index").Entity
   /** @server */
-  function Ballsocket(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos: import("./index").Vector, forceLimit?: number, torqueLimit?: number, nocollide?: number): import("./index").Entity
+  function Ballsocket(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos: import("./index").Vector,
+    forceLimit?: number,
+    torqueLimit?: number,
+    nocollide?: number,
+  ): import("./index").Entity
   /** @server */
   function CanConstrain(this: void, ent: import("./index").Entity, bone: number): boolean
   /** @server */
-  function CreateKeyframeRope(this: void, pos: import("./index").Vector, width: number, material?: string, constraint?: import("./index").Entity, ent1?: import("./index").Entity, localPos1?: import("./index").Vector, bone1?: number, ent2?: import("./index").Entity, localPos2?: import("./index").Vector, bone2?: number, keyValues?: import("./index").LuaTable): import("./index").Entity
+  function CreateKeyframeRope(
+    this: void,
+    pos: import("./index").Vector,
+    width: number,
+    material?: string,
+    constraint?: import("./index").Entity,
+    ent1?: import("./index").Entity,
+    localPos1?: import("./index").Vector,
+    bone1?: number,
+    ent2?: import("./index").Entity,
+    localPos2?: import("./index").Vector,
+    bone2?: number,
+    keyValues?: import("./index").LuaTable,
+  ): import("./index").Entity
   /** @server */
-  function CreateStaticAnchorPoint(this: void, pos: import("./index").Vector): [import("./index").Entity, import("./index").PhysObj, number, import("./index").Vector] & { readonly __tstlMultiReturn: unknown }
+  function CreateStaticAnchorPoint(
+    this: void,
+    pos: import("./index").Vector,
+  ): [import("./index").Entity, import("./index").PhysObj, number, import("./index").Vector] & {
+    readonly __tstlMultiReturn: unknown
+  }
   /** @server */
-  function Elastic(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, constant: number, damping: number, relDamping: number, material?: string, width?: number, stretchOnly?: boolean, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Elastic(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    constant: number,
+    damping: number,
+    relDamping: number,
+    material?: string,
+    width?: number,
+    stretchOnly?: boolean,
+    color?: import("./index").GameColor,
+  ): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Find(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, type_: string, bone1: number, bone2: number): import("./index").Entity
+  function Find(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    type_: string,
+    bone1: number,
+    bone2: number,
+  ): import("./index").Entity
   /** @server */
-  function FindConstraint(this: void, ent: import("./index").Entity, type_: string): import("./index").LuaTable
+  function FindConstraint(
+    this: void,
+    ent: import("./index").Entity,
+    type_: string,
+  ): import("./index").LuaTable
   /** @server */
-  function FindConstraintEntity(this: void, ent: import("./index").Entity, type_: string): import("./index").Entity
+  function FindConstraintEntity(
+    this: void,
+    ent: import("./index").Entity,
+    type_: string,
+  ): import("./index").Entity
   /** @server */
-  function FindConstraints(this: void, ent: import("./index").Entity, type_: string): import("./index").LuaTable
+  function FindConstraints(
+    this: void,
+    ent: import("./index").Entity,
+    type_: string,
+  ): import("./index").LuaTable
   /** @server */
   function ForgetConstraints(this: void, ent: import("./index").Entity): void
   /** @server */
-  function GetAllConstrainedEntities(this: void, ent: import("./index").Entity, resultTable?: import("./index").LuaTable): import("./index").LuaTable
+  function GetAllConstrainedEntities(
+    this: void,
+    ent: import("./index").Entity,
+    resultTable?: import("./index").LuaTable,
+  ): import("./index").LuaTable
   /** @server */
   function GetTable(this: void, ent: import("./index").Entity): import("./index").LuaTable
   /** @server */
   function HasConstraints(this: void, ent: import("./index").Entity): boolean
   /** @server */
-  function Hydraulic(this: void, player: import("./index").Player, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, length1: number, length2: number, width: number, key: number, slider: number, speed: number, material?: string, toggle?: boolean, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity, import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Hydraulic(
+    this: void,
+    player: import("./index").Player,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    length1: number,
+    length2: number,
+    width: number,
+    key: number,
+    slider: number,
+    speed: number,
+    material?: string,
+    toggle?: boolean,
+    color?: import("./index").GameColor,
+  ): [
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+  ] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Keepupright(this: void, ent: import("./index").Entity, ang: import("./index").Angle, bone: number, angularLimit: number): import("./index").Entity
+  function Keepupright(
+    this: void,
+    ent: import("./index").Entity,
+    ang: import("./index").Angle,
+    bone: number,
+    angularLimit: number,
+  ): import("./index").Entity
   /** @server */
-  function Motor(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, friction: number, torque: number, forcetime: number, nocollide?: number, toggle?: number, player?: import("./index").Player, forcelimit?: number, key_fwd?: number, key_bwd?: number, direction?: number, localAxis?: import("./index").Vector): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Motor(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    friction: number,
+    torque: number,
+    forcetime: number,
+    nocollide?: number,
+    toggle?: number,
+    player?: import("./index").Player,
+    forcelimit?: number,
+    key_fwd?: number,
+    key_bwd?: number,
+    direction?: number,
+    localAxis?: import("./index").Vector,
+  ): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Muscle(this: void, player: import("./index").Player, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, length1: number, length2: number, width: number, key: number, fixed: number, period: number, amplitude: number, startOn?: boolean, material?: string, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity, import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Muscle(
+    this: void,
+    player: import("./index").Player,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    length1: number,
+    length2: number,
+    width: number,
+    key: number,
+    fixed: number,
+    period: number,
+    amplitude: number,
+    startOn?: boolean,
+    material?: string,
+    color?: import("./index").GameColor,
+  ): [
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+  ] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function NoCollide(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, disableOnRemove?: boolean): import("./index").Entity
+  function NoCollide(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    disableOnRemove?: boolean,
+  ): import("./index").Entity
   /** @server */
-  function Pulley(this: void, ent1: import("./index").Entity, ent4: import("./index").Entity, bone1: number, bone4: number, localPos1: import("./index").Vector, localPos4: import("./index").Vector, worldPos2: import("./index").Vector, worldPos3: import("./index").Vector, forceLimit: number, rigid?: boolean, width?: number, material?: string, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity, import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Pulley(
+    this: void,
+    ent1: import("./index").Entity,
+    ent4: import("./index").Entity,
+    bone1: number,
+    bone4: number,
+    localPos1: import("./index").Vector,
+    localPos4: import("./index").Vector,
+    worldPos2: import("./index").Vector,
+    worldPos3: import("./index").Vector,
+    forceLimit: number,
+    rigid?: boolean,
+    width?: number,
+    material?: string,
+    color?: import("./index").GameColor,
+  ): [
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+  ] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function RemoveAll(this: void, ent: import("./index").Entity): [boolean, number] & { readonly __tstlMultiReturn: unknown }
+  function RemoveAll(
+    this: void,
+    ent: import("./index").Entity,
+  ): [boolean, number] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function RemoveConstraints(this: void, ent: import("./index").Entity, type_: string): [boolean, number] & { readonly __tstlMultiReturn: unknown }
+  function RemoveConstraints(
+    this: void,
+    ent: import("./index").Entity,
+    type_: string,
+  ): [boolean, number] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Rope(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, length: number, addLength?: number, forceLimit?: number, width?: number, material?: string, rigid?: boolean, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Rope(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    length: number,
+    addLength?: number,
+    forceLimit?: number,
+    width?: number,
+    material?: string,
+    rigid?: boolean,
+    color?: import("./index").GameColor,
+  ): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Slider(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, width: number, material?: string, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Slider(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    width: number,
+    material?: string,
+    color?: import("./index").GameColor,
+  ): [import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function Weld(this: void, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, forceLimit?: number, noCollide?: boolean, deleteEnt1OnBreak?: boolean): import("./index").Entity
+  function Weld(
+    this: void,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    forceLimit?: number,
+    noCollide?: boolean,
+    deleteEnt1OnBreak?: boolean,
+  ): import("./index").Entity
   /** @server */
-  function Winch(this: void, player: import("./index").Player, ent1: import("./index").Entity, ent2: import("./index").Entity, bone1: number, bone2: number, localPos1: import("./index").Vector, localPos2: import("./index").Vector, width: number, fwdBind: number, bwdBind: number, fwdSpeed: number, bwdSpeed: number, material?: string, toggle?: boolean, color?: import("./index").GameColor): [import("./index").Entity, import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function Winch(
+    this: void,
+    player: import("./index").Player,
+    ent1: import("./index").Entity,
+    ent2: import("./index").Entity,
+    bone1: number,
+    bone2: number,
+    localPos1: import("./index").Vector,
+    localPos2: import("./index").Vector,
+    width: number,
+    fwdBind: number,
+    bwdBind: number,
+    fwdSpeed: number,
+    bwdSpeed: number,
+    material?: string,
+    toggle?: boolean,
+    color?: import("./index").GameColor,
+  ): [import("./index").Entity, import("./index").Entity, import("./index").Entity] & {
+    readonly __tstlMultiReturn: unknown
+  }
 }
 
 declare namespace duplicator {
@@ -1474,51 +2649,133 @@ declare namespace duplicator {
   /** @server */
   function ApplyBoneModifiers(this: void, ply: import("./index").Player, ent: import("./index").Entity): void
   /** @server */
-  function ApplyEntityModifiers(this: void, ply: import("./index").Player, ent: import("./index").Entity): void
+  function ApplyEntityModifiers(
+    this: void,
+    ply: import("./index").Player,
+    ent: import("./index").Entity,
+  ): void
   /** @server */
   function ClearEntityModifier(this: void, ent: import("./index").Entity, key: unknown): void
   /** @server */
-  function Copy(this: void, ent: import("./index").Entity, tableToAdd?: import("./index").LuaTable): import("./index").LuaTable
+  function Copy(
+    this: void,
+    ent: import("./index").Entity,
+    tableToAdd?: import("./index").LuaTable,
+  ): import("./index").LuaTable
   /** @server */
   function CopyEntTable(this: void, ent: import("./index").Entity): import("./index").LuaTable
   /** @server */
   function CopyEnts(this: void, ents: import("./index").LuaTable): import("./index").LuaTable
   /** @server */
-  function CreateConstraintFromTable(this: void, constraint: import("./index").LuaTable, entityList: import("./index").LuaTable, owner: import("./index").Player): [import("./index").Entity, import("./index").Entity, import("./index").Entity, import("./index").Entity] & { readonly __tstlMultiReturn: unknown }
+  function CreateConstraintFromTable(
+    this: void,
+    constraint: import("./index").LuaTable,
+    entityList: import("./index").LuaTable,
+    owner: import("./index").Player,
+  ): [
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+    import("./index").Entity,
+  ] & { readonly __tstlMultiReturn: unknown }
   /** @server */
-  function CreateEntityFromTable(this: void, ply: import("./index").Player, entTable: import("./index").LuaTable): import("./index").Entity
+  function CreateEntityFromTable(
+    this: void,
+    ply: import("./index").Player,
+    entTable: import("./index").LuaTable,
+  ): import("./index").Entity
   function Disallow(this: void, classname: string): void
   /** @server */
-  function DoBoneManipulator(this: void, ent: import("./index").Entity, bones: import("./index").LuaTable): void
+  function DoBoneManipulator(
+    this: void,
+    ent: import("./index").Entity,
+    bones: import("./index").LuaTable,
+  ): void
   /** @server */
-  function DoFlex(this: void, ent: import("./index").Entity, flex: import("./index").LuaTable, scale?: number): void
+  function DoFlex(
+    this: void,
+    ent: import("./index").Entity,
+    flex: import("./index").LuaTable,
+    scale?: number,
+  ): void
   /** @server */
   function DoGeneric(this: void, ent: import("./index").Entity, data: import("./index").LuaTable): void
   /** @server */
-  function DoGenericPhysics(this: void, ent: import("./index").Entity, ply?: import("./index").Player, data?: import("./index").LuaTable): void
+  function DoGenericPhysics(
+    this: void,
+    ent: import("./index").Entity,
+    ply?: import("./index").Player,
+    data?: import("./index").LuaTable,
+  ): void
   function FigureOutRequiredAddons(this: void, dupe: import("./index").LuaTable): void
   function FindEntityClass(this: void, name: string): import("./index").LuaTable
   /** @server */
-  function GenericDuplicatorFunction(this: void, ply: import("./index").Player, data: import("./index").LuaTable): import("./index").Entity
+  function GenericDuplicatorFunction(
+    this: void,
+    ply: import("./index").Player,
+    data: import("./index").LuaTable,
+  ): import("./index").Entity
   /** @server */
-  function GetAllConstrainedEntitiesAndConstraints(this: void, ent: import("./index").Entity, entStorageTable: import("./index").LuaTable, constraintStorageTable: import("./index").LuaTable): [import("./index").LuaTable, import("./index").LuaTable] & { readonly __tstlMultiReturn: unknown }
+  function GetAllConstrainedEntitiesAndConstraints(
+    this: void,
+    ent: import("./index").Entity,
+    entStorageTable: import("./index").LuaTable,
+    constraintStorageTable: import("./index").LuaTable,
+  ): [import("./index").LuaTable, import("./index").LuaTable] & { readonly __tstlMultiReturn: unknown }
   function IsAllowed(this: void, classname: string): boolean
   /** @server */
-  function Paste(this: void, Player: import("./index").Player, EntityList: import("./index").LuaTable, ConstraintList: import("./index").LuaTable): [import("./index").LuaTable, import("./index").LuaTable] & { readonly __tstlMultiReturn: unknown }
-  function RegisterBoneModifier(this: void, key: unknown, boneModifier: (this: void, ...args: unknown[]) => unknown): void
-  function RegisterConstraint(this: void, name: string, callback: (this: void, ...args: unknown[]) => unknown, ...args: unknown[]): void
-  function RegisterEntityClass(this: void, name: string, function_: (this: void, ...args: unknown[]) => unknown, ...args: unknown[]): void
-  function RegisterEntityModifier(this: void, name: string, func: (this: void, ...args: unknown[]) => unknown): void
+  function Paste(
+    this: void,
+    Player: import("./index").Player,
+    EntityList: import("./index").LuaTable,
+    ConstraintList: import("./index").LuaTable,
+  ): [import("./index").LuaTable, import("./index").LuaTable] & { readonly __tstlMultiReturn: unknown }
+  function RegisterBoneModifier(
+    this: void,
+    key: unknown,
+    boneModifier: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  function RegisterConstraint(
+    this: void,
+    name: string,
+    callback: (this: void, ...args: unknown[]) => unknown,
+    ...args: unknown[]
+  ): void
+  function RegisterEntityClass(
+    this: void,
+    name: string,
+    function_: (this: void, ...args: unknown[]) => unknown,
+    ...args: unknown[]
+  ): void
+  function RegisterEntityModifier(
+    this: void,
+    name: string,
+    func: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /** @server */
   function RemoveMapCreatedEntities(this: void): void
   function SetLocalAng(this: void, v: import("./index").Angle): void
   function SetLocalPos(this: void, v: import("./index").Vector): void
   /** @server */
-  function StoreBoneModifier(this: void, ent: import("./index").Entity, boneID: number, key: unknown, data: import("./index").LuaTable): void
+  function StoreBoneModifier(
+    this: void,
+    ent: import("./index").Entity,
+    boneID: number,
+    key: unknown,
+    data: import("./index").LuaTable,
+  ): void
   /** @server */
-  function StoreEntityModifier(this: void, entity: import("./index").Entity, name: string, data: import("./index").LuaTable): void
+  function StoreEntityModifier(
+    this: void,
+    entity: import("./index").Entity,
+    name: string,
+    data: import("./index").LuaTable,
+  ): void
   /** @server */
-  function WorkoutSize(this: void, Ents: import("./index").LuaTable): [import("./index").Vector, import("./index").Vector] & { readonly __tstlMultiReturn: unknown }
+  function WorkoutSize(
+    this: void,
+    Ents: import("./index").LuaTable,
+  ): [import("./index").Vector, import("./index").Vector] & { readonly __tstlMultiReturn: unknown }
 }
 
 declare namespace game {
@@ -1527,7 +2784,10 @@ declare namespace game {
 
 declare namespace util {
   /** @client */
-  function IsPlayerSpeaking(this: void, entIndex: number): [boolean, number] & { readonly __tstlMultiReturn: unknown }
+  function IsPlayerSpeaking(
+    this: void,
+    entIndex: number,
+  ): [boolean, number] & { readonly __tstlMultiReturn: unknown }
 
   namespace worldpicker {
     /** @client */
@@ -1542,7 +2802,17 @@ declare function EyeAngles(this: void): import("./index").Angle
 
 declare namespace vgui {
   /** @client */
-  function Create(this: void, className: "DImage", parent?: import("./index").Panel, name?: string): import("./index").DImage
+  function Create(
+    this: void,
+    className: "DImage",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DImage
   /** @client */
-  function Create(this: void, className: "DProgress", parent?: import("./index").Panel, name?: string): import("./index").DProgress
+  function Create(
+    this: void,
+    className: "DProgress",
+    parent?: import("./index").Panel,
+    name?: string,
+  ): import("./index").DProgress
 }

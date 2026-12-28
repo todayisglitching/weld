@@ -248,8 +248,8 @@ For comparison, the same hook-only addon emitted 12,886 bytes before the
 change: the trimmed runtime removes about 5.7 KB (44%) from bundles that do
 not need the ABI scheduler and DI registry.
 
-All 15 examples build in release mode; the largest client bundle that does not
-need splitting is `arena` at 53,248 B, below the 64,000-byte guard (split files
+All 16 examples build in release mode; the largest client bundle that does not
+need splitting is `arena` at 53,349 B, below the 64,000-byte guard (split files
 for oversized clients are handled separately).
 
 ## Weld 1.2 UI additions (working tree, unreleased)
@@ -266,15 +266,18 @@ controls and panel runtime it uses, not the full module. `Ui.raw` is the same
 per-addon table as `Draw`; the compiler detects a client `ui.raw` reference and
 includes the legacy Draw slice only then.
 
-Size pass (2026-12-27): `pnpm bench:ui` before/after (release raw Lua bytes).
+The 2026-12-27 tables compare the pre-split baseline with the latest release
+builds after the SDK split, variable-width network reads and protected 3D2D
+paint calls. The latter add 62 bytes to the surface fixture. Measurements use
+`pnpm bench:ui` and `pnpm examples` (raw Lua bytes).
 Server sizes were unchanged by the size pass (4,711 / 4,710 / 4,712 / 4,773):
 
 | Feature | Client before | Client after | Client delta vs baseline | Server delta vs baseline |
 | --- | ---: | ---: | ---: | ---: |
 | Baseline (`@weld/core` addon, no UI) | 7,325 | 7,325 | — | — |
 | HUD (`@weld/drawing` + `@HudPaint` + `@Font`) | 28,099 | 18,875 | +11,550 | -1 |
-| Derma (`@weld/ui` + drawing) | 49,716 | 39,427 | +32,102 | +1 |
-| Surface3D (`@weld/drawing` + generated hook) | 28,360 | 19,136 | +11,811 | +62 |
+| Derma (`@weld/ui` + drawing) | 49,716 | 39,976 | +32,651 | +1 |
+| Surface3D (`@weld/drawing` + generated hook) | 28,360 | 19,198 | +11,873 | +62 |
 
 The HUD and surface fixtures now exclude the legacy `Draw`/`Screen` slices and
 the descriptor lualib; the Derma fixture adds the `@weld/ui` runtime and used
@@ -284,12 +287,20 @@ against a bare addon, not isolated 1.5 KB runtime sections.
 | Addon or probe | Client before | Client after | Server | Notes |
 | --- | ---: | ---: | ---: | --- |
 | `examples/modern-hud` | 30,686 B | 21,462 B | 4,715 B | HUD API (`Ui`, `@Font`, `@HudPaint`, `@HideHud`, hoisted colors) |
-| `examples/derma-panel` | 59,116 B | 50,952 B | 4,786 B | typed Derma window plus one `@Surface3D` sign; below 64,000 B |
-| `examples/arena` | 58,744 B | 53,248 B | 53,286 B | gamemode using legacy `Draw`/`Screen`; below 64,000 B |
+| `examples/derma-panel` | 59,116 B | 96,804 B | 4,786 B | Derma controls, job preview, live/stress scoreboard and a 3D2D sign |
+| `examples/arena` | 58,744 B | 53,349 B | 53,387 B | gamemode using legacy `Draw`/`Screen`; below 64,000 B |
 
-The largest non-split example client is `arena` at 53,248 B; `derma-panel` is
-50,952 B. `examples/toolbox` still splits into `client.lua` (61,548 B) and
-`client_2.lua` (54,915 B).
+The Derma client now splits into 63,653 B and 33,151 B files (2026-12-28 release analyze).
+The release module report lists ButtonSkin at 2,658 B, Toast at 2,191 B,
+UiState at 1,668 B and Tween at 1,403 B. The minimal Derma probe omits
+these modules and stays at 39,976 B.
+The optional VirtualGrid module costs 5,464 B in this build. The mock
+scrolls 500 rows of three using at most nine job cards; the separate 128-row
+scoreboard test reuses at most 12 row panels, each with three native labels.
+These measure pooled controls, not frame times or real connected players.
+Window lookup and root compaction added 549 B to the minimal Derma probe.
+The full example also includes the job browser, filters, theme and grid. `examples/toolbox` still splits into `client.lua` (61,548 B) and
+`client_2.lua` (55,016 B).
 
 All 11 examples that import neither `@weld/drawing` nor `@weld/ui` produced
 byte-identical client/server Lua before and after the split (sha256 comparison
@@ -303,3 +314,40 @@ benchmark sizes as the 1.0 table: benchmark client 38,536 B, server 4,624 B,
 total Lua 43,300 B, bootstrap source 11,507 B. That confirms non-UI output is
 unchanged. Build medians in that run were 1093.46 / 237.91 / 802.43 ms (full /
 cached / changed), within the environment variance seen across runs.
+
+### Inventory and F4 example
+
+The 100-slot inventory, jobs and shop release builds into two client files
+(63,327 and 48,487 bytes) and one server file (68,241 bytes), excluding
+autorun. The 64,000-byte limit applies to individual client files.
+The Lua harness counts 78 payload bits for a move request and 94 for the
+two-slot response. Buying takes 79 bits and applying for a job takes 67.
+Both return an 891-bit snapshot with a 16-bit wallet and a 3-bit job ID.
+A payroll update takes 48 bits and a storage or authorization error takes 33.
+These counts exclude engine headers.
+
+The jobs view reuses a single DModelPanel. The server budgets eight automatic
+account restores or salary writes per one-second timer pass. These are design
+limits. Frame time, peak tick cost and sustained throughput remain unmeasured.
+
+
+### Large client compiler probe (2026-12-28)
+
+`pnpm bench:large` generated real TypeScript projects with 47 KB data modules,
+bounded fan-in and one command. Arch laptop, Node 26.13.1; single run, not medians.
+
+| Target bytes | Actual Lua bytes | Client files | Largest file | Release ms | Cached ms | Dev ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500,000 | 528,138 | 11 | 55,911 | 1109 | 319 | 943 |
+| 2,000,000 | 2,042,834 | 43 | 59,375 | 1016 | 303 | 973 |
+| 5,000,000 | 5,072,340 | 107 | 63,975 | 1246 | 431 | 1202 |
+
+Each generated release executed through its autorun loader in Lua 5.1 and
+LuaJIT. Repeated release digest was identical, every client file was listed
+in AddCSLuaFile, and every payload module mapped back to its TypeScript file
+in the development build. The initial 5 MB fixture with all 107 imports in a
+single TypeScript module failed Lua 5.1's 200-local limit. Grouping 16 imports
+per aggregator fixed it. Registration splitting fixes generated registration
+locals (220-class regression), not arbitrary oversized TS modules/functions.
+Synthetic payloads and local Lua VMs cannot establish real client transfer,
+network or frame performance; those remain separate gates.

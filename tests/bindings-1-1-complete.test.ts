@@ -222,9 +222,11 @@ const fixtureSource = `
 `
 
 function fixture(name: string, source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "weld bindings11 complete "))
-    mkdirSync(join(dir, "src"))
-    writeFileSync(join(dir, "Weld.toml"), `[package]
+  const dir = mkdtempSync(join(tmpdir(), "weld bindings11 complete "))
+  mkdirSync(join(dir, "src"))
+  writeFileSync(
+    join(dir, "Weld.toml"),
+    `[package]
 name = "${name}"
 version = "0.1.0"
 type = "addon"
@@ -232,136 +234,137 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
-`)
-    writeFileSync(join(dir, "src/index.ts"), source)
-    return dir
+`,
+  )
+  writeFileSync(join(dir, "src/index.ts"), source)
+  return dir
 }
 
 function compact(text: string) {
-    return text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")")
+  return text.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")")
 }
 
-test("completed roadmap 1.1 bindings type-check, lower and execute under Lua 5.1/LuaJIT", t => {
-    const dir = fixture("bindings-1-1-complete", fixtureSource)
-    t.after(() => rmSync(dir, { recursive: true, force: true }))
-    const p = resolveProject(dir, { offline: true })[0]
-    const { dir: out } = build(p, { release: true })
-    const serverPath = join(out, "lua/weld_bindings-1-1-complete/server.lua")
-    const clientPath = join(out, "lua/weld_bindings-1-1-complete/client.lua")
-    const server = compact(readFileSync(serverPath, "utf8"))
-    const client = compact(readFileSync(clientPath, "utf8"))
+test("completed roadmap 1.1 bindings type-check, lower and execute under Lua 5.1/LuaJIT", (t) => {
+  const dir = fixture("bindings-1-1-complete", fixtureSource)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = resolveProject(dir, { offline: true })[0]
+  const { dir: out } = build(p, { release: true })
+  const serverPath = join(out, "lua/weld_bindings-1-1-complete/server.lua")
+  const clientPath = join(out, "lua/weld_bindings-1-1-complete/client.lua")
+  const server = compact(readFileSync(serverPath, "utf8"))
+  const client = compact(readFileSync(clientPath, "utf8"))
 
-    assert.match(server, /file\.Open\("weld_complete\.txt", "w", "DATA"\)/)
-    assert.match(server, /:Write\("hello"\)/)
-    assert.match(server, /:Seek\(0\)/)
-    assert.match(server, /file\.Open\([^)]*\)/)
-    assert.match(server, /game\.BuildAmmoTypes\(\)/)
-    assert.match(server, /math\.ease\.InQuad\(0\.5\)/)
-    assert.match(server, /ent:Fire\("smoke", "1"\)/)
-    assert.match(server, /ent:Use\(ent\)/)
-    assert.match(server, /ent:WaterLevel\(\)/)
-    assert.match(server, /ply:AccountID\(\)/)
-    assert.match(server, /ply:ScreenFade\(0, nil, 0\.3, 0\)/)
-    assert.match(server, /weapon:GetWeight\(\)/)
-    assert.match(server, /weapon:CallOnClient\("weld_ping"\)/)
-    assert.match(server, /npc:SetViewOffset\(Vector\(0, 0, 0\)\)/)
-    assert.match(server, /vehicle:GetSpeed\(\)/)
-    assert.match(server, /nextBot:MoveToPos\(Vector\(0, 0, 0\), \{\}\)/)
-    assert.match(server, /sound:ChangeVolume\(0\.5\)/)
-    assert.match(server, /sound:GetSoundName\(\)/)
-    assert.match(server, /navmesh\.GetAllNavAreas\(\)/)
-    assert.match(server, /constraint\.Weld\(ent, ent, 0, 0\)/)
-    assert.match(server, /duplicator\.Copy\(ent\)/)
-    assert.match(server, /physenv\.GetGravity\(\)/)
-    assert.match(server, /saverestore\.ReadTable\(\{\}\)/)
-    assert.doesNotMatch(server, /render\.SetStencilEnable|cam\.Start3D|notification\.AddProgress/)
+  assert.match(server, /file\.Open\("weld_complete\.txt", "w", "DATA"\)/)
+  assert.match(server, /:Write\("hello"\)/)
+  assert.match(server, /:Seek\(0\)/)
+  assert.match(server, /file\.Open\([^)]*\)/)
+  assert.match(server, /game\.BuildAmmoTypes\(\)/)
+  assert.match(server, /math\.ease\.InQuad\(0\.5\)/)
+  assert.match(server, /ent:Fire\("smoke", "1"\)/)
+  assert.match(server, /ent:Use\(ent\)/)
+  assert.match(server, /ent:WaterLevel\(\)/)
+  assert.match(server, /ply:AccountID\(\)/)
+  assert.match(server, /ply:ScreenFade\(0, nil, 0\.3, 0\)/)
+  assert.match(server, /weapon:GetWeight\(\)/)
+  assert.match(server, /weapon:CallOnClient\("weld_ping"\)/)
+  assert.match(server, /npc:SetViewOffset\(Vector\(0, 0, 0\)\)/)
+  assert.match(server, /vehicle:GetSpeed\(\)/)
+  assert.match(server, /nextBot:MoveToPos\(Vector\(0, 0, 0\), \{\}\)/)
+  assert.match(server, /sound:ChangeVolume\(0\.5\)/)
+  assert.match(server, /sound:GetSoundName\(\)/)
+  assert.match(server, /navmesh\.GetAllNavAreas\(\)/)
+  assert.match(server, /constraint\.Weld\(ent, ent, 0, 0\)/)
+  assert.match(server, /duplicator\.Copy\(ent\)/)
+  assert.match(server, /physenv\.GetGravity\(\)/)
+  assert.match(server, /saverestore\.ReadTable\(\{\}\)/)
+  assert.doesNotMatch(server, /render\.SetStencilEnable|cam\.Start3D|notification\.AddProgress/)
 
-    assert.match(client, /cam\.Start3D\(\)/)
-    assert.match(client, /render\.SetStencilEnable\(true\)/)
-    assert.match(client, /gui\.EnableScreenClicker\(true\)/)
-    assert.match(client, /notification\.AddProgress\("weld", "Working", 0\.5\)/)
-    assert.match(client, /language\.GetPhrase\("hello"\)/)
-    assert.match(client, /surface\.DrawCircle\(10, 10, 5, 255, 0, 0\)/)
-    assert.match(client, /vgui\.Create\("DTextEntry"\)/)
-    assert.match(client, /spawnmenu\.GetTools\(\)/)
-    assert.match(client, /util\.IsPlayerSpeaking\(1\)/)
-    assert.match(client, /util\.worldpicker\.Start\(/)
-    assert.match(client, /util\.worldpicker\.Active\(\)/)
-    assert.match(client, /label:GetBright\(\)/)
-    assert.match(client, /material:Width\(\)/)
-    assert.doesNotMatch(client, /constraint\.Weld|navmesh\.GetAllNavAreas|game\.BuildAmmoTypes/)
+  assert.match(client, /cam\.Start3D\(\)/)
+  assert.match(client, /render\.SetStencilEnable\(true\)/)
+  assert.match(client, /gui\.EnableScreenClicker\(true\)/)
+  assert.match(client, /notification\.AddProgress\("weld", "Working", 0\.5\)/)
+  assert.match(client, /language\.GetPhrase\("hello"\)/)
+  assert.match(client, /surface\.DrawCircle\(10, 10, 5, 255, 0, 0\)/)
+  assert.match(client, /vgui\.Create\("DTextEntry"\)/)
+  assert.match(client, /spawnmenu\.GetTools\(\)/)
+  assert.match(client, /util\.IsPlayerSpeaking\(1\)/)
+  assert.match(client, /util\.worldpicker\.Start\(/)
+  assert.match(client, /util\.worldpicker\.Active\(\)/)
+  assert.match(client, /label:GetBright\(\)/)
+  assert.match(client, /material:Width\(\)/)
+  assert.doesNotMatch(client, /constraint\.Weld|navmesh\.GetAllNavAreas|game\.BuildAmmoTypes/)
 
-    const syntax = spawnSync("luac5.1", ["-p", serverPath, clientPath], { encoding: "utf8" })
-    if ((syntax.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") {
-        assert.equal(syntax.status, 0, `${syntax.stderr}\\n${syntax.stdout}`)
+  const syntax = spawnSync("luac5.1", ["-p", serverPath, clientPath], { encoding: "utf8" })
+  if ((syntax.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") {
+    assert.equal(syntax.status, 0, `${syntax.stderr}\\n${syntax.stdout}`)
+  }
+
+  const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
+  let ran = 0
+  for (const lua of interpreters) {
+    const result = spawnSync(lua, ["tests/bindings-1-1-complete.lua", dir], { encoding: "utf8" })
+    if (result.error) {
+      if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
+      throw result.error
     }
-
-    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
-    let ran = 0
-    for (const lua of interpreters) {
-        const result = spawnSync(lua, ["tests/bindings-1-1-complete.lua", dir], { encoding: "utf8" })
-        if (result.error) {
-            if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
-            throw result.error
-        }
-        assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
-        assert.match(result.stdout, /BINDINGS_1_1_COMPLETE_OK/)
-        ran++
-    }
-    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the complete bindings probe")
+    assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
+    assert.match(result.stdout, /BINDINGS_1_1_COMPLETE_OK/)
+    ran++
+  }
+  assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the complete bindings probe")
 })
 
-test("completed roadmap 1.1 class and UI realm tags are enforced", t => {
-    const cases: { name: string; source: string; error: RegExp }[] = [
-        {
-            name: "constraint-on-client",
-            error: /Forbidden client access to server member/,
-            source: `
+test("completed roadmap 1.1 class and UI realm tags are enforced", (t) => {
+  const cases: { name: string; source: string; error: RegExp }[] = [
+    {
+      name: "constraint-on-client",
+      error: /Forbidden client access to server member/,
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-constraint-client" })
               export class Bad {
                 @Client() run() { constraint.Weld(Entity(1), Entity(2), 0, 0) }
               }
             `,
-        },
-        {
-            name: "render-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "render-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-render-server" })
               export class Bad {
                 @Server() run() { render.SetStencilEnable(true) }
               }
             `,
-        },
-        {
-            name: "entity-server-method-on-client",
-            error: /Forbidden client access to server member/,
-            source: `
+    },
+    {
+      name: "entity-server-method-on-client",
+      error: /Forbidden client access to server member/,
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-entity-client" })
               export class Bad {
                 @Client() run() { Entity(1).Fire("smoke", "1") }
               }
             `,
-        },
-        {
-            name: "panel-client-getter-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "panel-client-getter-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server, type Panel } from "@weld/core";
               @Addon({ name: "bad-panel-server" })
               export class Bad {
                 @Server() run(panel: Panel) { print(panel.GetWide) }
               }
             `,
-        },
-    ]
-    for (const c of cases) {
-        const dir = fixture(c.name, c.source)
-        t.after(() => rmSync(dir, { recursive: true, force: true }))
-        const p = resolveProject(dir, { offline: true })[0]
-        assert.throws(() => build(p, { check: true }), c.error)
-    }
+    },
+  ]
+  for (const c of cases) {
+    const dir = fixture(c.name, c.source)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    assert.throws(() => build(p, { check: true }), c.error)
+  }
 })

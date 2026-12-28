@@ -22,13 +22,14 @@ source path, line and column.
 | Flag | Effect |
 | --- | --- |
 | `--release` | Build the release profile |
+| `--analyze` | Print per-realm file totals, runtime and registration bytes and module sizes on builds and checks |
 | `--locked` | Require the existing `Weld.lock` to match; never change it |
 | `--offline` | Resolve from already cached Git objects and snapshots only |
 | `--addons-dir <path>` | Override the GMod addons directory for this command |
-| `--warnings-as-errors` | Fail the build when the compiler reports any warning |
+| `--warnings-as-errors` | Fail the build on compiler analysis warnings |
 | `--no-color` | Disable ANSI colour |
 | `-h`, `--help` | Print help and exit |
-| `-v`, `--version` | Print `1.0.0` and exit |
+| `-v`, `--version` | Print the product version (2.0.0) and exit |
 
 `--locked` and `--offline` can be combined. `weld add`, `weld remove` and
 `weld update` refuse `--locked` because they change the lockfile. Changing the
@@ -37,7 +38,7 @@ allowed unless `--locked` is given.
 
 ## Project commands
 
-### `weld new <name> [--type addon|gamemode|library|plugin]`
+### `weld new <name> [--type addon|gamemode|library|plugin] [--sdk]`
 
 Creates a new directory, validates the project name, writes `Weld.toml`,
 `src/index.ts` from the selected template, `.gitignore`, `.zed/settings.json`
@@ -48,7 +49,14 @@ Names must start with a lowercase ASCII letter and contain 1–63 lowercase
 letters, digits, `_` or `-`. Windows device names are rejected. The target
 directory must not already exist for `weld new`.
 
-### `weld init [--name <name>] [--type <type>]`
+A new addon is a native TypeScript project with no SDK dependency by default.
+Use `--sdk` for the managed decorator template. Library templates also need
+no SDK; gamemode/plugin templates opt into core. New manifests use
+`[build] sdk-dependencies = "explicit"`: dependencies must be declared
+with `weld add weld-<package>` before importing them. Existing manifests
+without this field retain legacy import compatibility.
+
+### `weld init [--name <name>] [--type <type>] [--sdk]`
 
 Adds Weld files to the current directory. The name defaults to the directory
 basename (spaces become hyphens). Existing `src/index.ts` is not overwritten.
@@ -57,7 +65,7 @@ If a `Weld.toml` already exists, the command fails instead of merging.
 ### `weld build [--release]`
 
 Resolves the graph, type-checks, splits the realms, compiles both bundles,
-validates emitted Lua when `luac5.1` is available, and atomically replaces
+checks generated Lua with `luac5.1 -p` or `luajit -bl`, and atomically replaces
 `dist/<name>` (or the gamemode layout). It never deploys to Garry's Mod. The
 output directory is removed and recreated only when Weld owns it; a modified
 or unmanaged directory is reported and left untouched. With no changes, it
@@ -66,16 +74,25 @@ reports `Cached` and does not rewrite the output.
 `--release` strips comments and source maps; TSTL helper inclusion follows
 `[build] optimization` in the manifest.
 Development builds retain source maps and a `.weld/{client,server}.json`
-mapping file. A client bundle larger than 64,000 raw bytes is rejected with a
-request to split the addon (the GMod transfer limit is 64 KB compressed; the
-raw guard is deliberately conservative).
+mapping file. If neither Lua verifier runs, a development build emits
+`W-LUA-VERIFY`. Release builds and `weld check` require a working verifier.
+
+Above 64,000 raw bytes, Weld automatically moves whole modules into
+`client_2.lua`, `client_3.lua` and further files. Large generated registrations
+are written as `client_reg_N.lua` / `server_reg_N.lua`; the loader calls them
+in order with private per-launch state (ABI 2 unchanged). The loader sends and includes
+these parts. Split a source module manually if it exceeds the per-file limit.
+The runtime, registration code and loader must still fit in `client.lua`.
+A native project which does not use any managed cleanup or generated
+registration omits the entire managed bootstrap. Raw native callbacks are not
+owned by Weld; restart when migrating a live managed addon to raw code.
 
 ### `weld check`
 
 Performs the same analysis and emission validation as `build` — TypeScript
 checking, realm analysis, DI analysis, TSTL compilation, asset validation (of
-the `assets/` directory), the client size guard and Lua syntax validation
-where `luac5.1` is available — but writes no addon output. It can populate the
+the `assets/` directory), the per-file size guard and mandatory Lua syntax
+validation — but writes no addon output. It can populate the
 Lua compile cache under `.weld/lua-cache`. It updates the generated
 `tsconfig.json` and lockfile when they are stale (unless `--locked`). A
 `weld check --locked --offline` is therefore a complete CI gate for an
@@ -261,7 +278,7 @@ server: /home/me/my-addon/src/index.ts:13:7
   generated: lua/weld_my_addon/server.lua:412
 ```
 
-The realm comes from the file name (`client.lua` or `server.lua`). When the
+The realm comes from the file name (`client.lua`, `client_N.lua` or `server.lua`). When the
 path contains `weld_<package>/`, that package is selected; otherwise the
 command must run inside a single-package project. Release builds strip source
 maps and cannot be mapped; rebuild in development mode.
@@ -271,14 +288,14 @@ maps and cannot be mapped; rebuild in development mode.
 Weld prints non-fatal compiler warnings for places where its static analysis
 is intentionally conservative or can lose information. By default warnings do
 not change the exit code and do not stop emission; `--warnings-as-errors` or
-`[build] warnings-as-errors = true` makes them fail the build before output is
+`[build] warnings-as-errors = true` makes analysis warnings fail the build before output is
 written. They appear in `build`, `check` and `dev` output as:
 
 ```text
 warning: /path/src/index.ts(12,18): SDK method IsPlayer is used as a value; call IsPlayer(...) or use a callable accessor property [W-METHOD-VALUE]
 ```
 
-Warning codes in Weld 0.4:
+### Warning codes
 
 - `W-METHOD-VALUE` — an SDK/GMod method is read without a call. For example
   `player.IsPlayer` is a function value; the fixed-form accessor properties
@@ -297,6 +314,13 @@ Warning codes in Weld 0.4:
 - `W-REALM-GUARD` — an `if (SERVER)` / `if (CLIENT)` guard in shared code does
   not remove the guarded code from the other realm bundle. Use `@Server()`/
   `@Client()` methods or realm files when physical separation matters.
+- `W-DI-REALM` — a required dependency is unavailable in this realm, so the class is skipped.
+- `W-SIDE-EFFECT-DROPPED` — the other realm owns a side-effect import.
+- `W-FONT-COUNT` — the addon declares more than 24 distinct font specifications.
+- `W-UI-ALLOC` — a per-frame method may allocate a table, closure or color.
+- `W-PANEL-UNTRACKED` — a root `vgui.Create` panel needs manual cleanup.
+- `W-LUA-VERIFY` — neither verifier ran during a development build. This warning
+  comes after analysis and is outside the `--warnings-as-errors` check.
 
 Warnings are a debugging aid, not a replacement for type errors. The compiler
 also keeps hard errors for things it can prove are unsafe (for example a
@@ -339,3 +363,28 @@ on every member in sorted path order, unless an enclosing workspace contains
 the current member, in which case only that member is selected. `tree` shows
 the selected package's tree. See [packages.md](packages.md) for the manifest
 and workspace syntax.
+
+## Bundle analysis
+
+Run `weld build --release --analyze` or `weld check --release --analyze`.
+Each realm total counts emitted bundle files including split parts. Loaders,
+assets and metadata are excluded. The runtime prefix and registration suffix
+include their wrappers. Module sizes are measured before splitting. The
+module table, TSTL loader and split wrappers account for the difference
+between those numbers and the emitted total. Analysis works on cached builds.
+
+
+### Private release diagnostics
+
+```sh
+weld build --release --keep-maps
+# Record the 64-character build ID printed by this command alongside the deployed version.
+weld map-error lua/weld_my_addon/client_2.lua:42 --build-id <id>
+```
+
+The optional map archive is `.weld/release-maps/<id>/`, never part of `dist`.
+The ID hashes the artifact and map metadata, so two source revisions emitting
+identical Lua can have different IDs. Maps describe the exact release bytes;
+`weld clean` leaves archives intact while clearing ordinary transpile cache and
+output. Keep the corresponding source revision: `inspect --build-id` maps to
+the original source position but TypeScript inspection reads the current files.

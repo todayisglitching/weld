@@ -6,22 +6,22 @@ export const PHASE_ACTIVE = 1
 export const PHASE_ENDED = 2
 
 const SnapshotFields = {
-    round: Network.uint(16),
-    phase: Network.uint(2),
-    seconds: Network.uint(16),
-    scoreLimit: Network.uint(8),
-    ready: Network.uint(8),
-    humans: Network.uint(8),
-    leader: Network.string(32),
-    leaderScore: Network.uint(8),
-    topScores: Network.array(Network.uint(8), 4),
-    topNames: Network.array(Network.string(32), 4),
+  round: Network.uint(16),
+  phase: Network.uint(2),
+  seconds: Network.uint(16),
+  scoreLimit: Network.uint(8),
+  ready: Network.uint(8),
+  humans: Network.uint(8),
+  leader: Network.string(32),
+  leaderScore: Network.uint(8),
+  topScores: Network.array(Network.uint(8), 4),
+  topNames: Network.array(Network.string(32), 4),
 }
 export type SnapshotData = Payload<typeof SnapshotFields>
 
 const ReadyFields = {
-    round: Network.uint(16),
-    ready: Network.bool(),
+  round: Network.uint(16),
+  ready: Network.bool(),
 }
 
 // One instance per channel in the whole Lua state. Channels are prefixed with

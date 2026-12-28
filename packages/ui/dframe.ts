@@ -14,6 +14,8 @@ export class DFrame extends PanelBase {
   /** @set SetBackgroundBlur */ backgroundBlur!: boolean
   /** @set SetPaintShadow */ paintShadow!: boolean
   /** @set SetIcon */ icon!: string
-  center(): void { this.Center() }
+  center(): void {
+    this.Center()
+  }
 }
 export interface DFrame extends CoreDFrame {}

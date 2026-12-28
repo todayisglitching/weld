@@ -10,6 +10,10 @@ export interface AccC {
 export class AccCProvider implements AccC {
   constructor(@Inject("acc.b", "^0.1.0") private readonly b: AccB) {}
 
-  value() { return this.b.value() + "C" }
-  onStart() { Logger.info("ACC_C_START __ACC_RUN__ " + this.value()) }
+  value() {
+    return this.b.value() + "C"
+  }
+  onStart() {
+    Logger.info("ACC_C_START __ACC_RUN__ " + this.value())
+  }
 }

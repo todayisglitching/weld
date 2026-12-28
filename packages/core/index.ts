@@ -1,7 +1,10 @@
 /// <reference path="./native.d.ts" />
 
 export interface GameColor {
-  r: number; g: number; b: number; a: number
+  r: number
+  g: number
+  b: number
+  a: number
   /**
    * Returns hue, saturation and brightness as three Lua return values.
    * Destructure the result (`const [h, s, v] = color.ToHSV()`); it is a
@@ -53,7 +56,9 @@ export interface VMatrix {
   SetTranslation(translation: Vector): void
 }
 export interface Vector {
-  x: number; y: number; z: number
+  x: number
+  y: number
+  z: number
   Distance(other: Vector): number
   /** Dot product. Non-deprecated replacement for DotProduct. */
   Dot(otherVector: Vector): number
@@ -102,7 +107,9 @@ export interface Vector {
   __weld_Angle(): Angle
 }
 export interface Angle {
-  p: number; y: number; r: number
+  p: number
+  y: number
+  r: number
   /** Mutates this angle in place. */
   Add(angle: Angle): void
   /** Mutates this angle in place. */
@@ -531,7 +538,7 @@ export type HookMultiReturn<T extends unknown[]> = T & { readonly __weldMultiRet
  */
 export function multi<T extends unknown[]>(...values: T): HookMultiReturn<T> {
   const result = values as HookMultiReturn<T>
-  const marker = result as {__weldMultiReturn: number}
+  const marker = result as { __weldMultiReturn: number }
   marker.__weldMultiReturn = values.length
   return result
 }
@@ -646,12 +653,20 @@ export interface SoundChannel {
   Set3DFadeDistance(min: number, max: number): void
 }
 
-export interface BulletCallbackResult { effects?: boolean; damage?: boolean }
+export interface BulletCallbackResult {
+  effects?: boolean
+  damage?: boolean
+}
 /** Bullet data passed to EntityFireBullets. */
 export interface Bullet {
   Attacker: Entity
   Inflictor?: Entity
-  Callback?: (this: void, attacker: Entity, tr: TraceResult, dmgInfo: CTakeDamageInfo) => BulletCallbackResult | undefined
+  Callback?: (
+    this: void,
+    attacker: Entity,
+    tr: TraceResult,
+    dmgInfo: CTakeDamageInfo,
+  ) => BulletCallbackResult | undefined
   Damage: number
   Force: number
   Distance: number
@@ -1139,7 +1154,8 @@ export interface PanelDefinition<P extends Panel = Panel> {
 // main menu; hooks tagged both @client and @menu run in game and in the menu.
 export interface HookMap {
   /** @server */
-  AcceptInput: (this: void,
+  AcceptInput: (
+    this: void,
     ent: Entity,
     input: string,
     activator: Entity,
@@ -1147,7 +1163,8 @@ export interface HookMap {
     value: unknown,
   ) => boolean | Passive
   /** @client */
-  AddDeathNotice: (this: void,
+  AddDeathNotice: (
+    this: void,
     attacker: string,
     attackerTeam: number,
     inflictor: string,
@@ -1156,14 +1173,20 @@ export interface HookMap {
     flags: number,
   ) => boolean | Passive
   /** @client */
-  AdjustMouseSensitivity: (this: void, defaultSensitivity: number, localFOV: number, defaultFOV: number) => number | Passive
+  AdjustMouseSensitivity: (
+    this: void,
+    defaultSensitivity: number,
+    localFOV: number,
+    defaultFOV: number,
+  ) => number | Passive
   /** @server */
   AllowPlayerPickup: (this: void, ply: Player, ent: Entity) => boolean | Passive
   CalcMainActivity: (this: void, ply: Player, vel: Vector) => HookMultiReturn<[number, number]> | Passive
   /** @client */
   CalcVehicleView: (this: void, veh: Vehicle, ply: Player, view: CamData) => CamData | Passive
   /** @client */
-  CalcView: (this: void,
+  CalcView: (
+    this: void,
     ply: Player,
     origin: Vector,
     angles: Angle,
@@ -1172,7 +1195,8 @@ export interface HookMap {
     zfar: number,
   ) => CamData | Passive
   /** @client */
-  CalcViewModelView: (this: void,
+  CalcViewModelView: (
+    this: void,
     wep: Weapon,
     vm: Entity,
     oldPos: Vector,
@@ -1183,7 +1207,14 @@ export interface HookMap {
   /** @server */
   CanCreateUndo: (this: void, ply: Player, undo: LuaTable) => boolean | Passive
   /** @server */
-  CanEditVariable: (this: void, ent: Entity, ply: Player, key: string, value: string, editor: LuaTable) => boolean | Passive
+  CanEditVariable: (
+    this: void,
+    ent: Entity,
+    ply: Player,
+    key: string,
+    value: string,
+    editor: LuaTable,
+  ) => boolean | Passive
   /** @server */
   CanExitVehicle: (this: void, veh: Vehicle, ply: Player) => boolean | Passive
   /** @server */
@@ -1202,7 +1233,8 @@ export interface HookMap {
   /** @client */
   ChatTextChanged: (this: void, text: string) => Passive
   /** @server */
-  CheckPassword: (this: void,
+  CheckPassword: (
+    this: void,
     steamID64: string,
     ipAddress: string,
     svPassword: string,
@@ -1235,7 +1267,8 @@ export interface HookMap {
    */
   DrawOverlay: (this: void) => Passive
   /** @client */
-  DrawPhysgunBeam: (this: void,
+  DrawPhysgunBeam: (
+    this: void,
     ply: Player,
     physgun: Weapon,
     enabled: boolean,
@@ -1247,7 +1280,13 @@ export interface HookMap {
   EntityEmitSound: (this: void, data: EmitSoundInfo) => boolean | Passive
   EntityFireBullets: (this: void, entity: Entity, data: Bullet) => boolean | Passive
   EntityKeyValue: (this: void, ent: Entity, key: string, value: string) => string | Passive
-  EntityNetworkedVarChanged: (this: void, ent: Entity, name: string, oldval: unknown, newval: unknown) => Passive
+  EntityNetworkedVarChanged: (
+    this: void,
+    ent: Entity,
+    name: string,
+    oldval: unknown,
+    newval: unknown,
+  ) => Passive
   EntityRemoved: (this: void, ent: Entity, fullUpdate: boolean) => Passive
   /** @server */
   EntityTakeDamage: (this: void, target: Entity, dmg: CTakeDamageInfo) => boolean | Passive
@@ -1270,7 +1309,8 @@ export interface HookMap {
   GetFallDamage: (this: void, ply: Player, speed: number) => number | Passive
   GetGameDescription: (this: void) => string | Passive
   /** @client */
-  GetMotionBlurValues: (this: void,
+  GetMotionBlurValues: (
+    this: void,
     horizontal: number,
     vertical: number,
     forward: number,
@@ -1324,7 +1364,12 @@ export interface HookMap {
   /** @client */
   InputMouseApply: (this: void, cmd: CUserCmd, x: number, y: number, ang: Angle) => boolean | Passive
   /** @server */
-  IsSpawnpointSuitable: (this: void, ply: Player, spawnpoint: Entity, makeSuitable: boolean) => boolean | Passive
+  IsSpawnpointSuitable: (
+    this: void,
+    ply: Player,
+    spawnpoint: Entity,
+    makeSuitable: boolean,
+  ) => boolean | Passive
   KeyPress: (this: void, ply: Player, key: number) => Passive
   KeyRelease: (this: void, ply: Player, key: number) => Passive
   /** @server */
@@ -1352,7 +1397,8 @@ export interface HookMap {
   /** @server */
   OnClientLuaError: (this: void, error: string, ply: Player, stack: LuaTable, name: string) => Passive
   /** @client */
-  OnCloseCaptionEmit: (this: void,
+  OnCloseCaptionEmit: (
+    this: void,
     soundScript: string,
     duration: number,
     fromPlayer: boolean,
@@ -1383,7 +1429,13 @@ export interface HookMap {
   /** @menu */
   OnPermissionsChanged: (this: void) => Passive
   /** @server */
-  OnPhysgunFreeze: (this: void, weapon: Entity, physobj: PhysObj, ent: Entity, ply: Player) => boolean | Passive
+  OnPhysgunFreeze: (
+    this: void,
+    weapon: Entity,
+    physobj: PhysObj,
+    ent: Entity,
+    ply: Player,
+  ) => boolean | Passive
   /** @server */
   OnPhysgunPickup: (this: void, ply: Player, ent: Entity) => Passive
   /** @server */
@@ -1391,8 +1443,20 @@ export interface HookMap {
   /** @server */
   OnPlayerChangedTeam: (this: void, ply: Player, oldTeam: number, newTeam: number) => Passive
   /** @client */
-  OnPlayerChat: (this: void, ply: Player, text: string, teamChat: boolean, isDead: boolean) => boolean | Passive
-  OnPlayerHitGround: (this: void, player: Entity, inWater: boolean, onFloater: boolean, speed: number) => boolean | Passive
+  OnPlayerChat: (
+    this: void,
+    ply: Player,
+    text: string,
+    teamChat: boolean,
+    isDead: boolean,
+  ) => boolean | Passive
+  OnPlayerHitGround: (
+    this: void,
+    player: Entity,
+    inWater: boolean,
+    onFloater: boolean,
+    speed: number,
+  ) => boolean | Passive
   OnPlayerJump: (this: void, player: Entity, speed: number) => Passive
   /** @server */
   OnPlayerPhysicsDrop: (this: void, ply: Player, ent: Entity, thrown: boolean) => Passive
@@ -1400,7 +1464,13 @@ export interface HookMap {
   OnPlayerPhysicsPickup: (this: void, ply: Player, ent: Entity) => Passive
   OnReloaded: (this: void) => Passive
   /** @client */
-  OnScreenSizeChanged: (this: void, oldWidth: number, oldHeight: number, newWidth: number, newHeight: number) => Passive
+  OnScreenSizeChanged: (
+    this: void,
+    oldWidth: number,
+    oldHeight: number,
+    newWidth: number,
+    newHeight: number,
+  ) => Passive
   /** @client */
   OnSpawnMenuClose: (this: void) => Passive
   /** @client */
@@ -1418,11 +1488,21 @@ export interface HookMap {
   /** @server */
   PlayerAuthed: (this: void, ply: Player, steamid: string, uniqueid: string) => Passive
   /** @client */
-  PlayerBindPress: (this: void, ply: Player, bind: string, pressed: boolean, code: number) => boolean | Passive
+  PlayerBindPress: (
+    this: void,
+    ply: Player,
+    bind: string,
+    pressed: boolean,
+    code: number,
+  ) => boolean | Passive
   PlayerButtonDown: (this: void, ply: Player, button: number) => Passive
   PlayerButtonUp: (this: void, ply: Player, button: number) => Passive
   /** @server */
-  PlayerCanHearPlayersVoice: (this: void, listener: Player, talker: Player) => HookMultiReturn<[boolean, boolean]> | Passive
+  PlayerCanHearPlayersVoice: (
+    this: void,
+    listener: Player,
+    talker: Player,
+  ) => HookMultiReturn<[boolean, boolean]> | Passive
   /** @server */
   PlayerCanJoinTeam: (this: void, ply: Player, team: number) => boolean | Passive
   /** @server */
@@ -1430,10 +1510,22 @@ export interface HookMap {
   /** @server */
   PlayerCanPickupWeapon: (this: void, ply: Player, weapon: Weapon) => boolean | Passive
   /** @server */
-  PlayerCanSeePlayersChat: (this: void, text: string, teamOnly: boolean, listener: Player, speaker: Player) => boolean | Passive
+  PlayerCanSeePlayersChat: (
+    this: void,
+    text: string,
+    teamOnly: boolean,
+    listener: Player,
+    speaker: Player,
+  ) => boolean | Passive
   /** @server */
   PlayerChangedTeam: (this: void, ply: Player, oldTeam: number, newTeam: number) => Passive
-  PlayerCheckLimit: (this: void, ply: Player, limitName: string, current: number, defaultMax: number) => boolean | Passive
+  PlayerCheckLimit: (
+    this: void,
+    ply: Player,
+    limitName: string,
+    current: number,
+    defaultMax: number,
+  ) => boolean | Passive
   /** @client */
   PlayerClassChanged: (this: void, ply: Player, newID: number) => Passive
   PlayerConnect: (this: void, name: string, ip: string) => Passive
@@ -1453,8 +1545,16 @@ export interface HookMap {
   /** @server */
   PlayerEnteredVehicle: (this: void, ply: Player, veh: Vehicle, role: number) => Passive
   /** @client */
-  PlayerFireAnimationEvent: (this: void, ply: Player, pos: Vector, ang: Angle, event: number, name: string) => boolean | Passive
-  PlayerFootstep: (this: void,
+  PlayerFireAnimationEvent: (
+    this: void,
+    ply: Player,
+    pos: Vector,
+    ang: Angle,
+    event: number,
+    name: string,
+  ) => boolean | Passive
+  PlayerFootstep: (
+    this: void,
     ply: Player,
     pos: Vector,
     foot: number,
@@ -1465,7 +1565,8 @@ export interface HookMap {
   /** @server */
   PlayerFrozeObject: (this: void, ply: Player, ent: Entity, physobj: PhysObj) => Passive
   /** @server */
-  PlayerHandleAnimEvent: (this: void,
+  PlayerHandleAnimEvent: (
+    this: void,
     ply: Player,
     event: number,
     eventTime: number,
@@ -1474,7 +1575,13 @@ export interface HookMap {
     options: string,
   ) => Passive
   /** @server */
-  PlayerHurt: (this: void, victim: Player, attacker: Entity, healthRemaining: number, damageTaken: number) => Passive
+  PlayerHurt: (
+    this: void,
+    victim: Player,
+    attacker: Entity,
+    healthRemaining: number,
+    damageTaken: number,
+  ) => Passive
   /** @server */
   PlayerInitialSpawn: (this: void, player: Player, transition: boolean) => Passive
   /** @server */
@@ -1518,7 +1625,13 @@ export interface HookMap {
   PlayerSwitchFlashlight: (this: void, ply: Player, enabled: boolean) => boolean | Passive
   PlayerSwitchWeapon: (this: void, player: Player, oldWeapon: Weapon, newWeapon: Weapon) => boolean | Passive
   PlayerTick: (this: void, player: Player, mv: CMoveData) => Passive
-  PlayerTraceAttack: (this: void, ply: Player, dmginfo: CTakeDamageInfo, dir: Vector, trace: TraceResult) => boolean | Passive
+  PlayerTraceAttack: (
+    this: void,
+    ply: Player,
+    dmginfo: CTakeDamageInfo,
+    dir: Vector,
+    trace: TraceResult,
+  ) => boolean | Passive
   /** @server */
   PlayerUnfrozeObject: (this: void, ply: Player, ent: Entity, physobj: PhysObj) => Passive
   /** @server */
@@ -1533,18 +1646,40 @@ export interface HookMap {
   /** @client */
   PostDrawHUD: (this: void) => Passive
   /** @client */
-  PostDrawOpaqueRenderables: (this: void, bDrawingDepth: boolean, bDrawingSkybox: boolean, isDraw3DSkybox: boolean) => Passive
+  PostDrawOpaqueRenderables: (
+    this: void,
+    bDrawingDepth: boolean,
+    bDrawingSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => Passive
   /** @client */
-  PostDrawPlayerHands: (this: void, hands: Entity, vm: Entity, ply: Player, weapon: Weapon, flags: number) => Passive
+  PostDrawPlayerHands: (
+    this: void,
+    hands: Entity,
+    vm: Entity,
+    ply: Player,
+    weapon: Weapon,
+    flags: number,
+  ) => Passive
   /** @client */
   PostDrawSkyBox: (this: void) => Passive
   /** @client */
-  PostDrawTranslucentRenderables: (this: void, bDrawingDepth: boolean, bDrawingSkybox: boolean, isDraw3DSkybox: boolean) => Passive
+  PostDrawTranslucentRenderables: (
+    this: void,
+    bDrawingDepth: boolean,
+    bDrawingSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => Passive
   /** @client */
   PostDrawViewModel: (this: void, viewmodel: Entity, player: Player, weapon: Weapon, flags: number) => Passive
   PostEntityFireBullets: (this: void, entity: Entity, data: FiredBullet) => boolean | Passive
   /** @server */
-  PostEntityTakeDamage: (this: void, ent: Entity, dmginfo: CTakeDamageInfo, wasDamageTaken: boolean) => Passive
+  PostEntityTakeDamage: (
+    this: void,
+    ent: Entity,
+    dmginfo: CTakeDamageInfo,
+    wasDamageTaken: boolean,
+  ) => Passive
   PostGamemodeLoaded: (this: void) => Passive
   /** @server */
   PostPlayerDeath: (this: void, ply: Player) => Passive
@@ -1566,13 +1701,30 @@ export interface HookMap {
   /** @client */
   PreDrawHalos: (this: void) => Passive
   /** @client */
-  PreDrawOpaqueRenderables: (this: void, isDrawingDepth: boolean, isDrawSkybox: boolean, isDraw3DSkybox: boolean) => boolean | Passive
+  PreDrawOpaqueRenderables: (
+    this: void,
+    isDrawingDepth: boolean,
+    isDrawSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => boolean | Passive
   /** @client */
-  PreDrawPlayerHands: (this: void, hands: Entity, vm: Entity, ply: Player, weapon: Weapon, flags: number) => boolean | Passive
+  PreDrawPlayerHands: (
+    this: void,
+    hands: Entity,
+    vm: Entity,
+    ply: Player,
+    weapon: Weapon,
+    flags: number,
+  ) => boolean | Passive
   /** @client */
   PreDrawSkyBox: (this: void) => boolean | Passive
   /** @client */
-  PreDrawTranslucentRenderables: (this: void, isDrawingDepth: boolean, isDrawSkybox: boolean, isDraw3DSkybox: boolean) => boolean | Passive
+  PreDrawTranslucentRenderables: (
+    this: void,
+    isDrawingDepth: boolean,
+    isDrawSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => boolean | Passive
   /** @client */
   PreDrawViewModel: (this: void, vm: Entity, ply: Player, weapon: Weapon, flags: number) => boolean | Passive
   /** @client */
@@ -1597,13 +1749,19 @@ export interface HookMap {
   Saved: (this: void) => Passive
   /** @server */
   ScaleNPCDamage: (this: void, npc: NPC, hitgroup: number, dmginfo: CTakeDamageInfo) => Passive
-  ScalePlayerDamage: (this: void, ply: Player, hitgroup: number, dmginfo: CTakeDamageInfo) => boolean | Passive
+  ScalePlayerDamage: (
+    this: void,
+    ply: Player,
+    hitgroup: number,
+    dmginfo: CTakeDamageInfo,
+  ) => boolean | Passive
   /** @client */
   ScoreboardHide: (this: void) => Passive
   /** @client */
   ScoreboardShow: (this: void) => boolean | Passive
   /** @server */
-  SendDeathNotice: (this: void,
+  SendDeathNotice: (
+    this: void,
     attacker: Entity | string | undefined,
     inflictor: string,
     victim: Entity | string,
@@ -1651,14 +1809,28 @@ export interface HookMap {
    */
   VGUIMousePressed: (this: void, pnl: Panel, mouseCode: number) => Passive
   /** @server */
-  VariableEdited: (this: void, ent: Entity, ply: Player, key: string, val: string, editor: LuaTable) => Passive
+  VariableEdited: (
+    this: void,
+    ent: Entity,
+    ply: Player,
+    key: string,
+    val: string,
+    editor: LuaTable,
+  ) => Passive
   VehicleMove: (this: void, ply: Player, veh: Vehicle, mv: CMoveData) => Passive
   /** @server */
   WeaponEquip: (this: void, weapon: Weapon, owner: Player) => Passive
   /** @menu */
   WorkshopDownloadFile: (this: void, id: number, imageID: number, title: string, size: number) => Passive
   /** @menu */
-  WorkshopDownloadProgress: (this: void, id: number, imageID: number, title: string, downloaded: number, expected: number) => Passive
+  WorkshopDownloadProgress: (
+    this: void,
+    id: number,
+    imageID: number,
+    title: string,
+    downloaded: number,
+    expected: number,
+  ) => Passive
   /** @menu */
   WorkshopDownloadTotals: (this: void, remain: number, total: number) => Passive
   /** @menu */
@@ -1666,7 +1838,13 @@ export interface HookMap {
   /** @menu */
   WorkshopEnd: (this: void) => Passive
   /** @menu */
-  WorkshopExtractProgress: (this: void, id: number, ImageID: number, title: string, percent: number) => Passive
+  WorkshopExtractProgress: (
+    this: void,
+    id: number,
+    ImageID: number,
+    title: string,
+    percent: number,
+  ) => Passive
   /** @menu */
   WorkshopStart: (this: void) => Passive
   /** @menu */
@@ -1676,7 +1854,13 @@ export interface HookMap {
   /** @menu */
   WorkshopSubscriptionsProgress: (this: void, num: number, max: number) => Passive
 }
-export type CommandHandler = (this: void, player: Player, command: string, args: string[], text: string) => void
+export type CommandHandler = (
+  this: void,
+  player: Player,
+  command: string,
+  args: string[],
+  text: string,
+) => void
 type Method<F> = <T extends F>(target: object, key: string, descriptor: TypedPropertyDescriptor<T>) => void
 type Metadata = { name: string; version?: string }
 
@@ -1699,7 +1883,9 @@ export interface SwepOptions {
 }
 
 /** Engine base class table; methods take the instance explicitly (Lua `.` call). */
-export interface EngineBase { [method: string]: (this: void, self: any, ...args: any[]) => any }
+export interface EngineBase {
+  [method: string]: (this: void, self: any, ...args: any[]) => any
+}
 
 /**
  * Empty runtime base class for a scripted entity. Extend it so `this` inside
@@ -1731,17 +1917,42 @@ export declare function Addon(info: Metadata): ClassDecorator
 export declare function Gamemode(info: Metadata): ClassDecorator
 export declare function Service(info?: { provide: string; version: string }): ClassDecorator
 export declare function Hook<K extends keyof HookMap>(name: K): Method<HookMap[K]>
+/** GameMethod overrides the GM table, unlike Hook which adds an independent
+ * listener. Multi-return engine hooks are excluded until their base-call ABI
+ * has an explicit typed lowering. */
+export type GameMethodKey = {
+  [K in keyof HookMap]: Extract<ReturnType<HookMap[K]>, { readonly __weldMultiReturn: number }> extends never
+    ? K
+    : never
+}[keyof HookMap]
+export type GameBase<K extends GameMethodKey> = (
+  this: void,
+  ...args: Parameters<HookMap[K]>
+) => ReturnType<HookMap[K]> | undefined
+export declare function GameMethod<K extends GameMethodKey>(
+  name: K,
+): Method<(this: void, base: GameBase<K>, ...args: Parameters<HookMap[K]>) => ReturnType<HookMap[K]>>
 export declare function Command(name: string): Method<CommandHandler>
 export declare function Server(): MethodDecorator & ClassDecorator
 export declare function Client(): MethodDecorator & ClassDecorator
 export declare function Shared(): MethodDecorator & ClassDecorator
-export declare function Inject(token: string, version: string, realm?: "server" | "client" | "shared"): ParameterDecorator
+export declare function Inject(
+  token: string,
+  version: string,
+  realm?: "server" | "client" | "shared",
+): ParameterDecorator
 export declare function Optional(): ParameterDecorator
 
 export namespace Logger {
-  export function info(message: string) { print("[" + __weldId + "] " + message) }
-  export function warn(message: string) { print("[" + __weldId + "] WARNING: " + message) }
-  export function error(message: string) { ErrorNoHalt("[" + __weldId + "] " + message + "\n") }
+  export function info(message: string) {
+    print("[" + __weldId + "] " + message)
+  }
+  export function warn(message: string) {
+    print("[" + __weldId + "] WARNING: " + message)
+  }
+  export function error(message: string) {
+    ErrorNoHalt("[" + __weldId + "] " + message + "\n")
+  }
 }
 
 export namespace Timers {
@@ -1763,12 +1974,14 @@ function noValues(): TstlMultiReturn<unknown[]> {
 }
 
 function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
-  const wrapped = function(this: void, ...args: any[]): TstlMultiReturn<unknown[]> {
+  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<unknown[]> {
     const result: any = fn(...args)
     if (result === null || result === undefined) return noValues()
-    if (typeof result === 'object' &&
-      (result as {__weldMultiReturn?: number}).__weldMultiReturn !== undefined) {
-      return unpack(result as unknown[], 1, (result as {__weldMultiReturn: number}).__weldMultiReturn)
+    if (
+      typeof result === "object" &&
+      (result as { __weldMultiReturn?: number }).__weldMultiReturn !== undefined
+    ) {
+      return unpack(result as unknown[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
     }
     return result
   }
@@ -1797,7 +2010,9 @@ export class Signal<T> {
     } else {
       this.listeners = [...this.listeners, fn]
     }
-    return () => { this.listeners = this.listeners.filter(f => f !== fn) }
+    return () => {
+      this.listeners = this.listeners.filter((f) => f !== fn)
+    }
   }
   emit(data: T) {
     this.depth++
@@ -1904,7 +2119,11 @@ export interface Entity {
   /** @customName BoundingRadius */
   __weld_BoundingRadius(): number
   CallDTVarProxies(type: string, slot: number, newValue: unknown): void
-  CallOnRemove(identifier: unknown, removeFunc: (this: void, ...args: unknown[]) => unknown, ...args: unknown[]): void
+  CallOnRemove(
+    identifier: unknown,
+    removeFunc: (this: void, ...args: unknown[]) => unknown,
+    ...args: unknown[]
+  ): void
   /** @server */
   ClearAllOutputs(outputName?: string): void
   ClearPoseParameters(): void
@@ -1940,7 +2159,16 @@ export interface Entity {
   DropToFloor(mask?: number, ignoreEnt?: Entity, maxDist?: number): void
   DTVar(type: string, slot: number, name: string): void
   DTVar(type: string, name: string): void
-  EmitSound(soundName: string, soundLevel?: number, pitchPercent?: number, volume?: number, channel?: number, soundFlags?: number, dsp?: number, filter?: CRecipientFilter): void
+  EmitSound(
+    soundName: string,
+    soundLevel?: number,
+    pitchPercent?: number,
+    volume?: number,
+    channel?: number,
+    soundFlags?: number,
+    dsp?: number,
+    filter?: CRecipientFilter,
+  ): void
   EmitStepSound(isLeftFoot: boolean, volume?: number): void
   /** @server */
   EnableConstraints(toggleConstraints: boolean): void
@@ -1956,7 +2184,13 @@ export interface Entity {
   FindGestureSequenceLayer(sequenceID: number): number
   FindTransitionSequence(currentSequence: number, goalSequence: number): number
   /** @server */
-  Fire(input: string, param?: string | number | boolean, delay?: number, activator?: Entity, caller?: Entity): void
+  Fire(
+    input: string,
+    param?: string | number | boolean,
+    delay?: number,
+    activator?: Entity,
+    caller?: Entity,
+  ): void
   FireBullets(bulletInfo: Bullet, suppressHostEvents?: boolean): void
   FollowBone(parent: Entity | undefined, boneid: number): void
   ForcePlayerDrop(): void
@@ -2382,7 +2616,11 @@ export interface Entity {
   /** @customName GetSequenceList */
   __weld_GetSequenceList(): LuaTable
   GetSequenceMoveDist(sequenceId: number): number
-  GetSequenceMovement(sequenceId: number, startCycle?: number, endCyclnde?: number): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetSequenceMovement(
+    sequenceId: number,
+    startCycle?: number,
+    endCyclnde?: number,
+  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: unknown }
   /** @server */
   GetSequenceMoveYaw(seq: number): number
   GetSequenceName(index: number): string
@@ -2898,7 +3136,12 @@ export interface Player {
   /** @server */
   AddFrozenPhysicsObject(ent: Entity, physobj: PhysObj): void
   /** @client */
-  AddPlayerOption(name: string, timeout: number, vote_callback: (this: void, ...args: unknown[]) => unknown, draw_callback: (this: void, ...args: unknown[]) => unknown): void
+  AddPlayerOption(
+    name: string,
+    timeout: number,
+    vote_callback: (this: void, ...args: unknown[]) => unknown,
+    draw_callback: (this: void, ...args: unknown[]) => unknown,
+  ): void
   AddVCDSequenceToGestureSlot(slot: number, sequenceId: number, cycle: number, autokill?: boolean): void
   /** @server */
   AllowImmediateDecalPainting(allow: boolean): void
@@ -3415,7 +3658,16 @@ export interface Player {
   /** @server */
   SwitchToDefaultWeapon(): void
   /** @server */
-  TraceHullAttack(startPos: Vector, endPos: Vector, mins: Vector, maxs: Vector, damage: number, damageFlags: number, damageForce: number, damageAllNPCs: boolean): Entity
+  TraceHullAttack(
+    startPos: Vector,
+    endPos: Vector,
+    mins: Vector,
+    maxs: Vector,
+    damage: number,
+    damageFlags: number,
+    damageForce: number,
+    damageAllNPCs: boolean,
+  ): Entity
   TranslateWeaponActivity(act: number): number
   UnfreezePhysicsObjects(): void
   UniqueIDTable(key: unknown): LuaTable
@@ -3516,7 +3768,13 @@ export interface NPC {
   /** @server */
   BecomeRagdoll(info: CTakeDamageInfo): Entity
   /** @server */
-  CanBuildRoute(endPos: Vector, startPos?: Vector, goalTolerance?: number, targetEnt?: Entity, bLocalGoodWithinTol?: boolean): boolean
+  CanBuildRoute(
+    endPos: Vector,
+    startPos?: Vector,
+    goalTolerance?: number,
+    targetEnt?: Entity,
+    bLocalGoodWithinTol?: boolean,
+  ): boolean
   /** @server */
   CapabilitiesAdd(capabilities: number): void
   /** @server */
@@ -4162,7 +4420,13 @@ export interface NPC {
   /** @server */
   MoveClimbStop(): void
   /** @server */
-  MoveGroundStep(pos: Vector, targetEntity?: Entity, yaw?: number, asFarAsCan?: boolean, testZ?: boolean): number
+  MoveGroundStep(
+    pos: Vector,
+    targetEntity?: Entity,
+    yaw?: number,
+    asFarAsCan?: boolean,
+    testZ?: boolean,
+  ): number
   /**
    * @server
    * @weldAccessor __weld_MoveJumpExec
@@ -4580,8 +4844,14 @@ export interface Vehicle {
 export interface PhysObj {
   AddGameFlag(flags: number): void
   AlignAngles(from: Angle, to: Angle): Angle
-  CalculateForceOffset(impulse: Vector, position: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
-  CalculateVelocityOffset(impulse: Vector, position: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  CalculateForceOffset(
+    impulse: Vector,
+    position: Vector,
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  CalculateVelocityOffset(
+    impulse: Vector,
+    position: Vector,
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
   ClearGameFlag(flags: number): void
   ComputeShadowControl(shadowparams: LuaTable): void
   EnableCollisions(enable: boolean): void
@@ -4891,7 +5161,13 @@ export interface CLuaEmitter {
 
 export interface CNewParticleEffect {
   /** @client */
-  AddControlPoint(cpID: number, ent: Entity, partAttachment: number, entAttachment?: string, offset?: Vector): void
+  AddControlPoint(
+    cpID: number,
+    ent: Entity,
+    partAttachment: number,
+    entAttachment?: string,
+    offset?: Vector,
+  ): void
   /**
    * @client
    * @weldAccessor __weld_GetAutoUpdateBBox
@@ -5155,7 +5431,24 @@ export interface VMatrix {
   SetForward(forward: Vector): void
   SetRight(right: Vector): void
   SetScale(scale: Vector): void
-  SetUnpacked(e11: number, e12: number, e13: number, e14: number, e21: number, e22: number, e23: number, e24: number, e31: number, e32: number, e33: number, e34: number, e41: number, e42: number, e43: number, e44: number): void
+  SetUnpacked(
+    e11: number,
+    e12: number,
+    e13: number,
+    e14: number,
+    e21: number,
+    e22: number,
+    e23: number,
+    e24: number,
+    e31: number,
+    e32: number,
+    e33: number,
+    e34: number,
+    e41: number,
+    e42: number,
+    e43: number,
+    e44: number,
+  ): void
   SetUp(up: Vector): void
   Sub(input: VMatrix): void
   /** @weldAccessor __weld_ToTable */
@@ -5203,7 +5496,12 @@ export interface Panel {
   /** @client */
   AlignTop(offset?: number): void
   /** @client */
-  AlphaTo(alpha: number, duration: number, delay?: number, callback?: (this: void, ...args: unknown[]) => unknown): void
+  AlphaTo(
+    alpha: number,
+    duration: number,
+    delay?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /**
    * @client
    * @weldAccessor __weld_AnimTail
@@ -5243,7 +5541,12 @@ export interface Panel {
   /** @client */
   Clear(): void
   /** @client */
-  ColorTo(color: GameColor, length: number, delay?: number, callback?: (this: void, ...args: unknown[]) => unknown): void
+  ColorTo(
+    color: GameColor,
+    length: number,
+    delay?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /** @client */
   ConVarChanged(newValue: string): void
   /** @client */
@@ -5807,13 +6110,27 @@ export interface Panel {
   /** @client */
   MoveBelow(panel: Panel, offset?: number): void
   /** @client */
-  MoveBy(moveX: number, moveY: number, time: number, delay?: number, ease?: number, callback?: (this: void, ...args: unknown[]) => unknown): void
+  MoveBy(
+    moveX: number,
+    moveY: number,
+    time: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /** @client */
   MoveLeftOf(panel: Panel, offset?: number): void
   /** @client */
   MoveRightOf(panel: Panel, offset?: number): void
   /** @client */
-  MoveTo(posX: number, posY: number, time: number, delay?: number, ease?: number, callback?: (this: void, ...args: unknown[]) => unknown): void
+  MoveTo(
+    posX: number,
+    posY: number,
+    time: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
   /** @client */
   MoveToAfter(siblingPanel: Panel): boolean
   /** @client */
@@ -5823,7 +6140,12 @@ export interface Panel {
   /** @client */
   MoveToFront(): void
   /** @client */
-  NewAnimation(length: number, delay?: number, ease?: number, callback?: (this: void, ...args: unknown[]) => unknown): LuaTable
+  NewAnimation(
+    length: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): LuaTable
   /** @client */
   NewObject(objectName: string): void
   /** @client */
@@ -6005,7 +6327,14 @@ export interface Panel {
   /** @client */
   Show(): void
   /** @client */
-  SizeTo(sizeW?: number, sizeH?: number, time?: number, delay?: number, ease?: number, callback?: (this: void, ...args: unknown[]) => unknown): LuaTable
+  SizeTo(
+    sizeW?: number,
+    sizeH?: number,
+    time?: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): LuaTable
   /** @client */
   SizeToChildren(sizeW?: boolean, sizeH?: boolean): void
   /** @client */
@@ -6773,7 +7102,16 @@ export interface DListView extends DPanel {
   /** @client */
   SortByColumn(columnIndex: number, descending?: boolean): void
   /** @client */
-  SortByColumns(column1?: number, descrending1?: boolean, column2?: number, descrending2?: boolean, column3?: number, descrending3?: boolean, column4?: number, descrending4?: boolean): void
+  SortByColumns(
+    column1?: number,
+    descrending1?: boolean,
+    column2?: number,
+    descrending2?: boolean,
+    column3?: number,
+    descrending3?: boolean,
+    column4?: number,
+    descrending4?: boolean,
+  ): void
 }
 export interface DScrollPanel extends DPanel {
   /** @client */
@@ -7025,7 +7363,14 @@ export interface DNumSlider extends Panel {
 }
 export interface DPropertySheet extends Panel {
   /** @client */
-  AddSheet(name: string, pnl: Panel, icon?: string, noStretchX?: boolean, noStretchY?: boolean, tooltip?: string): LuaTable
+  AddSheet(
+    name: string,
+    pnl: Panel,
+    icon?: string,
+    noStretchX?: boolean,
+    noStretchY?: boolean,
+    tooltip?: string,
+  ): LuaTable
   /** @client */
   CloseTab(tab: Panel, removePanel: boolean): Panel
   /** @client */

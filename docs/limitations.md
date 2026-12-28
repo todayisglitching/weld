@@ -12,7 +12,7 @@ Verified here:
 - Node.js 26.13.1 and the documented minimum Node.js 22.18.0 (CLI version,
   type-check and a fresh project creation/build); TypeScript 5.9.3,
   TypeScriptToLua 1.34.0, pnpm 12.23.0, Lua 5.1.5 and LuaJIT 2.1.1795119671.
-- The repository test suite (175 tests): compiler/type diagnostics, realm
+- The repository test suite (`pnpm test`): compiler/type diagnostics, realm
   splitting and emitted-Lua marker checks, DI and lifecycle, package resolution
   with a real local Git repository, workspace and lockfile behaviour, offline
   mode, deployment safety, and release determinism.
@@ -23,16 +23,24 @@ Verified here:
   against a mock engine API (`tests/sdk.lua`): Modern HUD drawing state,
   Economy/Shop rollback and rate limiting, hello-world command logging,
   Welcome's library call, Minimal Gamemode hooks.
+- The SQLite store (`tests/store.test.ts`, `tests/inventory.lua`): migrations,
+  injected text bound as a value, reopening the same file, schema-version
+  checks and rollback against Node.js 26.13.1's built-in SQLite, plus the
+  inventory schema's CHECK constraints. Generated store code, inventory
+  persistence across a disconnect/restart simulation and the failed-write path
+  run under Lua 5.1/LuaJIT with a mock SQLite. GMod's own `sql.QueryTyped` was
+  not executed in this environment.
 - Standalone benchmarks with both Lua VMs. See [performance.md](performance.md).
 - The 1.2 UI lowering and mock contracts: HUD decorators, hoisting, font cache
   and allocation probe; Derma `@Panel` registration, props, `Ui.open`
   replacement and ShutDown cleanup; class-level `@Surface3D` culling, scale,
-  world/billboard orientation, balanced `cam` calls, `ignoreZ` restore and dev
-  error recovery. These run under Lua 5.1 and LuaJIT against recording mocks.
+  world/billboard orientation, balanced `cam` calls, `ignoreZ` restore and error
+  recovery in both build profiles. These run under Lua 5.1 and LuaJIT against recording mocks.
 - Global CLI installation with `pnpm add -g .`, project creation, build,
   release build, deployment, watch rebuilds and the resulting layouts.
 - **Server-side live checks** on a LinuxGSM Docker Compose Garry's Mod server
-  (`gm_construct`, sandbox, port 27015). The last completed run was Weld 0.5:
+  using an isolated copy of the local runtime on 2026-12-27. Nine example
+  addons were refreshed from the current release builds in the copy only.
   `pnpm acceptance` built a temporary workspace with three independently built
   plugin providers, deployed them under temporary `weld-acc-*` names in
   reverse load order, restarted the server, waited for boot, parsed the
@@ -42,11 +50,11 @@ Verified here:
   `PlayerInitialSpawn`, `PlayerSay` and multi-return `CheckPassword` calls
   through the engine dispatcher, and engine network string registration. No Lua
   errors were logged; temporary addons were removed and the server restarted
-  clean. The Weld 1.0 attempt could not deploy because this environment mounts
-  the Docker addons directory read-only (`EROFS`); its cleanup phase passed
-  (no temporary addons, existing addons intact, clean boot), but it is **not**
-  a completed 1.0 acceptance run. Bots cannot send network payloads, so real
-  client/server traffic is still not covered by this stand. The owner's
+  clean. The run also checked ConVars and FCVAR values, JSON, traces, files,
+  sound and timer bindings, SENT spawn and Use, SWEP Give and PrimaryAttack,
+  and [native Vector/Angle write sizes](networking.md). Bots cannot send
+  arbitrary client packets, so the real receive path remains a separate check.
+  This run supersedes the earlier read-only deployment failure. The owner's
   `test-addon` and `modern-hud` were backed up under
   `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
   Weld 0.4 and redeployed; both load without Lua errors. Earlier server runs
@@ -54,15 +62,24 @@ Verified here:
   acceptance stand is separate from `pnpm test` because it needs Docker and
   restarts the server.
 
-Not verified here:
+- **Manual client session.** The owner reported joining a live game and
+  seeing the client work. The exact revision, server logs and per-feature
+  results were not recorded. This run predates the latest network, 3D2D and
+  persistence changes.
 
-- **Automated client-side engine checks.** The project owner has validated
-  client-side behaviour manually in a real Garry's Mod client (before 0.4; no
-  new client live checks were run for this release). This checkout has no
-  automated client harness, so these remain manual/regression-if-touched:
+- **SQLite in Garry's Mod.** The store's engine calls (`sql.QueryTyped` and raw
+  `sql.Query("BEGIN"/"COMMIT"/"ROLLBACK")`) and the real data file
+  were not run on a live GMod server. Node's SQLite and the Lua mocks do not
+  prove engine transaction behavior. `@weld/store` requires GMod 2025.05.29+
+  for `sql.QueryTyped`.
+
+Remaining checks:
+
+- **Automated client-side engine checks.** The isolated one-client run in the [2.0 release notes](release-notes-2.0.md)
+  verified basic transfer, RPC and a programmatic Derma click. Repeat after
+  changes to the loader. Remaining live checks include:
   - client-side addon loading, HUD rendering, fonts and material caching;
-  - real `net` transport, AddCSLuaFile delivery to a client without a locally
-    installed addon, and rate-limit timing under load;
+  - mixed-client transport, reconnects and rate-limit timing under load;
   - gamemode selection and gamemode client behaviour;
   - Auto Refresh behaviour and client-side downloads;
   - Windows execution and Windows CI.
@@ -153,16 +170,35 @@ running game are known to match.
     prediction, view model, sounds and the client table contents are not run
     automatically.
 11. Derma and 3D2D example (`examples/derma-panel`): run
-    `weld_example_panel` on a client and confirm the frame title/size, list
+    `weld_jobs` and check selection, close/reopen and resize at 720p and 4K.
+    Run `weld_jobs_stress` and check clipping, wheel and drag input, Cyrillic
+    search, switching categories, focus and selection after reuse. Confirm
+    favorite toggling, hover reversal, toast replacement and close/reopen. Check
+    delivery of both Lua parts on a clean client.
+    Run `weld_example_panel` on a client and confirm the frame title/size, list
     content, progress bar, text entry with placeholder/value, Advance and Close
     buttons, and that reopening closes the previous instance. Reload the addon
     while the window is open and confirm the tracked root panel is removed.
     Look at the `@Surface3D` sign at several distances and angles, check the
     scale and text sharpness, confirm the billboard/`ignoreZ` variant if enabled,
     and verify that `Start3D2D`/`End3D2D` stay balanced (no stuck render state)
-    after a dev-build paint error. Interaction (`hover`/`pressed`) and
+    after a paint error in both development and release builds. Interaction (`hover`/`pressed`) and
     SENT-method surfaces are not part of 1.2 and should be checked only when
     released.
+12. Inventory (`examples/inventory`): on GMod 2025.05.29+ run `weld_inventory`
+    with two clients. Check drag, click, tooltip text, cancellation, modal focus
+    and closing during resize. Verify the other player sees no change. Move an
+    item, reconnect and then restart the server: the SteamID keeps its layout in
+    SQLite. Buy a radio for 200 ₽ and verify 300 ₽ remains after reconnecting.
+    A refused write should disable purchases until a successful refresh.
+    Check F4 and the server opt-out `weld_inventory_f4 0`. Verify camera framing,
+    focus and model cleanup at 720p and 4K. Stay alive as a medic for 60 seconds
+    and check that one payment arrives. Reconnect and verify payroll resumes.
+13. Scoreboard (`examples/derma-panel`): run `weld_scoreboard` with connected
+    clients and `weld_scoreboard_stress` for 128 synthetic rows. Scroll, change
+    a player name/team/ping, verify scroll retention, close and reopen, resize.
+    Measure client frame times separately; the synthetic list is not a
+    128-player server load test.
 
 The standalone mock tests call the generated loader and bundles with mocked
 engine functions; they are a first-line regression check, not these
@@ -170,9 +206,10 @@ validations.
 
 ## 1.0 developer-experience limits
 
-- **Error mapping needs a development build.** `weld map-error` reads the TSTL
+- **Error mapping needs source maps.** `weld map-error` normally reads the TSTL
   source map and `.weld/{client,server}.json` from a non-release build. Release
-  builds strip both, so a release stack line cannot be mapped. Lines inside the
+  builds do not ship maps; `weld build --release --keep-maps` saves an optional
+  private release archive and accepts `map-error --build-id <id>`. Lines inside the
   embedded runtime/bootstrap or the generated registration wrapper are reported
   as runtime code, not as TypeScript; a mapping for `main.ts` resolves to the
   entry file but may point at generated glue.
@@ -250,8 +287,8 @@ validations.
   values typed.
 - Compiler warnings (`W-METHOD-VALUE`, `W-ANY-CAST`, `W-HOOK-DYNAMIC`,
   `W-HOOK-SHARED`, `W-HOOK-PARAM`, `W-REALM-GUARD`) are heuristic debugging aids, not a proof
-  that the remaining code is realm-safe. They are non-fatal by design; CI
-  should still treat type errors, build errors and test failures as gates.
+  that the remaining code is realm-safe. They are advisory by default. Use
+  `--warnings-as-errors` to fail on analysis warnings. See [all codes](cli.md#warning-codes).
   `weld inspect` shows the type checker's view at one position, not a whole
   program analysis; for development generated Lua positions it maps through
   the same split-aware metadata as `weld map-error` before inspecting the
@@ -295,18 +332,17 @@ validations.
   with `AddCSLuaFile` from the autorun/`init.lua`, and has `client.lua` include
   and merge them before the entry runs (`packages/compiler/split.ts`,
   `tests/split.test.ts`). The unit is a module: a single TypeScript module whose
-  compiled Lua alone exceeds the budget is an error that names it. The runtime
-  and registration code always stay in `client.lua`. The engine's own limit is
+  compiled Lua alone exceeds the budget is an error that names it. The runtime stays in `client.lua`; large generated registration is chunked
+  into `*_reg_N.lua` on both realms. The engine's own limit is
   per-file *compressed* size, so the raw budget is conservative. Splitting is
-  verified with the mock engine only; a real client has not loaded a split
-  addon yet (manual checklist: `examples/toolbox`). Server output is never
-  split. Weld 0.4's specialized network/Signal code grows generated Lua: the
-  benchmark client is 33,266 bytes (up from 23,309 in 0.3).
+  covered by mock tests. No separate live result for `examples/toolbox` was
+  recorded. Server TSTL modules remain in `server.lua`; large generated
+  registration may be split. A single Lua function still has a 200-local limit.
 - Development source maps and `.weld/{client,server}.json` line metadata are
   not consumed automatically by the engine: stack traces in GMod still show
   generated Lua line numbers. Run `weld map-error <file>:<line>[:<column>]` on
-  a development build to translate a reported frame. Release builds strip the
-  maps and cannot be mapped.
+  a development build to translate a reported frame. Release builds do not
+  distribute maps; `--release --keep-maps` permits private archive lookup by ID.
 
 ## Runtime and lifecycle limits
 
@@ -324,9 +360,9 @@ validations.
   If a listener throws, the depth counter is deliberately left nonzero as in
   earlier releases; that Signal instance then stays on the copy-on-write path
   until it is discarded. Weld does not catch the listener exception.
-- Weld 0.4 emits plugin ABI 2 only. ABI 1 compatibility was intentionally
+- Weld emits plugin ABI 2 only. ABI 1 compatibility was intentionally
   removed; old compiled plugins must be rebuilt, and standalone 0.2 addons
-  still carry their own ABI 1 registry that 0.4 code does not use. ABI 2's
+  still carry their own ABI 1 registry that current builds do not use. ABI 2's
   registry shape and required-dependency contract are unchanged, so 0.3 ABI 2
   bundles remain compatible; they have no optional metadata and keep legacy
   optional scheduling.
@@ -353,9 +389,54 @@ validations.
   same service token) will collide at deploy or startup.
 - Runtime state is per Lua state and per session. The Economy example keeps
   in-memory credits only; it has no database, restart persistence or
-  transactional guarantee beyond its synchronous grant/rollback callback.
+  transactional guarantee beyond its synchronous grant/rollback callback. The
+  inventory example keeps a cache but persists occupied slots and a revision in
+  SQLite; the cache is reloaded after a disconnect.
 - `weld dev` is a file deployment loop, not a hot-reload runtime. See
   [architecture.md](architecture.md) and the GMod Auto Refresh page.
+
+## Storage limits
+
+- `@weld/store` is a server-only SQLite helper. It requires `sql.QueryTyped`
+  (GMod 2025.05.29 or newer). Queries are synchronous and block the server Lua thread.
+- [weld-mysqloo](../libraries/mysqloo/README.md) is a separate path dependency.
+  The tests simulate driver events in both VMs. There is no live MySQL, DLL,
+  network latency, TLS or concurrent transaction validation. The adapter assumes
+  a preloaded server driver and a trusted local connection or protected tunnel.
+  Timeouts cannot undo SQL. Use only transactional InnoDB DML with receipts.
+- Migrations are numbered 1..N without gaps and have no down step. Each step
+  runs in its own transaction. A newer stored schema is refused. A migration
+  failure rolls back that step and stops the sequence, but already committed
+  earlier steps remain. There is no schema lock between processes; GMod has one
+  server Lua state, and manually running another writer against the same data
+  file is outside the guarantee.
+- Transactions are synchronous and cannot be nested. Do not yield, wait or call
+  asynchronous APIs inside the callback. Commits and rollbacks go through the
+  engine; a failed rollback reports both errors and disables this store bundle.
+  `BEGIN`, `COMMIT` and `ROLLBACK` use raw `sql.Query` and a `false` return is
+  treated as an error. A failed commit is rolled back and rethrown; there is no
+  retry or idempotency key, so an operation that must be confirmed needs a
+  follow-up read or caller-owned idempotency. Use one transaction for related
+  writes. There are no savepoints or isolation controls beyond SQLite's default
+  behavior.
+- Values are bound with `?`; identifiers (table/column names) are not bound.
+  The store validates finite numbers but SQL strings are the caller's
+  responsibility. This SDK excludes SQL `NULL` parameters; write
+  it literally. Boolean inputs come back as 1/0, NULL columns are absent, and
+  large integers are returned as strings.
+- The `Database` name identifies only the schema-version row in
+  `weld_store_schema`. All addons share the engine's SQLite database and table
+  namespace. Use a unique table prefix; equal names or tables collide. The
+  store is not a sandbox and does not protect one addon's tables from another.
+- The inventory example stores six item types in 100 slots per SteamID64. It
+  requires Steam authentication. Legacy user ID records are left untouched.
+  Schema v2 adds a separate sample wallet. Schema v3 persists the job. Schema v4 widens job IDs to 0–255. Back up the database and update both realms together.
+  Payroll uses the sample's roles and wallet only. It grants no team privileges.
+  Each one-second pass budgets eight account restores or payments. Missed
+  payments are skipped and the balance caps at 65,535. A purchase commits the item, balance
+  and revision together. Failed writes invalidate the cache and require a new
+  snapshot. A lost reply times out in three seconds. Cross-addon accounting,
+  item drops and multi-server replication are outside this example.
 
 ## Dependency management limits
 
@@ -388,18 +469,21 @@ validations.
 
 - Weld supports unsigned integers up to 32 bits, byte strings up to 4094
   bytes, finite 32-bit floats, booleans, engine Vectors and Angles, and bounded
-  arrays of those scalar types (1–4096 elements). Schemas remain flat records:
-  there are no nested records, arrays of arrays, optional fields or schema
-  versioning on the wire. A total schema is limited to 32,768 bits. Vector and
-  Angle consume 54 wire bits each (measured with `net.BytesWritten()`). Old
-  uint/string schemas keep the same bytes; schemas using new kinds need both
+  arrays of scalars/records (0–4096 elements) and fixed-layout nested records
+  (1–64 fields, composite depth <=4). Arrays of arrays and optional fields are
+  unsupported. An optional 16-bit version prefix rejects mismatches.
+  A total schema, including the prefix, is limited to 32,768 bits. Vector and
+  Angle reserve 69 bits per value. The receiver uses the change in
+  `net.BytesLeft()` to account for native compression. See [networking.md](networking.md).
+  Existing uint/string schemas keep the same bytes. Schemas using new kinds need both
   ends rebuilt together.
 - One handler per channel per realm. Message names are addon-prefixed and
   lowercased; byte/bit differences between independently built addons are
   protocol errors, not negotiated.
-- Sending is a single `net.Start`/write/send operation; there is no batching,
-  fragmentation, reliable ordered RPC, request/response promise, client-to-
-  client routing, chunking or automatic reconnection logic.
+- Sending is a single `net.Start`/write/send operation. RPC is a bounded
+  server handler (immediate or deferred reply) plus client callback, timer, cancel and
+  in-flight limit. No durable exactly-once execution, promises, batching,
+  fragmentation, client-to-client routing or automatic reconnect/retry.
 - Server rate limiting is a one-second fixed window per sender and channel
   (default five attempts per second when not specified). Bursts across the
   window boundary are possible; invalid packets count against the budget.
@@ -419,15 +503,15 @@ validations.
   and measurements outside `HUDPaint` where possible. `Draw.measure` and
   `Screen.anchor` return new tables; cache them in layout code if called every
   frame.
-- Font keys are cached per addon/runtime; changing resolution creates new font
-  IDs through `OnScreenSizeChanged`, so the key should include the size. The
-  Modern HUD does this. Fonts/materials are not removed by Weld on shutdown
-  because the engine may cache them; avoid unbounded font growth.
+- `@Font` uses a shared cache keyed by family, scaled pixel size and weight.
+  On resolution changes the generated handler selects the corresponding font.
+  Legacy `Draw.font` keys are addon-specific. Engine fonts can outlive an addon,
+  so keep the set of font sizes small.
 - `Screen.smooth` is exponential interpolation using `FrameTime`, not a
   duration-based tween. It is frame-rate dependent in the usual exponential
   smoothing sense and has no animation scheduler.
-- No sound, text input, scroll views, focus handling or DPI-aware engine
-  wrappers beyond `Screen.scale`.
+- Immediate-mode drawing has no input or focus manager. Use Derma controls
+  such as `DTextEntry` and `DScrollPanel` for interactive UI.
 - `@weld/ui` is client-only. `@Panel` uses emit-and-copy registration through
   `vgui.Register`; classes need a literal base, no constructor and inline
   literal props. Only declared setter/callback fields are lowered; arbitrary
@@ -464,16 +548,15 @@ validations.
   `gamemode` for gamemodes, and `tags`/`ignore` arrays. `[addon]` in `Weld.toml`
   can set the title, description, tags and ignore list, and can point at a
   preview image that is copied to the addon root; all fields are validated.
-  There is still no icon, Workshop publication/upload flow, or custom gamemode
-  `.txt` metadata (teams, map cycle, base selection); a gamemode always derives
-  from `sandbox` and uses its package name as the gamemode identifier and
-  title.
+  There is still no icon, Workshop publication/upload flow, or custom teams
+  and map cycle in the descriptor. The optional `[gamemode]` table sets base,
+  title and category. The package name determines the directory identifier.
 - Assets are limited to regular files under `assets/{materials,models,sound,
   resource,particles,maps}`. Weld does not compile VTF/VMT, models or sound
   containers and does not transform asset formats. Hidden files, links,
   scripts and unknown top-level asset kinds are rejected.
-- The two bundles and loader are always generated. There is no separate
-  per-module output layout, chunking or automatic splitting. Libraries are
+- The compiler emits both realm bundles and splits oversized client files
+  at module boundaries. Runtime and registration stay in the main file. Libraries are
   duplicated into each consumer bundle by design.
 - `weld clean` removes only output it can prove it owns. If you edit a built
   file, Weld will refuse to replace or clean that output until you move it
@@ -486,14 +569,14 @@ validations.
 - Tested on Linux (Arch-like environment). Windows paths are handled with
   Node path APIs and platform-neutral spawn calls; Windows CI runs `pnpm check`
   and a Node-only path/build smoke test, but the full Lua-backed suite was not
-  run on Windows in this environment. `luac5.1` is optional; without it, Lua
-  syntax validation is skipped by the build (local tests still fail on invalid
-  input).
+  run on Windows in this environment. Weld tries `luac5.1 -p` followed by
+  `luajit -bl` if the first tool cannot run. With neither tool available,
+  development builds warn, while `check` and release builds fail.
 - Node.js 22.18+ is required because the CLI executes TypeScript sources with
   Node's type stripping. A project built by Weld needs no Node.js in game.
 - A global `pnpm add -g .` installation was verified, and the root package is
   publishable/installable from a tarball (`npm pack`, then `npm install -g
-  weld-gmod-1.0.0.tgz`). `prepack` compiles the CLI/compiler/resolver to JS
+  weld-gmod-2.0.0.tgz`). `prepack` compiles the CLI/compiler/resolver to JS
   under `npm-dist` because Node does not strip types under `node_modules`;
   `tests/package.test.ts` verifies the tarball contents and runs the compiled
   CLI, and a real temporary-prefix install was verified with `weld new` plus

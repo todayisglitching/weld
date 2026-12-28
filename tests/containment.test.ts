@@ -26,7 +26,7 @@ function project(t: TestContext, manifest = "") {
 
 // A committed `dist -> outside` symlink must not let `weld build` write
 // generated files outside the project directory.
-test("out-dir that is a symlink outside the package is rejected", t => {
+test("out-dir that is a symlink outside the package is rejected", (t) => {
   const dir = project(t)
   const outside = mkdtempSync(join(tmpdir(), "weld outside "))
   t.after(() => rmSync(outside, { recursive: true, force: true }))
@@ -36,7 +36,7 @@ test("out-dir that is a symlink outside the package is rejected", t => {
 })
 
 // A symlinked ancestor of the output directory is the same escape.
-test("symlinked ancestor of out-dir is rejected", t => {
+test("symlinked ancestor of out-dir is rejected", (t) => {
   const dir = project(t, '\n[build]\nout-dir = "out/dist"\n')
   const outside = mkdtempSync(join(tmpdir(), "weld ancestor "))
   t.after(() => rmSync(outside, { recursive: true, force: true }))
@@ -45,7 +45,7 @@ test("symlinked ancestor of out-dir is rejected", t => {
   assert.ok(!existsSync(join(outside, "probe")), "nothing may be created through the symlink")
 })
 
-test("a symlinked .weld directory is rejected too", t => {
+test("a symlinked .weld directory is rejected too", (t) => {
   const dir = project(t)
   const outside = mkdtempSync(join(tmpdir(), "weld weldmeta "))
   t.after(() => rmSync(outside, { recursive: true, force: true }))
@@ -54,7 +54,7 @@ test("a symlinked .weld directory is rejected too", t => {
   assert.ok(!existsSync(join(outside, "server.json")), "metadata must not be written through the link")
 })
 
-test("a normal nested out-dir still builds and cleans", t => {
+test("a normal nested out-dir still builds and cleans", (t) => {
   const dir = project(t, '\n[build]\nout-dir = "out/dist"\n')
   const p = resolveProject(dir, { offline: true })[0]
   const { dir: out } = build(p, { release: true })

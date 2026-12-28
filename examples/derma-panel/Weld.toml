@@ -6,3 +6,8 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
+weld-drawing = "0.1"
+weld-ui = "0.1"
+
+[build]
+sdk-dependencies = "explicit"

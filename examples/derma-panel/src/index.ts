@@ -1,6 +1,24 @@
 import { Addon, Client, Command, Logger, type Angle, type Vector } from "@weld/core"
 import { Align, Font, FontId, rgb, rgba } from "@weld/drawing"
-import { DButton, DFrame, DLabel, DListView, DProgress, DTextEntry, Dock, Panel, Surface3D, Ui } from "@weld/ui"
+import {
+  DButton,
+  DFrame,
+  DLabel,
+  DListView,
+  DProgress,
+  DTextEntry,
+  Dock,
+  Panel,
+  surfaceHit,
+  Surface3D,
+  Ui,
+  createTheme,
+  styleButton,
+} from "@weld/ui"
+import "./gallery.client"
+import "./jobs.client"
+import "./scoreboard.client"
+import "./products.client"
 
 const SIGN_POS = Vector(0, 0, 180)
 // cam.Start3D2D uses the angle's forward as 2D +X and its up vector as the
@@ -23,8 +41,11 @@ export class ExampleWindow extends DFrame {
     const list = this.add(DListView, { dock: Dock.Fill })
     for (const item of this.items) list.AddLine(item)
     this.progress = this.add(DProgress, { dock: Dock.Bottom, fraction: 0.25 })
-    this.add(DButton, { text: "Advance", dock: Dock.Bottom, onClick: () => this.advance() })
-    this.add(DButton, { text: "Close", dock: Dock.Bottom, onClick: () => this.close() })
+    const theme = createTheme()
+    const advance = this.add(DButton, { text: "Advance", dock: Dock.Bottom, onClick: () => this.advance() })
+    const close = this.add(DButton, { text: "Close", dock: Dock.Bottom, onClick: () => this.close() })
+    styleButton(advance, theme)
+    styleButton(close, theme)
   }
 
   paint(w: number, h: number) {
@@ -47,6 +68,27 @@ export class ExampleWindow extends DFrame {
 @Client()
 @Addon({ name: "derma example" })
 export class DermaExample {
+  // Bind to a local key. No inventory or server action is triggered.
+  @Command("weld_sign_use")
+  sign() {
+    if (gui.IsGameUIVisible()) return
+    const eye = EyePos()
+    const dir = EyeAngles().Forward()
+    const hit = surfaceHit(
+      { origin: SIGN_POS, angles: SIGN_ANG, width: 48, pixels: [400, 200], reach: 96 },
+      eye,
+      dir,
+    )
+    if (!hit) return
+    const point = Vector(
+      eye.x + dir.x * hit.distance,
+      eye.y + dir.y * hit.distance,
+      eye.z + dir.z * hit.distance,
+    )
+    if (util.TraceLine({ start: eye, endpos: point, filter: LocalPlayer() }).Fraction < 1) return
+    RunConsoleCommand("weld_ui")
+  }
+
   @Command("weld_example_panel")
   open() {
     const frame = Ui.open(ExampleWindow)
@@ -63,11 +105,16 @@ export class ExampleSign {
   private background = rgba("#0e1420eb")
   private foreground = rgb(240, 246, 254)
 
-  origin(): Vector | undefined { return SIGN_POS }
-  angles(): Angle { return SIGN_ANG }
+  origin(): Vector | undefined {
+    return SIGN_POS
+  }
+  angles(): Angle {
+    return SIGN_ANG
+  }
 
   paint(ui: Ui) {
     ui.box(0, 0, 400, 200, this.background, 12)
-    ui.text("SHOP", 200, 20, this.foreground, this.title, Align.Center)
+    ui.text("WELD UI", 200, 20, this.foreground, this.title, Align.Center)
+    ui.text("weld_sign_use", 200, 105, this.foreground, this.title, Align.Center)
   }
 }

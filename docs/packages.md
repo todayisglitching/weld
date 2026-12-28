@@ -1,6 +1,6 @@
 # Packages and workspaces
 
-Weld 0.4 uses TOML manifests and a JSON lockfile. Start from the Weld checkout
+Weld uses TOML manifests and a JSON lockfile. Start from the Weld checkout
 with the CLI installed on `PATH`. The two example packages below already exist.
 
 ```sh
@@ -15,6 +15,14 @@ installation and contract. A path or Git dependency makes its exported types
 available at compile time. Use a type-only import for the contract and the
 [DI API](dependency-injection.md) for the service instance. Install the plugin
 separately. See [Shop](../examples/shop) and [Economy](../examples/economy).
+
+## Optional libraries
+
+Optional integrations have their own manifests under [libraries/](../libraries/README.md).
+The [MySQLOO example](../libraries/examples/mysql-probe/Weld.toml) imports
+`weld-mysqloo` by package name from a server entry point. Its own lockfile
+keeps it independent of the default workspace. Operators provide the native
+module separately.
 
 ## Manifest
 
@@ -43,17 +51,17 @@ out-dir = "dist"
   `src/index.ts` and must exist inside the package. Output defaults to
   `dist` within the package. Set `[dev]` and `addons-dir` to opt into deployment
   as explained in the [CLI guide](cli.md).
-- SDK dependencies such as `weld-core`, `weld-drawing`, `weld-network` and
-  `weld-ui` resolve to Weld's bundled SDK. Import them through `@weld/core`,
-  `@weld/drawing`, `@weld/network` and `@weld/ui`. The drawing and UI modules
-  are available to client addons without adding an SDK entry to `Weld.toml`;
-  they remain bundled with Weld, not downloaded from a registry. There is no
-  public package registry.
+- SDK dependencies such as `weld-core`, `weld-drawing`, `weld-network`,
+  `weld-ui` and `weld-store` resolve to Weld's bundled SDK. Import them through
+  `@weld/core`, `@weld/drawing`, `@weld/network`, `@weld/ui` and `@weld/store`.
+  The drawing, UI and store modules remain bundled with Weld, not downloaded
+  from a registry. Store is server-only and needs `sql.QueryTyped` from GMod
+  2025.05.29+; see [storage](storage.md). There is no public package registry.
 - The Weld product version and the bundled SDK dependency contract are
-  independent. Weld 0.4.0 still resolves `weld-core = "0.1"` (satisfied by
-  SDK 0.1.0), so manifest entries do not need to change for a 0.4 upgrade.
-  Plugin ABI compatibility is separate: Weld 0.4 emits only ABI 2, so
-  precompiled 0.2 plugins must be rebuilt to share services with 0.4 addons.
+  independent. Weld 2.0.0 resolves `weld-core = "0.1"` (satisfied by
+  SDK 0.1.0), so manifest entries do not need to change for a 2.0 upgrade.
+  Plugin ABI compatibility is separate: Weld emits only ABI 2, so
+  precompiled 0.2 plugins must be rebuilt to share services with current addons.
   ABI 2 itself is unchanged; 0.3 bundles remain ABI-compatible and lack the new
   optional-dependency metadata.
 - `[build] optimization` accepts `0`, `1` or `2` (default `2`). `0` selects
@@ -186,3 +194,38 @@ from a member resolves the whole workspace lock and selects that member
 for compilation. An invalid sibling manifest can therefore prevent resolution.
 Each member owns its output directory and generated TypeScript configuration.
 The repository [workspace](../Weld.toml) builds all examples together.
+
+## Gamemode descriptor
+
+For a package of type `gamemode`, the optional table below controls the
+menu descriptor and both calls to `DeriveGamemode`. Defaults are `sandbox`,
+the package name and `other`. Install the base separately. Its identifier
+must use lowercase letters, digits or underscores and differ from the
+generated mode directory. Title and category are single-line strings up to
+128 characters without double quotes, backslashes or control characters.
+
+```toml
+[gamemode]
+base = "sandbox"
+title = "Weld Roleplay"
+category = "Roleplay"
+```
+
+
+### Workshop release checklist
+
+1. Run `weld build --release --keep-maps --locked`; save the printed diagnostic
+   build ID and the source revision privately. Only the generated addon folder
+   under `dist/` goes into GMad, not the source checkout or `.weld/`.
+2. Test the generated folder on a clean compatible GMod client/server first.
+   Verify the base gamemode, declared native dependencies, asset licenses and
+   [Steam Workshop rules](https://wiki.facepunch.com/gmod/Steam_Workshop_Rules).
+   Do not include private configuration, credentials, source maps or unrelated
+   content. Review `addon.json` metadata and ignored paths.
+3. Run the shipped platform-specific GMad tool with `create -folder <absolute
+   addon directory> -out <absolute .gma file>` (see the [official guide](https://wiki.facepunch.com/gmod/Workshop_Addon_Creation)).
+   A successful local pack is not a successful upload. If using the Workshop,
+   the owner must select the correct target/account, prepare the required icon,
+   approve publication and verify the resulting item. Weld does not publish.
+4. Install the exact artifact on a staging server, check map boot, client Lua
+   delivery and rollback; retain the previous release and diagnostic ID.

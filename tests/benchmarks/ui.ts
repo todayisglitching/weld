@@ -2,13 +2,13 @@
 // are deliberately tiny and share the same base addon so the client/server
 // deltas isolate the SDK/runtime each feature pulls in. This is a size probe,
 // not a frame-timing benchmark.
-import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { resolveProject } from '../../packages/package-manager/index.ts'
-import { build } from '../../packages/compiler/index.ts'
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { resolveProject } from "../../packages/package-manager/index.ts"
+import { build } from "../../packages/compiler/index.ts"
 
-const fixture = mkdtempSync(join(tmpdir(), 'weld ui benchmark '))
+const fixture = mkdtempSync(join(tmpdir(), "weld ui benchmark "))
 const manifest = (name: string) => `[package]
 name = "${name}"
 version = "0.1.0"
@@ -28,9 +28,11 @@ export class Bench {
 }
 `
 const fixtures: { name: string; feature: string; source: string }[] = [
-    { name: 'uibase', feature: 'baseline', source: baseShell },
-    {
-        name: 'uihud', feature: 'hud', source: `
+  { name: "uibase", feature: "baseline", source: baseShell },
+  {
+    name: "uihud",
+    feature: "hud",
+    source: `
 import { Addon, Client, Command, type Player } from "@weld/core"
 import { Align, Anchor, Font, FontId, HudPaint, rgb, type Ui } from "@weld/drawing"
 @Client()
@@ -48,9 +50,11 @@ export class Bench {
   ping() {}
 }
 `,
-    },
-    {
-        name: 'uiderma', feature: 'derma', source: `
+  },
+  {
+    name: "uiderma",
+    feature: "derma",
+    source: `
 import { Addon, Client, Command } from "@weld/core"
 import { DButton, DFrame, DLabel, Dock, Panel, Ui } from "@weld/ui"
 @Client()
@@ -72,9 +76,11 @@ export class Bench {
   ping() { Ui.open(Window) }
 }
 `,
-    },
-    {
-        name: 'uisurface', feature: 'surface', source: `
+  },
+  {
+    name: "uisurface",
+    feature: "surface",
+    source: `
 import { Addon, Client, Command, type Angle, type Vector } from "@weld/core"
 import { type Ui } from "@weld/drawing"
 import { Surface3D } from "@weld/ui"
@@ -94,32 +100,34 @@ export class Bench {
   ping() {}
 }
 `,
-    },
+  },
 ]
 
 type Result = { feature: string; client: number; server: number }
 const results: Result[] = []
 try {
-    for (const item of fixtures) {
-        const dir = join(fixture, item.name)
-        mkdirSync(join(dir, 'src'), { recursive: true })
-        writeFileSync(join(dir, 'Weld.toml'), manifest(item.name))
-        writeFileSync(join(dir, 'src/index.ts'), item.source)
-        const project = resolveProject(dir, { offline: true })[0]
-        const output = build(project, { release: true })
-        const client = statSync(join(output.dir, 'lua', `weld_${item.name}`, 'client.lua')).size
-        const server = statSync(join(output.dir, 'lua', `weld_${item.name}`, 'server.lua')).size
-        results.push({ feature: item.feature, client, server })
-    }
+  for (const item of fixtures) {
+    const dir = join(fixture, item.name)
+    mkdirSync(join(dir, "src"), { recursive: true })
+    writeFileSync(join(dir, "Weld.toml"), manifest(item.name))
+    writeFileSync(join(dir, "src/index.ts"), item.source)
+    const project = resolveProject(dir, { offline: true })[0]
+    const output = build(project, { release: true })
+    const client = statSync(join(output.dir, "lua", `weld_${item.name}`, "client.lua")).size
+    const server = statSync(join(output.dir, "lua", `weld_${item.name}`, "server.lua")).size
+    results.push({ feature: item.feature, client, server })
+  }
 } finally {
-    rmSync(fixture, { recursive: true, force: true })
+  rmSync(fixture, { recursive: true, force: true })
 }
 
 const baseline = results[0]
-console.log('UI feature bundle sizes (release Lua bytes)')
-console.log('feature\tclient\tserver\tclient-delta\tserver-delta')
+console.log("UI feature bundle sizes (release Lua bytes)")
+console.log("feature\tclient\tserver\tclient-delta\tserver-delta")
 for (const result of results) {
-    const cd = result.client - baseline.client
-    const sd = result.server - baseline.server
-    console.log(`${result.feature}\t${result.client}\t${result.server}\t${cd >= 0 ? '+' : ''}${cd}\t${sd >= 0 ? '+' : ''}${sd}`)
+  const cd = result.client - baseline.client
+  const sd = result.server - baseline.server
+  console.log(
+    `${result.feature}\t${result.client}\t${result.server}\t${cd >= 0 ? "+" : ""}${cd}\t${sd >= 0 ? "+" : ""}${sd}`,
+  )
 }

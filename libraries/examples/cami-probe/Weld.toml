@@ -1,0 +1,9 @@
+[package]
+name = "cami-probe"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[dependencies]
+weld-core = "0.1"
+weld-cami = { path = "../../cami", version = "^0.1" }
