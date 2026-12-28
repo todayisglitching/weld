@@ -20,6 +20,7 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
 
 test("the root package is publishable and ships a runnable compiled CLI", () => {
   assert.equal(packageJson.private, undefined)
+  assert.equal(packageJson.license, "MIT")
   assert.ok(Array.isArray(packageJson.files), "package.json must have an explicit files allowlist")
   for (const dependency of ["typescript", "typescript-to-lua", "semver", "smol-toml"]) {
     assert.equal(
@@ -99,6 +100,7 @@ test("the root package is publishable and ships a runnable compiled CLI", () => 
     "docs/limitations.md",
     "README.md",
     "README.ru.md",
+    "LICENSE",
   ]) {
     assert.ok(files.has(required), `tarball is missing ${required}`)
   }
