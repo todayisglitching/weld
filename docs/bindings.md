@@ -592,7 +592,7 @@ library/class. It exits non-zero when something is missing unless
 available for tooling and tests. The current snapshot has 2,719 members with
 0 missing, 106 deprecated members skipped and 4 menu-only entries explicitly
 excluded. `tests/coverage.test.ts` covers the diff logic and asserts that the
-checked-in snapshot is fully covered.
+checked-in snapshot has no missing member names. This is a name-inventory check, not a proof of signature, realm, or runtime correctness for every member.
 
 Mock-engine tests and the type/build suites exercise the emitted calls; the
 engine acceptance stand and the manual client checklist cover real engine

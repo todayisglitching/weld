@@ -3,6 +3,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import { spawnSync } from "node:child_process"
 import type { analyze } from "./graph.ts"
+import { originalPosition, type SourceEditMap } from "./source-edits.ts"
 import { exists, hash, read, write, writeAtomic } from "./files.ts"
 
 const require = createRequire(import.meta.url)
@@ -41,13 +42,20 @@ function pruneCache(cache: string, keep: string) {
 // Map TSTL diagnostics from generated dependency/entry names back to source.
 export function remapTstlErrors(
   message: string,
-  part: { sources: Record<string, string>; types?: Record<string, string> },
+  part: { sources: Record<string, string>; types?: Record<string, string>; sourceEdits?: Record<string, SourceEditMap> },
   entry: string,
 ) {
-  return message.replace(/\b(?:t(\d+)\.d\.ts|m(\d+)\.ts|main\.ts)\b/g, (name, typeId, moduleId) => {
-    if (typeId !== undefined) return part.types?.["t" + typeId] ?? name
-    if (moduleId !== undefined) return part.sources["m" + moduleId] ?? name
-    return entry
+  return message.replace(/\b(?:t(\d+)\.d\.ts|m(\d+)\.ts|main\.ts)\b(?:\((\d+),(\d+)\))?/g, (match, typeId, moduleId, line, column) => {
+    const name = match.split("(")[0]
+    const original = typeId !== undefined ? part.types?.["t" + typeId] : moduleId !== undefined ? part.sources["m" + moduleId] : entry
+    const edits = moduleId !== undefined ? part.sourceEdits?.["m" + moduleId] : undefined
+    if (!original) return match
+    if (!line || !column) return original
+    if (edits) {
+      const pos = originalPosition(edits, Number(line), Number(column))
+      return `${original}(${pos.line},${pos.column})`
+    }
+    return `${original}(${line},${column})`
   })
 }
 

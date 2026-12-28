@@ -4,82 +4,20 @@ import fs from "node:fs"
 import { packages, config, sdk, sdkName, sdkFile } from "./project.ts"
 export { packages, config, configure } from "./project.ts"
 import type { Project } from "../package-manager/index.ts"
+import { decorators, fail, symbol, owner, opposite, realmResolver, type Realm } from "./realms.ts"
+import { applySourceEdits, type SourceEdit, type SourceEditMap } from "./source-edits.ts"
+import { panelPropMap } from "../ui/prop-metadata.ts"
+import { analyzeUi, failUi } from "./ui-analysis.ts"
+import { analyzeEntities } from "./entity-analysis.ts"
+import { sdkSemantics } from "./sdk-semantics.ts"
+export { decorators, fail, symbol, type Realm } from "./realms.ts"
 import {
   registration,
   type EntityRegistration,
-  type UiClassMeta,
   type PanelRegistration,
   type SurfaceRegistration,
 } from "./registration.ts"
 
-// Decorators are compiler directives. A decorator is accepted only when its
-// declaration comes from one of these SDK packages and is listed here; other
-// functions exported by the same package are not decorators. Future SDKs (for
-// example a UI/Derma package) add their package and decorator names here.
-const decoratorSdks: Record<string, Set<string>> = {
-  core: new Set([
-    "Sent",
-    "Swep",
-    "Addon",
-    "Gamemode",
-    "Service",
-    "Hook",
-    "GameMethod",
-    "Command",
-    "Server",
-    "Client",
-    "Shared",
-    "Inject",
-    "Optional",
-  ]),
-  drawing: new Set(["Font", "HudPaint", "HideHud"]),
-  ui: new Set(["Panel", "Surface3D"]),
-}
-// Friendly @HideHud names map to the engine HUD element names accepted by
-// HUDShouldDraw. Keep this in sync with HudElement in packages/drawing.
-const hudElementNames: Record<string, string> = {
-  health: "CHudHealth",
-  armor: "CHudBattery",
-  ammo: "CHudAmmo",
-  secondary_ammo: "CHudSecondaryAmmo",
-  crosshair: "CHudCrosshair",
-  chat: "CHudChat",
-  weapon: "CHudWeapon",
-  weapon_selection: "CHudWeaponSelection",
-  suit: "CHudSuitPower",
-  damage: "CHudDamageIndicator",
-  history: "CHudHistoryResource",
-  death_notice: "CHudDeathNotice",
-  menu: "CHudMenu",
-  zoom: "CHudZoom",
-  vehicle: "CHudVehicle",
-  squad: "CHudSquadStatus",
-  geiger: "CHudGeiger",
-  quickinfo: "CHUDQuickInfo",
-  netgraph: "NetGraph",
-  fps: "CFPSPanel",
-  voice: "CHudVoiceStatus",
-  voice_self: "CHudVoiceSelfStatus",
-}
-const panelBaseNames = new Set([
-  "Panel",
-  "EditablePanel",
-  "DPanel",
-  "DFrame",
-  "DLabel",
-  "DButton",
-  "DTextEntry",
-  "DScrollPanel",
-  "DListView",
-  "DComboBox",
-  "DCheckBox",
-  "DNumSlider",
-  "DImage",
-  "DProgress",
-  "DPropertySheet",
-  "DModelPanel",
-  "DHTML",
-])
 export function diagnostics(errors: readonly ts.Diagnostic[]) {
   const bad = errors.filter((e) => e.category === ts.DiagnosticCategory.Error)
   if (bad.length)
@@ -97,86 +35,6 @@ export interface CompilerWarning {
   column: number
   code: string
   message: string
-}
-export type Realm = "server" | "client" | "shared"
-export function fail(n: ts.Node, reason: string): never {
-  const f = n.getSourceFile(),
-    loc = f.getLineAndCharacterOfPosition(n.getStart())
-  throw Error(f.fileName + "(" + (loc.line + 1) + "," + (loc.character + 1) + "): " + reason)
-}
-export function symbol(checker: ts.TypeChecker, n: ts.Node) {
-  const s = checker.getSymbolAtLocation(n)
-  return s && s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s
-}
-export function decorators(node: ts.Node, checker: ts.TypeChecker) {
-  const result = new Map<string, ts.CallExpression>()
-  for (const d of ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []) {
-    const call = d.expression
-    if (!ts.isCallExpression(call)) fail(d, "Use a Weld decorator factory")
-    const s = symbol(checker, call.expression)
-    const sdkPackage = s?.valueDeclaration ? sdkName(s.valueDeclaration.getSourceFile().fileName) : undefined
-    const allowed = sdkPackage && decoratorSdks[sdkPackage]
-    if (!s || !allowed || !allowed.has(s.name)) fail(d, "Unsupported decorator")
-    if (result.has(s.name)) fail(d, "Duplicate decorator " + s.name)
-    result.set(s.name, call)
-  }
-  return result
-}
-interface EntityMeta {
-  kind: "sent" | "swep"
-  name: string
-  base: string
-  type?: string
-}
-// SENT/SWEP decorator options are compile-time literals. Keeping them literal
-// avoids hidden runtime configuration and lets the class name be validated.
-function entityOptions(call: ts.CallExpression, kind: "sent" | "swep"): EntityMeta {
-  const arg = call.arguments[0]
-  if (!arg || !ts.isObjectLiteralExpression(arg)) fail(call, "Expected an inline " + kind + " options object")
-  const values = new Map<string, string>()
-  for (const p of arg.properties) {
-    if (!ts.isPropertyAssignment(p) || !(ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)))
-      fail(p, "Expected a literal option")
-    const key = p.name.text
-    if (values.has(key)) fail(p, "Duplicate option " + key)
-    if (!ts.isStringLiteral(p.initializer)) fail(p, "Expected a literal string for " + key)
-    values.set(key, p.initializer.text)
-  }
-  const allowed = kind === "sent" ? ["name", "base", "type"] : ["name", "base"]
-  for (const key of values.keys()) if (!allowed.includes(key)) fail(call, "Unknown option " + key)
-  const name = values.get("name")
-  if (!name) fail(call, "Missing name option")
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) fail(call, "Invalid engine class name " + name)
-  if (kind === "swep" && !name.startsWith("weapon_")) fail(call, "SWEP class names must start with weapon_")
-  const base = values.get("base") ?? (kind === "sent" ? "base_gmodentity" : "weapon_base")
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(base)) fail(call, "Invalid base class name " + base)
-  let type: string | undefined
-  if (kind === "sent") {
-    type = values.get("type") ?? "anim"
-    if (!["anim", "point", "brush"].includes(type)) fail(call, "SENT type must be anim, point or brush")
-  }
-  return { kind, name, base, type }
-}
-
-function owner(file: string, projects: Map<string, Project>) {
-  return [...projects.values()]
-    .filter((p) => {
-      // TypeScript uses "/" even when the package manager returns Windows paths.
-      const relative = path.relative(p.dir, file)
-      return !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep)
-    })
-    .sort((a, b) => b.dir.length - a.dir.length)[0]
-}
-function fileRealm(f: ts.SourceFile, projects: Map<string, Project>): Realm {
-  const dir = owner(f.fileName, projects)?.dir
-  if (!dir) return "shared"
-  const parts = path.relative(dir, f.fileName).split(path.sep)
-  const ext = parts.pop()?.match(/\.(client|server|shared)\.ts$/)?.[1]
-  const sides = new Set(
-    [...parts.filter((x) => ["client", "server", "shared"].includes(x)), ext].filter(Boolean),
-  )
-  if (sides.size > 1) fail(f, "Conflicting file realms")
-  return ([...sides][0] as Realm) || "shared"
 }
 const isSdkFile = (file: string) => sdkFile(file)
 
@@ -301,9 +159,6 @@ function dynamicReference(n: ts.Identifier, checker: ts.TypeChecker) {
     return false
   })
 }
-function opposite(a: Realm, b: Realm) {
-  return a !== "shared" && a !== b
-}
 export function analyze(p: Project, options: { release?: boolean } = {}) {
   const { projects, json } = config(p)
   const warnings: CompilerWarning[] = []
@@ -346,673 +201,17 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
     program = ts.createProgram([...new Set([...parsed.fileNames, ...externalRoots])], compilerOptions)
   const checker = program.getTypeChecker()
   const { clientHooks, serverHooks, menuHooks } = hookRealms(program)
-  const scopes = new Map<ts.Node, Realm>()
-  function scope(n: ts.Node): Realm {
-    if (scopes.has(n)) return scopes.get(n)!
-    if (ts.isSourceFile(n)) return fileRealm(n, projects)
-    const inherited = scope(n.parent)
-    const explicit = [...decorators(n, checker).keys()].filter((k) =>
-      ["Client", "Server", "Shared"].includes(k),
-    )
-    const side = explicit[0]?.toLowerCase() as Realm | undefined
-    if (explicit.length > 1 || (side && opposite(inherited, side))) fail(n, "Conflicting realm decorators")
-    if (side && !ts.isMethodDeclaration(n) && !ts.isClassDeclaration(n))
-      fail(n, "Split only classes or methods")
-    scopes.set(n, side ?? inherited)
-    return side ?? inherited
-  }
-  // ---- HUD/UI decorators and compile-time lowering ----
-  // UI decorators are validated before general TypeScript diagnostics so the
-  // dedicated diagnostic codes win over the decorator's structural type error.
+  const { scope } = realmResolver(checker, projects)
   const nativeFile = path.join(packages, "core/native.d.ts")
-  const uiMeta = new Map<ts.ClassDeclaration, UiClassMeta>()
-  const panelDefs = new Map<ts.ClassDeclaration, { base: string }>()
-  const surfaceDefs = new Map<ts.ClassDeclaration, Omit<SurfaceRegistration, "moduleId" | "name" | "fonts">>()
-  // W-FONT-COUNT measures distinct @Font(family, size, weight) specs declared
-  // by the addon. It is a static lower bound: px() rounding can create more
-  // engine fonts per spec when the viewport changes.
-  const fontSpecs = new Map<string, ts.Node>()
-  function failUi(n: ts.Node, code: string, message: string): never {
-    return fail(n, code + ": " + message)
-  }
-  function rawDecorated(n: ts.Node) {
-    return (ts.canHaveDecorators(n) ? (ts.getDecorators(n) ?? []) : []).length > 0
-  }
-  function numberLiteral(expr: ts.Expression | undefined): number | undefined {
-    if (!expr) return undefined
-    if (ts.isParenthesizedExpression(expr)) return numberLiteral(expr.expression)
-    if (ts.isNumericLiteral(expr)) return Number(expr.text)
-    if (ts.isPrefixUnaryExpression(expr) && expr.operator === ts.SyntaxKind.MinusToken) {
-      const value = numberLiteral(expr.operand)
-      return value === undefined ? undefined : -value
-    }
-    return undefined
-  }
-  function colorCallKind(n: ts.CallExpression): "rgb" | "rgba" | undefined {
-    const s = symbol(checker, n.expression)
-    if (!s || !s.valueDeclaration || !sdkFile(s.valueDeclaration.getSourceFile().fileName, "drawing"))
-      return undefined
-    return s.name === "rgb" || s.name === "rgba" ? s.name : undefined
-  }
-  function validHexColor(value: string) {
-    return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)
-  }
-  function colorCallInfo(n: ts.CallExpression, kind: "rgb" | "rgba"): { literal: boolean; invalid?: string } {
-    const args = n.arguments
-    if (kind === "rgb") {
-      return { literal: args.length === 3 && args.every((a) => numberLiteral(a) !== undefined) }
-    }
-    if (args.length === 1 && ts.isStringLiteralLike(args[0])) {
-      return validHexColor(args[0].text)
-        ? { literal: true }
-        : {
-            literal: false,
-            invalid:
-              "Invalid rgba color literal " +
-              JSON.stringify(args[0].text) +
-              '; expected "#rgb", "#rrggbb" or "#rrggbbaa"',
-          }
-    }
-    return {
-      literal: (args.length === 3 || args.length === 4) && args.every((a) => numberLiteral(a) !== undefined),
-    }
-  }
-  function colorCall(n: ts.CallExpression) {
-    const kind = colorCallKind(n)
-    return kind ? { kind, info: colorCallInfo(n, kind) } : undefined
-  }
-  function nativeColorCall(n: ts.CallExpression) {
-    const s = symbol(checker, n.expression)
-    return (
-      s?.name === "Color" &&
-      !!s.valueDeclaration &&
-      path.resolve(s.valueDeclaration.getSourceFile().fileName) === nativeFile
-    )
-  }
-  function classInstanceType(c: ts.ClassDeclaration): ts.Type | undefined {
-    const sym = c.name ? checker.getSymbolAtLocation(c.name) : undefined
-    return sym ? checker.getDeclaredTypeOfSymbol(sym) : checker.getTypeAtLocation(c)
-  }
-  function surfaceOptions(call: ts.CallExpression, c: ts.ClassDeclaration) {
-    const arg = call.arguments[0]
-    if (!arg || !ts.isObjectLiteralExpression(arg))
-      failUi(call, "E-UI-ARG-LITERAL", "@Surface3D requires one inline options object")
-    const values = new Map<string, ts.Expression>()
-    for (const prop of arg.properties) {
-      if (!ts.isPropertyAssignment(prop) || !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)))
-        failUi(prop, "E-UI-ARG-LITERAL", "@Surface3D options must be literal key/value pairs")
-      const name = prop.name.text
-      if (values.has(name))
-        failUi(prop, "E-UI-ARG-LITERAL", "Duplicate @Surface3D option " + JSON.stringify(name))
-      values.set(name, prop.initializer)
-    }
-    const allowed = new Set(["pixels", "width", "maxDistance", "face", "ignoreZ", "translucent"])
-    for (const key of values.keys())
-      if (!allowed.has(key))
-        failUi(values.get(key)!, "E-UI-ARG-LITERAL", "Unknown @Surface3D option " + JSON.stringify(key))
-    const pixelsExpr = values.get("pixels")
-    if (
-      !pixelsExpr ||
-      !ts.isArrayLiteralExpression(pixelsExpr) ||
-      pixelsExpr.elements.length !== 2 ||
-      pixelsExpr.elements.some((e) => ts.isSpreadElement(e))
-    )
-      failUi(
-        pixelsExpr ?? arg,
-        "E-UI-ARG-LITERAL",
-        "@Surface3D pixels must be a literal [width, height] pair",
-      )
-    const pixelValues = pixelsExpr.elements.map((e) => numberLiteral(e))
-    if (pixelValues.some((v) => v === undefined || !(v > 0)))
-      failUi(pixelsExpr, "E-UI-ARG-LITERAL", "@Surface3D pixels must be positive numbers")
-    const pixels: [number, number] = [pixelValues[0]!, pixelValues[1]!]
-    const widthExpr = values.get("width")
-    const width = numberLiteral(widthExpr)
-    if (width === undefined || !(width > 0))
-      failUi(widthExpr ?? arg, "E-UI-ARG-LITERAL", "@Surface3D width must be a positive numeric literal")
-    let maxDistance = 600
-    if (values.has("maxDistance")) {
-      const value = numberLiteral(values.get("maxDistance"))
-      if (value === undefined || !(value > 0))
-        failUi(
-          values.get("maxDistance")!,
-          "E-UI-ARG-LITERAL",
-          "@Surface3D maxDistance must be a positive numeric literal",
-        )
-      maxDistance = value
-    }
-    let face: "world" | "player" = "world"
-    if (values.has("face")) {
-      const value = values.get("face")!
-      if (!ts.isStringLiteralLike(value) || !["world", "player"].includes(value.text))
-        failUi(value, "E-UI-ARG-LITERAL", '@Surface3D face must be "world" or "player"')
-      face = value.text as "world" | "player"
-    }
-    let ignoreZ = false
-    if (values.has("ignoreZ")) {
-      const value = values.get("ignoreZ")!
-      if (value.kind === ts.SyntaxKind.TrueKeyword) ignoreZ = true
-      else if (value.kind === ts.SyntaxKind.FalseKeyword) ignoreZ = false
-      else failUi(value, "E-UI-ARG-LITERAL", "@Surface3D ignoreZ must be a boolean literal")
-    }
-    let translucent = true
-    if (values.has("translucent")) {
-      const value = values.get("translucent")!
-      if (value.kind === ts.SyntaxKind.TrueKeyword) translucent = true
-      else if (value.kind === ts.SyntaxKind.FalseKeyword) translucent = false
-      else failUi(value, "E-UI-ARG-LITERAL", "@Surface3D translucent must be a boolean literal")
-    }
-    const type = classInstanceType(c)
-    if (
-      !type ||
-      !type.getProperty("origin") ||
-      !type.getProperty("paint") ||
-      (face === "world" && !type.getProperty("angles"))
-    )
-      failUi(
-        c,
-        "E-UI-ARG-LITERAL",
-        "@Surface3D classes require origin() and paint(ui)" +
-          (face === "world" ? ', and angles() for face "world"' : ""),
-      )
-    return { pixels, width, maxDistance, face, ignoreZ, translucent }
-  }
-
-  function scanUiClass(c: ts.ClassDeclaration) {
-    let hasUi = false
-    let ds: Map<string, ts.CallExpression> | undefined
-    if (rawDecorated(c)) {
-      ds = decorators(c, checker)
-      if (ds.has("HideHud") || ds.has("Font") || ds.has("HudPaint") || ds.has("Panel") || ds.has("Surface3D"))
-        hasUi = true
-    }
-    for (const m of c.members) {
-      if (!rawDecorated(m)) continue
-      const mds = decorators(m, checker)
-      if (mds.has("Font") || mds.has("HudPaint") || mds.has("HideHud")) hasUi = true
-    }
-    if (!hasUi) return
-    ds = ds ?? (rawDecorated(c) ? decorators(c, checker) : new Map<string, ts.CallExpression>())
-    const panel = ds.get("Panel")
-    const surface = ds.get("Surface3D")
-    if (scope(c) !== "client")
-      failUi(
-        c,
-        "E-UI-REALM",
-        "UI decorators require a client-realm class; mark it @Client() or move it to a client file",
-      )
-    if (panel) {
-      if (ds.has("Addon") || ds.has("Gamemode") || ds.has("Service"))
-        failUi(c, "E-UI-ARG-LITERAL", "A @Panel class cannot also be @Addon, @Gamemode or @Service")
-      if (
-        !c.name ||
-        !c.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ||
-        c.modifiers.some(
-          (m) => m.kind === ts.SyntaxKind.DefaultKeyword || m.kind === ts.SyntaxKind.AbstractKeyword,
-        )
-      )
-        failUi(c, "E-PANEL-NAME", "@Panel classes require a concrete named export")
-      if (!ts.isSourceFile(c.parent)) failUi(c, "E-PANEL-NAME", "@Panel classes must be top-level exports")
-      const ctor = c.members.find(ts.isConstructorDeclaration)
-      if (ctor) failUi(ctor, "E-PANEL-CTOR", "@Panel classes cannot have a constructor")
-      if (panel.arguments.length !== 1 || !ts.isStringLiteralLike(panel.arguments[0]))
-        failUi(panel, "E-UI-ARG-LITERAL", "@Panel requires one literal engine base class name")
-      const base = panel.arguments[0].text
-      if (!panelBaseNames.has(base))
-        failUi(
-          panel.arguments[0],
-          "E-UI-ARG-LITERAL",
-          "Unknown @Panel base " +
-            JSON.stringify(base) +
-            "; expected one of " +
-            [...panelBaseNames].join(", "),
-        )
-      panelDefs.set(c, { base })
-    } else if (surface) {
-      if (ds.has("Addon") || ds.has("Gamemode") || ds.has("Service"))
-        failUi(c, "E-UI-ARG-LITERAL", "A @Surface3D class cannot also be @Addon, @Gamemode or @Service")
-      if (
-        !c.name ||
-        !c.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ||
-        c.modifiers.some(
-          (m) => m.kind === ts.SyntaxKind.DefaultKeyword || m.kind === ts.SyntaxKind.AbstractKeyword,
-        )
-      )
-        failUi(c, "E-PANEL-NAME", "@Surface3D classes require a concrete named export")
-      if (!ts.isSourceFile(c.parent))
-        failUi(c, "E-PANEL-NAME", "@Surface3D classes must be top-level exports")
-      const ctor = c.members.find(ts.isConstructorDeclaration)
-      if (ctor && ctor.parameters.length)
-        failUi(ctor, "E-UI-ARG-LITERAL", "@Surface3D classes cannot have constructor parameters")
-      surfaceDefs.set(c, surfaceOptions(surface, c))
-    } else if (!(ds.has("Addon") || ds.has("Gamemode") || ds.has("Service"))) {
-      failUi(
-        c,
-        "E-UI-UNREGISTERED",
-        "HUD decorators require the class to be registered with @Addon, @Gamemode or @Service",
-      )
-    }
-    if (ds.has("Font")) failUi(c, "E-UI-ARG-LITERAL", "@Font must decorate a property")
-    if (ds.has("HudPaint")) failUi(c, "E-UI-ARG-LITERAL", "@HudPaint must decorate a method")
-    const meta: UiClassMeta = { fonts: [], hudPaint: [], hideHud: [] }
-    const hide = ds.get("HideHud")
-    if ((panel || surface) && hide)
-      failUi(hide, "E-UI-ARG-LITERAL", "@HideHud cannot be combined with @Panel or @Surface3D")
-    if (hide) {
-      const seen = new Set<string>()
-      for (const arg of hide.arguments) {
-        if (!ts.isStringLiteralLike(arg))
-          failUi(arg, "E-UI-ARG-LITERAL", "@HideHud arguments must be string literals")
-        const name = arg.text
-        const engine = hudElementNames[name]
-        if (!engine)
-          failUi(
-            arg,
-            "E-UI-ARG-LITERAL",
-            "Unknown HUD element " +
-              JSON.stringify(name) +
-              "; expected one of " +
-              Object.keys(hudElementNames).join(", "),
-          )
-        if (seen.has(engine))
-          failUi(arg, "E-UI-ARG-LITERAL", "Duplicate @HideHud element " + JSON.stringify(name))
-        seen.add(engine)
-        meta.hideHud.push(engine)
-      }
-      for (const m of c.members) {
-        if (!ts.isMethodDeclaration(m) || !rawDecorated(m)) continue
-        const hook = decorators(m, checker).get("Hook")
-        if (hook && ts.isStringLiteralLike(hook.arguments[0]) && hook.arguments[0].text === "HUDShouldDraw")
-          failUi(
-            m,
-            "E-UI-HUDSHOULDDRAW-DUP",
-            '@HideHud cannot be combined with @Hook("HUDShouldDraw") in the same class',
-          )
-      }
-    }
-    for (const m of c.members) {
-      if (!rawDecorated(m)) continue
-      const mds = decorators(m, checker)
-      if (ts.isPropertyDeclaration(m)) {
-        if (mds.has("HideHud")) failUi(m, "E-UI-ARG-LITERAL", "@HideHud must decorate a class")
-        if (mds.has("HudPaint")) failUi(m, "E-UI-ARG-LITERAL", "@HudPaint must decorate a method")
-        const font = mds.get("Font")
-        if (font) {
-          if (m.modifiers?.some((x) => x.kind === ts.SyntaxKind.StaticKeyword))
-            failUi(m, "E-UI-ARG-LITERAL", "@Font must decorate an instance property")
-          if (!ts.isIdentifier(m.name) && !ts.isStringLiteral(m.name))
-            failUi(m, "E-UI-ARG-LITERAL", "@Font property must have an identifier or string name")
-          if (font.arguments.length < 2 || font.arguments.length > 3)
-            failUi(font, "E-UI-ARG-LITERAL", "Expected @Font(family, size, weight?)")
-          const familyArg = font.arguments[0]
-          if (!familyArg || !ts.isStringLiteralLike(familyArg))
-            failUi(familyArg ?? font, "E-UI-ARG-LITERAL", "@Font family must be a string literal")
-          const size = numberLiteral(font.arguments[1])
-          if (size === undefined)
-            failUi(font.arguments[1] ?? font, "E-UI-ARG-LITERAL", "@Font size must be a numeric literal")
-          if (!(size > 0))
-            failUi(font.arguments[1] ?? font, "E-UI-ARG-LITERAL", "@Font size must be positive")
-          let weight = 500
-          if (font.arguments.length === 3) {
-            const value = numberLiteral(font.arguments[2])
-            if (value === undefined)
-              failUi(font.arguments[2], "E-UI-ARG-LITERAL", "@Font weight must be a numeric literal")
-            weight = value
-          }
-          meta.fonts.push({ property: m.name.text, family: familyArg.text, size, weight })
-          const key = familyArg.text + "|" + String(size) + "|" + String(weight)
-          if (!fontSpecs.has(key)) fontSpecs.set(key, m)
-        }
-      } else if (ts.isMethodDeclaration(m)) {
-        if (mds.has("Font")) failUi(m, "E-UI-ARG-LITERAL", "@Font must decorate a property")
-        if (mds.has("HideHud")) failUi(m, "E-UI-ARG-LITERAL", "@HideHud must decorate a class")
-        const hudPaint = mds.get("HudPaint")
-        if ((panel || surface) && hudPaint)
-          failUi(m, "E-UI-ARG-LITERAL", "@HudPaint is not supported on @Panel/@Surface3D classes")
-        if (hudPaint) {
-          if (!ts.isIdentifier(m.name) || m.modifiers?.some((x) => x.kind === ts.SyntaxKind.StaticKeyword))
-            failUi(m, "E-UI-ARG-LITERAL", "@HudPaint must decorate a named instance method")
-          if (scope(m) !== "client") failUi(m, "E-UI-REALM", "@HudPaint requires a client-realm method")
-          if (hudPaint.arguments.length > 1)
-            failUi(
-              hudPaint.arguments[1],
-              "E-UI-ARG-LITERAL",
-              "@HudPaint accepts at most one options argument",
-            )
-          const spec: { method: string; event: "HUDPaint" | "HUDPaintBackground"; alive: boolean } = {
-            method: m.name.text,
-            event: "HUDPaint",
-            alive: false,
-          }
-          const arg = hudPaint.arguments[0]
-          if (arg) {
-            if (!ts.isObjectLiteralExpression(arg))
-              failUi(arg, "E-UI-ARG-LITERAL", "@HudPaint options must be an inline object literal")
-            const seen = new Set<string>()
-            for (const prop of arg.properties) {
-              if (
-                !ts.isPropertyAssignment(prop) ||
-                !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name))
-              )
-                failUi(prop, "E-UI-ARG-LITERAL", "@HudPaint options must be literal key/value pairs")
-              const name = prop.name.text
-              if (seen.has(name))
-                failUi(prop, "E-UI-ARG-LITERAL", "Duplicate @HudPaint option " + JSON.stringify(name))
-              seen.add(name)
-              if (name === "alive") {
-                if (prop.initializer.kind === ts.SyntaxKind.TrueKeyword) spec.alive = true
-                else if (prop.initializer.kind === ts.SyntaxKind.FalseKeyword) spec.alive = false
-                else
-                  failUi(
-                    prop.initializer,
-                    "E-UI-ARG-LITERAL",
-                    '@HudPaint option "alive" must be a boolean literal',
-                  )
-              } else if (name === "layer") {
-                if (
-                  !ts.isStringLiteralLike(prop.initializer) ||
-                  !["paint", "paintBackground"].includes(prop.initializer.text)
-                )
-                  failUi(
-                    prop.initializer,
-                    "E-UI-ARG-LITERAL",
-                    '@HudPaint option "layer" must be "paint" or "paintBackground"',
-                  )
-                spec.event = prop.initializer.text === "paintBackground" ? "HUDPaintBackground" : "HUDPaint"
-              } else {
-                failUi(prop, "E-UI-ARG-LITERAL", "Unknown @HudPaint option " + JSON.stringify(name))
-              }
-            }
-          }
-          meta.hudPaint.push(spec)
-        }
-      } else if (mds.has("Font") || mds.has("HudPaint") || mds.has("HideHud")) {
-        failUi(m, "E-UI-ARG-LITERAL", "UI decorators are not supported on this class member")
-      }
-    }
-    uiMeta.set(c, meta)
-  }
-  const perFrameEvents = new Set(["HUDPaint", "HUDPaintBackground", "PostDrawTranslucentRenderables"])
-  function scanAllocation(n: ts.Node, method: string) {
-    if (ts.isTypeNode(n)) return
-    if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) {
-      warn(
-        n,
-        "W-UI-ALLOC",
-        "Per-frame method " + method + " creates a table here; move the value out of the frame path",
-      )
-    }
-    if (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) {
-      warn(
-        n,
-        "W-UI-ALLOC",
-        "Per-frame method " + method + " creates a closure here; hoist it out of the frame path",
-      )
-    }
-    if (ts.isCallExpression(n)) {
-      const info = colorCall(n)
-      if (info) {
-        if (!info.info.literal && !info.info.invalid)
-          warn(
-            n,
-            "W-UI-ALLOC",
-            "Per-frame method " +
-              method +
-              " calls non-literal " +
-              info.kind +
-              "(...); hoist literal colors to module scope",
-          )
-      } else if (nativeColorCall(n)) {
-        warn(
-          n,
-          "W-UI-ALLOC",
-          "Per-frame method " + method + " calls Color(...); hoist it or reuse a ReadonlyColor",
-        )
-      }
-    }
-    ts.forEachChild(n, (child) => scanAllocation(child, method))
-  }
-  function validateUserFile(f: ts.SourceFile) {
-    const walk = (n: ts.Node) => {
-      if (ts.isTypeNode(n)) return
-      if (ts.isCallExpression(n)) {
-        const info = colorCall(n)
-        if (info?.info.invalid) failUi(n, "E-UI-ARG-LITERAL", info.info.invalid)
-      }
-      if (ts.isMethodDeclaration(n) && rawDecorated(n)) {
-        const ds = decorators(n, checker)
-        const hook = ds.get("Hook")
-        const frame =
-          ds.has("HudPaint") ||
-          (hook &&
-            hook.arguments[0] &&
-            ts.isStringLiteralLike(hook.arguments[0]) &&
-            perFrameEvents.has(hook.arguments[0].text))
-        if (frame && n.body) scanAllocation(n.body, ts.isIdentifier(n.name) ? n.name.text : n.name.getText())
-      }
-      const cls = n.parent && ts.isClassDeclaration(n.parent) ? n.parent : undefined
-      if (
-        cls &&
-        (panelDefs.has(cls) || surfaceDefs.has(cls)) &&
-        ts.isMethodDeclaration(n) &&
-        n.body &&
-        ts.isIdentifier(n.name) &&
-        (n.name.text === "paint" || n.name.text === "paintOver")
-      )
-        scanAllocation(n.body, n.name.text)
-      ts.forEachChild(n, walk)
-    }
-    walk(f)
-  }
-  for (const file of program.getSourceFiles()) {
-    if (program.isSourceFileDefaultLibrary(file) || !owner(file.fileName, projects)) continue
-    const walk = (n: ts.Node) => {
-      if (ts.isClassDeclaration(n)) scanUiClass(n)
-      ts.forEachChild(n, walk)
-    }
-    walk(file)
-  }
-  for (const file of program.getSourceFiles()) {
-    if (program.isSourceFileDefaultLibrary(file) || !owner(file.fileName, projects)) continue
-    validateUserFile(file)
-  }
-  if (fontSpecs.size > 24) {
-    const nodes = [...fontSpecs.values()]
-    warn(
-      nodes[24] ?? nodes[0],
-      "W-FONT-COUNT",
-      "Addon declares " +
-        fontSpecs.size +
-        " distinct @Font specifications (limit 24); px() can create additional engine fonts across resolution changes. Share font specs where possible",
-    )
-  }
+  const {uiMeta, panelDefs, surfaceDefs, colorCall} = analyzeUi({program, checker, projects, scope, warn, nativeFile})
   diagnostics(ts.getPreEmitDiagnostics(program))
-  // SENT/SWEP classes are templates for both realms. Validate them once here so
-  // a class in a client-only file (invisible to the server split) fails with a
-  // clear error instead of silently registering only in one realm.
-  const entityDefs = new Map<ts.ClassDeclaration, EntityMeta>()
-  const entityNames = new Map<string, ts.ClassDeclaration>()
-  function entityConstructor(c: ts.ClassDeclaration) {
-    let current: ts.ClassLikeDeclaration = c
-    const seen = new Set<ts.Node>()
-    for (;;) {
-      if (seen.has(current)) fail(c, "Class inheritance cycle")
-      seen.add(current)
-      const own = current.members.find(ts.isConstructorDeclaration)
-      if (own) return own
-      const base: ts.Expression | undefined = current.heritageClauses?.find(
-        (h) => h.token === ts.SyntaxKind.ExtendsKeyword,
-      )?.types[0]?.expression
-      if (!base) return undefined
-      const declaration: ts.Declaration | undefined = checker
-        .getTypeAtLocation(base)
-        .getSymbol()?.valueDeclaration
-      if (!declaration || !(ts.isClassDeclaration(declaration) || ts.isClassExpression(declaration)))
-        return undefined
-      current = declaration
-    }
-  }
-  function scanEntityClass(n: ts.ClassDeclaration) {
-    const ds = decorators(n, checker)
-    const sent = ds.get("Sent"),
-      swep = ds.get("Swep")
-    if (!sent && !swep) return
-    if (sent && swep) fail(n, "A class cannot be both @Sent and @Swep")
-    if (
-      !n.name ||
-      !n.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ||
-      n.modifiers.some(
-        (m) => m.kind === ts.SyntaxKind.DefaultKeyword || m.kind === ts.SyntaxKind.AbstractKeyword,
-      )
-    )
-      fail(n, "SENT/SWEP classes require a concrete named export")
-    if (!ts.isSourceFile(n.parent)) fail(n, "SENT/SWEP classes must be top-level exports")
-    if (ds.has("Addon") || ds.has("Gamemode") || ds.has("Service"))
-      fail(n, "SENT/SWEP classes cannot also be @Addon, @Gamemode or @Service")
-    if (scope(n) !== "shared")
-      fail(n, "SENT/SWEP classes must be shared; use @Server/@Client methods for realm-specific code")
-    const ctor = entityConstructor(n)
-    if (ctor && ctor.parameters.length) fail(ctor, "SENT/SWEP classes cannot have constructor parameters")
-    // The TypeScript base classes are flattened into the same engine table, so
-    // they must obey the same member rules. Stop at the SDK base classes.
-    const coreFile = sdk("core")
-    let level: ts.ClassLikeDeclaration | undefined = n
-    const checked = new Set<ts.Node>()
-    while (level && !checked.has(level)) {
-      checked.add(level)
-      for (const m of level.members) {
-        if (ts.isGetAccessorDeclaration(m) || ts.isSetAccessorDeclaration(m))
-          fail(m, "SENT/SWEP classes do not support getters or setters; use methods or fields")
-        if (
-          ts.isPropertyDeclaration(m) &&
-          m.initializer &&
-          (ts.isArrowFunction(m.initializer) || ts.isFunctionExpression(m.initializer))
-        )
-          fail(m, "SENT/SWEP classes cannot use function-valued field initializers; declare a method instead")
-        if (ts.isMethodDeclaration(m)) {
-          const mds = decorators(m, checker)
-          if (mds.has("Hook") || mds.has("Command"))
-            fail(m, "Hooks and commands are not supported on SENT/SWEP classes; use a separate @Addon class")
-        }
-      }
-      const base: ts.Expression | undefined = level.heritageClauses?.find(
-        (h) => h.token === ts.SyntaxKind.ExtendsKeyword,
-      )?.types[0]?.expression
-      if (!base) break
-      const declaration: ts.Declaration | undefined = checker
-        .getTypeAtLocation(base)
-        .getSymbol()?.valueDeclaration
-      if (!declaration || !(ts.isClassDeclaration(declaration) || ts.isClassExpression(declaration))) break
-      if (path.resolve(declaration.getSourceFile().fileName) === path.resolve(coreFile)) break
-      level = declaration
-    }
-    const meta = sent ? entityOptions(sent, "sent") : entityOptions(swep!, "swep")
-    const previous = entityNames.get(meta.name)
-    if (previous && previous !== n) fail(n, "Duplicate SENT/SWEP class name " + meta.name)
-    entityNames.set(meta.name, n)
-    entityDefs.set(n, meta)
-  }
-  for (const file of program.getSourceFiles()) {
-    if (program.isSourceFileDefaultLibrary(file) || !owner(file.fileName, projects)) continue
-    const scan = (n: ts.Node) => {
-      if (ts.isClassDeclaration(n)) scanEntityClass(n)
-      ts.forEachChild(n, scan)
-    }
-    scan(file)
-  }
+  const entityDefs = analyzeEntities(program, checker, projects, scope)
   const entitySeen: { server: Set<ts.ClassDeclaration>; client: Set<ts.ClassDeclaration> } = {
     server: new Set(),
     client: new Set(),
   }
-  // Keep the side and native ABI attached to the original member declaration.
-  const restrictions = new Map<
-    ts.Symbol,
-    {
-      origin: Realm
-      alias?: { name: string; text: string }
-      prop?: { kind: "set" | "callback"; text: string }
-    }
-  >()
-  const isSdkTagFile = (file: string) => isSdkFile(file) || path.resolve(file) === path.resolve(nativeFile)
-  function tagComment(tag: ts.JSDocTag) {
-    const comment = tag.comment
-    return typeof comment === "string" ? comment : (ts.getTextOfJSDocComment(comment) ?? "")
-  }
-  function loweringTagText(tag: ts.JSDocTag) {
-    const comment = tagComment(tag)
-    if (comment) return comment
-    // TypeScript treats @callback as a special JSDoc tag and drops its comment.
-    return tag
-      .getText()
-      .replace(/^@\w+\s*/, "")
-      .split(/[\r\n]/)[0]
-      .replace(/\*\/\s*$/, "")
-      .trim()
-  }
-  function restriction(s: ts.Symbol) {
-    if (restrictions.has(s)) return restrictions.get(s)!
-    let native: Realm | undefined,
-      alias: { name: string; text: string } | undefined,
-      prop: { kind: "set" | "callback"; text: string } | undefined
-    // Read JSDoc per declaration instead of from the merged symbol so an alias
-    // tag cannot be supplied by a non-SDK declaration merged into an SDK type.
-    for (const declaration of s.declarations ?? []) {
-      for (const tag of ts.getJSDocTags(declaration)) {
-        const name = tag.tagName.text
-        if (name === "weldCall" || name === "weldGet" || name === "weldAccessor") {
-          if (!isSdkTagFile(declaration.getSourceFile().fileName))
-            fail(declaration, "SDK alias tag @" + name + " is only allowed in Weld SDK declarations")
-          const text = tagComment(tag)
-          if (!/^[A-Za-z_$][\w$]*$/.test(text))
-            fail(declaration, "Invalid SDK alias tag @" + name + ": expected a Lua identifier")
-          alias ??= { name, text }
-        } else if (name === "set" || name === "callback") {
-          if (!isSdkTagFile(declaration.getSourceFile().fileName))
-            fail(declaration, "SDK alias tag @" + name + " is only allowed in Weld SDK declarations")
-          const text = loweringTagText(tag)
-          if (!/^[A-Za-z_$][\w$]*$/.test(text))
-            fail(declaration, "Invalid SDK alias tag @" + name + ": expected a Lua identifier")
-          prop ??= { kind: name, text }
-        } else if ((name === "server" || name === "client") && !native) {
-          native = name
-        }
-      }
-    }
-    const origin: Realm = native ?? (s.valueDeclaration ? scope(s.valueDeclaration) : "shared")
-    const result = { origin, alias, prop }
-    restrictions.set(s, result)
-    return result
-  }
-  // Alias tags are compiler-lowering instructions. Reject them anywhere outside
-  // the SDK even if the tagged member is never referenced by user code.
-  function validateAliasTags() {
-    const visit = (n: ts.Node) => {
-      for (const tag of ts.getJSDocTags(n)) {
-        const name = tag.tagName.text
-        if (
-          name !== "weldCall" &&
-          name !== "weldGet" &&
-          name !== "weldAccessor" &&
-          name !== "set" &&
-          name !== "callback"
-        )
-          continue
-        if (!isSdkTagFile(n.getSourceFile().fileName))
-          fail(n, "SDK alias tag @" + name + " is only allowed in Weld SDK declarations")
-        const text = loweringTagText(tag)
-        if (!/^[A-Za-z_$][\w$]*$/.test(text))
-          fail(n, "Invalid SDK alias tag @" + name + ": expected a Lua identifier")
-      }
-      ts.forEachChild(n, visit)
-    }
-    for (const file of program.getSourceFiles()) {
-      if (program.isSourceFileDefaultLibrary(file)) continue
-      if (!/@(?:weld(?:Call|Get|Accessor)|set|callback)\b/.test(file.text)) continue
-      visit(file)
-    }
-  }
-  validateAliasTags()
-  const multiArgSetters = new Set(["SetSize", "SetPos", "DockMargin", "DockPadding"])
+  const {restriction,hasSdkMetadata,isNativeMethod,guardIndirect,guardErasure} = sdkSemantics(program, checker, scope, nativeFile)
+  const multiArgSetters = new Set(Object.values(panelPropMap).filter((spec) => (spec.arity ?? 1) > 1).map((spec) => spec.name))
   function panelInstanceType(expr: ts.Expression): ts.Type | undefined {
     const sym = symbol(checker, expr)
     if (sym) {
@@ -1104,68 +303,6 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
       return undefined
     return s.name === "add" || s.name === "create" || s.name === "open" ? s.name : undefined
   }
-  function hasSdkMetadata(type: ts.Type): boolean {
-    const t = checker.getNonNullableType(type)
-    if (t.isUnion()) return t.types.some(hasSdkMetadata)
-    for (const member of checker.getApparentType(t).getProperties()) {
-      const { origin, alias } = restriction(member)
-      if (alias || origin === "client" || origin === "server") return true
-    }
-    return false
-  }
-  function isNativeMethod(s: ts.Symbol | undefined) {
-    return (
-      s?.declarations?.some(
-        (d) =>
-          ts.isMethodSignature(d) &&
-          d.parent &&
-          ts.isInterfaceDeclaration(d.parent) &&
-          path.resolve(d.getSourceFile().fileName) === sdk("core"),
-      ) ?? false
-    )
-  }
-  function guardIndirect(n: ts.Node, side: Realm) {
-    let target: ts.Type, keys: string[] | undefined
-    if (ts.isElementAccessExpression(n)) {
-      target = checker.getTypeAtLocation(n.expression)
-      const index = checker.getTypeAtLocation(n.argumentExpression)
-      if (index.isStringLiteral()) keys = [index.value]
-    } else if (ts.isObjectBindingPattern(n)) {
-      target = checker.getTypeAtLocation(n)
-      if (n.elements.every((e) => !e.dotDotDotToken && ts.isIdentifier(e.propertyName ?? e.name)))
-        keys = n.elements.map((e) => (e.propertyName ?? e.name).getText())
-    } else if (ts.isSpreadAssignment(n)) {
-      target = checker.getTypeAtLocation(n.expression)
-    } else return
-    const type = checker.getNonNullableType(target)
-    const members = keys ? keys.map((k) => type.getProperty(k)) : type.getProperties()
-    for (const member of members) {
-      if (!member) continue
-      const { origin, alias } = restriction(member)
-      if (alias || opposite(origin, side))
-        fail(n, "Use direct property access for SDK or realm-specific member " + member.name)
-    }
-  }
-  function guardErasure(n: ts.Expression, side: Realm) {
-    const dest = checker.getContextualType(n)
-    if (!dest || !(dest.flags & ts.TypeFlags.Object)) return
-    const src = checker.getApparentType(checker.getTypeAtLocation(n))
-    if (src === dest || !(src.flags & ts.TypeFlags.Object)) return
-    for (const prop of dest.getProperties()) {
-      const original = src.getProperty(prop.name)
-      if (!original || original === prop) continue
-      const { origin, alias } = restriction(original)
-      const target = restriction(prop)
-      if (
-        origin === target.origin &&
-        alias?.name === target.alias?.name &&
-        alias?.text === target.alias?.text
-      )
-        continue
-      if (opposite(origin, side) || (alias && !target.alias))
-        fail(n, "Structural conversion loses SDK or realm metadata for " + original.name)
-    }
-  }
   function split(realm: "server" | "client") {
     const files = new Map<string, string>(),
       names = new Map<ts.SourceFile, string>()
@@ -1174,6 +311,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
     const realmPanels = new Map<ts.ClassDeclaration, PanelRegistration>()
     const realmSurfaces = new Map<ts.ClassDeclaration, SurfaceRegistration>()
     const sources: Record<string, string> = {}
+    const sourceEdits: Record<string, SourceEditMap> = {}
     const types = new Map<ts.SourceFile, string>()
     const root = program.getSourceFile(p.entry)!
     const sdkIndex = (file: ts.SourceFile) =>
@@ -1499,7 +637,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
         ts.forEachChild(n, collect)
       }
       collect(sf)
-      const edits: { start: number; end: number; value: string }[] = []
+      const edits: SourceEdit[] = []
       for (const specifier of specifiers) {
         const dep = ts.resolveModuleName(specifier.text, f.fileName, parsed.options, ts.sys).resolvedModule
         const src = dep && program.getSourceFile(dep.resolvedFileName)
@@ -1510,8 +648,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
           value: JSON.stringify("./" + declare(src)),
         })
       }
-      for (const edit of edits.sort((a, b) => b.start - a.start))
-        content = content.slice(0, edit.start) + edit.value + content.slice(edit.end)
+      content = applySourceEdits(content, edits).text
       files.set(id + ".d.ts", content)
       return id
     }
@@ -1529,7 +666,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
           fail(node, "Declare a direct SDK dependency on weld-" + name + " (weld add weld-" + name + ")")
       }
       sources[id] = f.fileName
-      const edits: { start: number; end: number; value: string }[] = []
+      const edits: SourceEdit[] = []
       function replace(n: ts.Node, value = "") {
         const original = n.getText()
         edits.push({
@@ -2121,13 +1258,12 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
         const at = imports.length ? imports[imports.length - 1].getEnd() : 0
         edits.push({ start: at, end: at, value: (at ? "\n" : "") + declarations.join("\n") + "\n" })
       }
-      let code = f.text
-      for (const e of edits.sort((a, b) => b.start - a.start))
-        code = code.slice(0, e.start) + e.value + code.slice(e.end)
-      files.set(
-        id + ".ts",
-        code.replace(/^\/\/\/ <reference path="\.\/native.d.ts" \/>/, "") + "\nexport {}\n",
-      )
+      const reference = /^\/\/\/ <reference path="\.\/native.d.ts" \/>/.exec(f.text)
+      if (reference) edits.push({ start: 0, end: reference[0].length, value: "" })
+      edits.push({ start: f.text.length, end: f.text.length, value: "\nexport {}\n" })
+      const staged = applySourceEdits(f.text, edits)
+      files.set(id + ".ts", staged.text)
+      if (staged.map) sourceEdits[id] = staged.map
       return id
     }
     if (!opposite(scope(root), realm)) visit(root)
@@ -2170,7 +1306,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
     if (reg.deferred || reg.provides !== "{}" || reg.instantiated) sections.push("di")
     if (reg.deferred || reg.requirements !== "{}" || reg.optionals !== "{}" || reg.provides !== "{}")
       sections.push("scheduler")
-    return { files, sources, ...reg, types: typeSources, sections }
+    return { files, sources, sourceEdits, ...reg, types: typeSources, sections }
   }
   const server = split("server"),
     client = split("client")
@@ -2250,32 +1386,12 @@ export function inspectType(p: Project, file: string, line: number, column: numb
       }
     }
   }
-  function realmAt(node: ts.Node) {
-    let current: ts.Node | undefined = node
-    while (current) {
-      if (ts.isMethodDeclaration(current) || ts.isClassDeclaration(current)) {
-        for (const decorator of ts.getDecorators(current) ?? []) {
-          const call = decorator.expression
-          if (
-            ts.isCallExpression(call) &&
-            ts.isIdentifier(call.expression) &&
-            ["Client", "Server", "Shared"].includes(call.expression.text)
-          )
-            return {
-              realm: call.expression.text.toLowerCase(),
-              realmOrigin: ts.SyntaxKind[current.kind] + " decorator",
-            }
-        }
-      }
-      current = current.parent
-    }
-    try {
-      return { realm: fileRealm(sf!, projects), realmOrigin: "file" }
-    } catch {
-      return { realm: "unknown", realmOrigin: "conflicting file realms" }
-    }
+  let realm: { realm: string; realmOrigin: string }
+  try {
+    realm = realmResolver(checker, projects).at(node)
+  } catch (error) {
+    realm = { realm: "unknown", realmOrigin: error instanceof Error ? error.message : String(error) }
   }
-  const realm = realmAt(node)
   const declaration = resolved?.declarations?.[0]
   let declarationText: string | undefined
   if (declaration) {

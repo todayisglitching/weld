@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import type { Project } from "../package-manager/index.ts"
 import { contained } from "../package-manager/manifest.ts"
+import { originalPosition, type SourceEditMap } from "./source-edits.ts"
 
 /**
  * A generated-Lua position mapped back to the TypeScript source that produced it.
@@ -23,6 +24,7 @@ interface DevMetadata {
   sources: Record<string, string>
   offset: number
   map: string
+  sourceEdits?: Record<string, SourceEditMap>
   /** Present when the client bundle was split: per emitted file, line ranges of the TSTL bundle. */
   files?: Record<string, { line: number; bundle: number; count: number }[]>
 }
@@ -137,8 +139,16 @@ function readMetadata(
     throw Error(
       `Invalid development metadata ${metaPath}: files must map file names to {line, bundle, count} segments.`,
     )
+  const sourceEdits = raw.sourceEdits
+  const nonnegative = (n: unknown) => Number.isSafeInteger(n) && (n as number) >= 0
+  const starts = (v: unknown) => Array.isArray(v) && v.length > 0 && v[0] === 0 && v.every(nonnegative)
+  if (sourceEdits !== undefined && (!isRecord(sourceEdits) || Object.values(sourceEdits).some((entry) =>
+    !isRecord(entry) || !starts(entry.originalLines) || !starts(entry.stagedLines) ||
+    !nonnegative(entry.originalLength) || !nonnegative(entry.stagedLength) || !Array.isArray(entry.edits) ||
+    entry.edits.some((edit) => !isRecord(edit) || ![edit.start, edit.removed, edit.inserted].every(nonnegative))
+  ))) throw Error(`Invalid source edit map at ${metaPath}`)
   return {
-    meta: { sources: sources as Record<string, string>, offset, map, files: files as DevMetadata["files"] },
+    meta: { sources: sources as Record<string, string>, offset, map, files: files as DevMetadata["files"], sourceEdits: sourceEdits as DevMetadata["sourceEdits"] },
     metaPath,
   }
 }
@@ -326,11 +336,14 @@ export function mapGeneratedLocation(
     }
   }
   const rawSource = map.sources[chosen.sourceIndex]
+  const editMap = meta.sourceEdits?.[sourceKey(rawSource)]
+  const position = editMap
+    ? originalPosition(editMap, chosen.originalLine + 1, chosen.originalColumn + 1)
+    : {line: chosen.originalLine + 1, column: chosen.originalColumn + 1}
   return {
     realm,
     file: resolveSource(project, meta, metaPath, rawSource, generatedLine),
-    line: chosen.originalLine + 1,
-    column: chosen.originalColumn + 1,
+    ...position,
     generatedLine,
     kind: "source",
   }

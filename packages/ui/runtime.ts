@@ -2,84 +2,12 @@ import type { Panel as CorePanel } from "../core/index"
 import { Ui as HudUi, type Ui as HudUiType } from "../drawing/index"
 import type { PanelClass, PanelProps } from "./types"
 
-type PropKind = "set" | "callback"
-interface PropSpec {
-  kind: PropKind
-  name: string
-  arity?: number
-}
-
-const propMap: Record<string, PropSpec> = {
-  size: { kind: "set", name: "SetSize", arity: 2 },
-  pos: { kind: "set", name: "SetPos", arity: 2 },
-  width: { kind: "set", name: "SetWide" },
-  height: { kind: "set", name: "SetTall" },
-  visible: { kind: "set", name: "SetVisible" },
-  enabled: { kind: "set", name: "SetEnabled" },
-  parent: { kind: "set", name: "SetParent" },
-  dock: { kind: "set", name: "Dock" },
-  dockMargin: { kind: "set", name: "DockMargin", arity: 4 },
-  dockPadding: { kind: "set", name: "DockPadding", arity: 4 },
-  zPos: { kind: "set", name: "SetZPos" },
-  alpha: { kind: "set", name: "SetAlpha" },
-  font: { kind: "set", name: "SetFont" },
-  text: { kind: "set", name: "SetText" },
-  textColor: { kind: "set", name: "SetTextColor" },
-  backgroundColor: { kind: "set", name: "SetBackgroundColor" },
-  tooltip: { kind: "set", name: "SetTooltip" },
-  mouseInputEnabled: { kind: "set", name: "SetMouseInputEnabled" },
-  keyboardInputEnabled: { kind: "set", name: "SetKeyboardInputEnabled" },
-  cursor: { kind: "set", name: "SetCursor" },
-  title: { kind: "set", name: "SetTitle" },
-  draggable: { kind: "set", name: "SetDraggable" },
-  sizable: { kind: "set", name: "SetSizable" },
-  deleteOnClose: { kind: "set", name: "SetDeleteOnClose" },
-  screenLock: { kind: "set", name: "SetScreenLock" },
-  minWidth: { kind: "set", name: "SetMinWidth" },
-  minHeight: { kind: "set", name: "SetMinHeight" },
-  backgroundBlur: { kind: "set", name: "SetBackgroundBlur" },
-  paintShadow: { kind: "set", name: "SetPaintShadow" },
-  icon: { kind: "set", name: "SetIcon" },
-  image: { kind: "set", name: "SetImage" },
-  material: { kind: "set", name: "SetMaterial" },
-  imageColor: { kind: "set", name: "SetImageColor" },
-  keepAspect: { kind: "set", name: "SetKeepAspect" },
-  value: { kind: "set", name: "SetValue" },
-  numeric: { kind: "set", name: "SetNumeric" },
-  placeholderText: { kind: "set", name: "SetPlaceholderText" },
-  editable: { kind: "set", name: "SetEditable" },
-  multiSelect: { kind: "set", name: "SetMultiSelect" },
-  sortable: { kind: "set", name: "SetSortable" },
-  hideHeaders: { kind: "set", name: "SetHideHeaders" },
-  headerHeight: { kind: "set", name: "SetHeaderHeight" },
-  dataHeight: { kind: "set", name: "SetDataHeight" },
-  sortItems: { kind: "set", name: "SetSortItems" },
-  checked: { kind: "set", name: "SetChecked" },
-  min: { kind: "set", name: "SetMin" },
-  max: { kind: "set", name: "SetMax" },
-  decimals: { kind: "set", name: "SetDecimals" },
-  defaultValue: { kind: "set", name: "SetDefaultValue" },
-  fraction: { kind: "set", name: "SetFraction" },
-  padding: { kind: "set", name: "SetPadding" },
-  canvas: { kind: "set", name: "SetCanvas" },
-  onClick: { kind: "callback", name: "DoClick" },
-  onChange: { kind: "callback", name: "OnChange" },
-  onEnter: { kind: "callback", name: "OnEnter" },
-  onValueChange: { kind: "callback", name: "OnValueChange" },
-  onGetFocus: { kind: "callback", name: "OnGetFocus" },
-  onLoseFocus: { kind: "callback", name: "OnLoseFocus" },
-  onSelect: { kind: "callback", name: "OnSelect" },
-  onMenuOpened: { kind: "callback", name: "OnMenuOpened" },
-  onRowSelected: { kind: "callback", name: "OnRowSelected" },
-  onClickLine: { kind: "callback", name: "OnClickLine" },
-  onRowRightClick: { kind: "callback", name: "OnRowRightClick" },
-  onValueChanged: { kind: "callback", name: "OnValueChanged" },
-}
+import { panelPropMap } from "./prop-metadata"
 
 function applyProps(panel: any, props: Record<string, unknown> | undefined) {
   if (!props) return
   for (const key of Object.keys(props)) {
-    const spec = propMap[key]
+    const spec = panelPropMap[key]
     if (!spec) continue
     const value = props[key]
     if (spec.kind === "callback") {

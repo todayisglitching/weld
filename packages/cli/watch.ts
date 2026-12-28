@@ -2,12 +2,13 @@ import { lstatSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Project } from "../package-manager/index.ts"
+import { sdkNames } from "../package-manager/sdk.ts"
 
-const sdk = ["core", "drawing", "network", "ui"].map((name) =>
+export const watchedSdkDirectories = [...sdkNames, "runtime"].map((name) =>
   fileURLToPath(new URL(`../${name}`, import.meta.url)),
 )
 
-function snapshot(projects: Project[]) {
+export function snapshot(projects: Project[]) {
   const seen = new Set<string>()
   const files: string[] = []
   function scan(file: string, all = false) {
@@ -34,13 +35,14 @@ function snapshot(projects: Project[]) {
   function visit(p: Project) {
     if (visited.has(p.dir)) return
     visited.add(p.dir)
+    if (p.addon?.preview) scan(p.addon.preview, true)
     scan(p.dir)
     for (const dep of Object.values(p.dependencies)) visit(dep)
   }
   scan("Weld.toml")
   scan("Weld.lock")
   for (const p of projects) visit(p)
-  for (const dir of sdk) scan(dir)
+  for (const dir of watchedSdkDirectories) scan(dir, true)
   return files.join("\n")
 }
 

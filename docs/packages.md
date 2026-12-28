@@ -177,8 +177,10 @@ conventions with explicit sources.
   for Git dependencies, including local Git URLs. Populate the cache once with
   `weld install` or `weld build`. Combine both flags for offline CI.
 - Git objects and immutable snapshots live in `$WELD_HOME/git` or
-  `~/.weld/git`. Treat the cache as trusted local state. If modified,
-  move the affected cache aside and resolve online with the original lock.
+  `~/.weld/git`. Each cached checkout is verified against pinned Git blob IDs on reuse; changed,
+  missing, linked or unexpected files cause a failure, even in locked/offline builds.
+  Treat the build machine and Git object store as trusted local state. If modified,
+  move the affected checkout aside and resolve again with the original lock.
 
 ## Workspace
 

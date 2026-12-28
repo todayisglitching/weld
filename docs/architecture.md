@@ -211,7 +211,7 @@ Cargo-style caret ranges for bare versions, deterministic ordering and a
 `--locked`/`--offline` workflow. A workspace member may select a different
 version of the same library, while a single member's graph has one source and
 version per name. Git revisions are resolved to full commit IDs and cached as
-immutable source trees. There is no public registry; a bare registry
+source trees; each reuse checks the files against the pinned Git object IDs. Modified, missing, or extra files are rejected. There is no public registry; a bare registry
 name fails with an explicit message rather than being fabricated. Details and
 tested edge cases are in [packages.md](packages.md).
 
@@ -228,8 +228,8 @@ roblox-ts code and does not attempt a TypeScript runtime.
 ```
 packages/
   cli/              command parsing, scaffold, deploy, watch, doctor, test
-  compiler/         TS program, realm analysis, transform, TSTL invocation,
-                    output assembly and validation
+  compiler/         TS program and realm graph, isolated analysis stages,
+                    source-edit ledger, TSTL, output assembly and validation
   package-manager/  manifests, lockfile, path/Git resolution, workspaces
   runtime/          bootstrap.lua included in each emitted realm bundle
   core/             @weld/core decorators, SDK aliases, native bindings, DI
@@ -255,7 +255,9 @@ into each addon; it has no npm entry point.
 2. `weld` generates an ordinary `tsconfig.json` for diagnostics and editor
    support.
 3. The compiler builds a TypeScript program over the entry, the SDK and all
-   reachable dependencies and validates it strictly.
+   reachable dependencies and validates it strictly. `realms.ts` supplies a
+   common symbol-based realm resolver for compiler and inspect; `ui-analysis.ts`,
+   `entity-analysis.ts` and `sdk-semantics.ts` handle their own validation and facts.
 4. The realm analyzer classifies files, classes and methods, resolves imports,
    checks prohibited cross-realm references and rejects dynamic loading.
 5. A transformed TypeScript tree is produced for each realm. It contains only
@@ -272,15 +274,17 @@ into each addon; it has no npm entry point.
    atomically swapped into place. Release output is reproducible byte for
    byte.
 10. In development mode the TSTL source map is kept under `.weld/` and
-    metadata maps generated lines to the original TypeScript module. This is
-    a debugging aid; the engine does not display TypeScript stack traces.
+    metadata composes the TSTL map with the source-edit ledger, so generated
+    positions after multiline lowering map to original TS lines and columns.
+    Synthesized text with no original token maps to its transformation anchor.
+    This is a debugging aid; the engine does not display TypeScript stack traces.
 
 The client and server bundles are independent compilations. Realm-classified
 server code never appears in the client graph, and realm-classified client
 code never appears in the server graph. Shared code appears in both by
 definition; a runtime `SERVER`/`CLIENT` branch inside shared code is not a
-compile-time split and does not remove code. Both bundles contain the
-bootstrap and only the modules they actually reach.
+compile-time split and does not remove code. Both bundles contain only the modules they actually reach. The bootstrap is
+optional: native addons without managed features do not embed it.
 
 ### The bootstrap and lifecycle
 

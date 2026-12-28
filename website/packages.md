@@ -88,7 +88,7 @@ weld tree
 weld build --locked --offline --release
 ```
 
-`--locked` refuses to change or create the lockfile. `--offline` uses already cached Git data, so a first uncached Git dependency needs an online resolution. A path dependency is live source: commit it or track its exact version separately. The lockfile cannot reconstruct uncommitted path files.
+`--locked` refuses to change or create the lockfile. `--offline` uses already cached Git data, so a first uncached Git dependency needs an online resolution. Cached Git files are checked against the pinned objects; if a checkout was changed, the build fails rather than silently accepting it. A path dependency is live source: commit it or track its exact version separately. The lockfile cannot reconstruct uncommitted path files.
 
 ## Group projects into a workspace
 
