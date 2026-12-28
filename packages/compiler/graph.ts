@@ -318,9 +318,10 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
   const compilerOptions = {
     ...parsed.options,
     noEmit: false,
+    // Declarations are captured per file in memory. There is no shared output
+    // tree, and the SDK and project can live on different Windows drives.
     declaration: true,
     emitDeclarationOnly: true,
-    rootDir: path.parse(p.dir).root,
   }
   let program = ts.createProgram(parsed.fileNames, compilerOptions)
   // TypeScript treats sources resolved through node_modules as external

@@ -22,9 +22,8 @@ function temporary(t: TestContext) {
   return dir
 }
 
-// This test intentionally uses only Node/TypeScript APIs, so the Windows CI
-// job can run it without a Lua interpreter. It exercises the same path-join,
-// output assembly and cache bookkeeping as a normal release build.
+// On Windows CI the checkout and TEMP are on different drives. Keep the
+// project under TEMP so SDK declarations cross the drive boundary.
 test("Windows/mixed-separator paths build a deterministic addon and clean it", (t) => {
   const dir = temporary(t)
   const project = join(dir, "project with spaces")
@@ -35,7 +34,7 @@ test("Windows/mixed-separator paths build a deterministic addon and clean it", (
   )
   writeFileSync(join(project, "src", "index.ts"), source)
   const p = resolveProject(project, { offline: true })[0]
-  const first = build(p, { release: true })
+  const first = build(p)
   assert.equal(first.cached, false)
   const output = first.dir
   assert.ok(existsSync(join(output, "addon.json")))
@@ -43,7 +42,15 @@ test("Windows/mixed-separator paths build a deterministic addon and clean it", (
   assert.match(server, /path probe ready/)
   assert.match(server, /path probe joined/)
   assert.doesNotMatch(server, /[/\\]src[/\\]index\.ts/) // no absolute source path leaked
-  assert.equal(build(p, { release: true }).cached, true)
+  assert.equal(build(p).cached, true)
+  if (first.warnings.some((warning) => warning.code === "W-LUA-VERIFY")) {
+    // A missing validator must not let a release overwrite a working dev build.
+    assert.throws(() => build(p, { release: true }), /Cannot verify generated Lua/)
+    assert.equal(readFileSync(join(output, "lua", "weld_path-probe", "server.lua"), "utf8"), server)
+  } else {
+    assert.equal(build(p, { release: true }).cached, false)
+    assert.equal(build(p, { release: true }).cached, true)
+  }
   clean(p)
   assert.ok(!existsSync(output))
 })
