@@ -160,7 +160,11 @@ function entityOptions(call: ts.CallExpression, kind: "sent" | "swep"): EntityMe
 
 function owner(file: string, projects: Map<string, Project>) {
   return [...projects.values()]
-    .filter((p) => file.startsWith(p.dir + path.sep))
+    .filter((p) => {
+      // TypeScript uses "/" even when the package manager returns Windows paths.
+      const relative = path.relative(p.dir, file)
+      return !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep)
+    })
     .sort((a, b) => b.dir.length - a.dir.length)[0]
 }
 function fileRealm(f: ts.SourceFile, projects: Map<string, Project>): Realm {
@@ -419,7 +423,11 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
   }
   function nativeColorCall(n: ts.CallExpression) {
     const s = symbol(checker, n.expression)
-    return s?.name === "Color" && s.valueDeclaration?.getSourceFile().fileName === nativeFile
+    return (
+      s?.name === "Color" &&
+      !!s.valueDeclaration &&
+      path.resolve(s.valueDeclaration.getSourceFile().fileName) === nativeFile
+    )
   }
   function classInstanceType(c: ts.ClassDeclaration): ts.Type | undefined {
     const sym = c.name ? checker.getSymbolAtLocation(c.name) : undefined
@@ -1078,7 +1086,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
     return (
       s?.declarations?.some(
         (d) =>
-          d.getSourceFile().fileName === nativeFile &&
+          path.resolve(d.getSourceFile().fileName) === nativeFile &&
           ts.isFunctionDeclaration(d) &&
           d.name?.text === "Create" &&
           d.parent &&
@@ -1112,7 +1120,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
           ts.isMethodSignature(d) &&
           d.parent &&
           ts.isInterfaceDeclaration(d.parent) &&
-          d.getSourceFile().fileName === sdk("core"),
+          path.resolve(d.getSourceFile().fileName) === sdk("core"),
       ) ?? false
     )
   }
@@ -1976,7 +1984,7 @@ export function analyze(p: Project, options: { release?: boolean } = {}) {
             const hookAdd =
               owner &&
               [sdk("core"), path.join(packages, "core/native.d.ts")].includes(
-                target!.getSourceFile().fileName,
+                path.resolve(target!.getSourceFile().fileName),
               ) &&
               ((owner.ns === "Hooks" && owner.name === "add") ||
                 (owner.ns === "hook" && owner.name === "Add"))

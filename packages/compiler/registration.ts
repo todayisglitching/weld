@@ -170,7 +170,12 @@ export function registration(
       const call = decorator.expression
       if (!ts.isCallExpression(call)) continue
       const s = resolveSymbol(checker, call.expression)
-      if (s?.name === "Service" && s.valueDeclaration?.getSourceFile().fileName === coreFile) return true
+      if (
+        s?.name === "Service" &&
+        s.valueDeclaration &&
+        path.resolve(s.valueDeclaration.getSourceFile().fileName) === coreFile
+      )
+        return true
     }
     return false
   }
