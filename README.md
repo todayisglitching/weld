@@ -169,4 +169,10 @@ These are build, package and focused engine checks, not a 64/128-player capacity
 
 Develop Weld itself with `pnpm check` and `pnpm test`. Build the paired EN/RU docs using `pnpm --dir website install --frozen-lockfile` and `pnpm docs:build`; use `pnpm docs:dev` for live editing.
 
+## License
+
+Weld's own code and documentation are available under the [MIT License](LICENSE), copyright 2026 `todayisglitching`. Third-party dependencies and vendored code retain their own licenses and notices, including [CAMI](libraries/cami/README.md).
+
+Choose the license for your own addon. If you distribute generated output containing Weld or TypeScriptToLua helper code, retain the applicable copyright and permission notices.
+
 <p align="center"><sub>Weld · A toolchain for Garry's Mod addon developers.</sub></p>
