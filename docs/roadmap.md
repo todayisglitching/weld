@@ -1,5 +1,7 @@
 # Weld roadmap
 
+> This roadmap records project milestones and future validation work. For what is actually verified in the local 2.0 release, read the [release notes](release-notes-2.0.md) before treating a roadmap item as complete.
+
 [Next milestones after 1.2](#next-milestones-after-12) track the current UI,
 build, data and gamemode work. The original 0.5–1.2 roadmap follows.
 Versions 1.1 and 1.2 are implemented in the working tree and unreleased.

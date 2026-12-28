@@ -1,5 +1,7 @@
 # Typed GMod bindings
 
+> Start with the [first addon](../website/start.md). Use this reference to translate a familiar GLua function or method into typed TypeScript; the engine references below remain authoritative.
+
 Weld ships a curated TypeScript declaration of the Garry's Mod API in
 [packages/core/index.ts](../packages/core/index.ts), with ambient globals in
 [packages/core/native.d.ts](../packages/core/native.d.ts). Weld 0.3 widened

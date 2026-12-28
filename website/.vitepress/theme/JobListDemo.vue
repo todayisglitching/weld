@@ -1,9 +1,7 @@
 <script>
-import DefaultTheme from 'vitepress/theme'
 import { useData } from 'vitepress'
 
 export default {
-  components: { BaseLayout: DefaultTheme.Layout },
   setup() { return { lang: useData().lang } },
   data() { return { category: 'all', selected: 0, saved: new Set(), notice: '', query: '', stress: false, scroll: 0, compact: false } },
   mounted() {
@@ -84,8 +82,6 @@ export default {
 </script>
 
 <template>
-  <BaseLayout>
-    <template #home-hero-image>
       <section class="demo" aria-label="weld_jobs">
         <div class="caption">
           <code>› {{ stress ? 'weld_jobs_stress' : 'weld_jobs' }}</code>
@@ -138,8 +134,6 @@ export default {
           </button>
         </div>
       </section>
-    </template>
-  </BaseLayout>
 </template>
 
 <style scoped>
@@ -150,15 +144,15 @@ export default {
 }
 .caption, .heading { display: flex; align-items: center; gap: 8px; }
 .caption { justify-content: space-between; font-size: 13px; padding-bottom: 14px; border-bottom: 1px solid #343b46; }
-code { color: #64e7c7; }
+code { color: #c3b4ff; }
 label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
-input { accent-color: #64e7c7; }
+input { accent-color: #c3b4ff; }
 input[type=search] { flex: 1; min-width: 0; padding: 5px 9px; color: white; border: 1px solid #495569; border-radius: 7px; }
-input:focus-visible, .viewport:focus-visible { outline: 2px solid #64e7c7; }
+input:focus-visible, .viewport:focus-visible { outline: 2px solid #c3b4ff; }
 .summary { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; }
 .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
 .feedback { flex: 1; text-align: left; }
-.notice { color: #64e7c7; font-size: 13px; line-height: 1.3; }
+.notice { color: #c3b4ff; font-size: 13px; line-height: 1.3; }
 .save { margin-left: 6px; flex-shrink: 0; }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background-color .12s ease-out; }
@@ -171,8 +165,8 @@ strong { font-size: 16px; color: #f1f4f8; }
 .heading button { padding-inline: 8px; }
 button { padding: 6px 12px; font-weight: 500; background: #21252d; color: #f1f4f8; border-radius: 8px; }
 button:hover { background: #343b46; }
-button[aria-pressed=true] { background: #365bbe; }
-button:focus-visible { outline: 2px solid #64e7c7; outline-offset: 2px; }
+button[aria-pressed=true] { background: #62509a; }
+button:focus-visible { outline: 2px solid #c3b4ff; outline-offset: 2px; }
 .viewport { height: 144px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #647083 #101216; margin-bottom: 16px; }
 .cards button { font-size: 13px; padding: 2px; overflow-wrap: anywhere; line-height: 1.25; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; grid-auto-rows: 67px; }

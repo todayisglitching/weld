@@ -1,5 +1,7 @@
 # Player permissions and CAMI
 
+**Goal:** authorize a named action on the server, without making CAMI a requirement of Weld or granting players new permissions. Run the provided read-only probe before writing your own checks.
+
 ## Choose the API
 
 | Need | Use |
@@ -42,9 +44,13 @@ Paths are relative to the consumer manifest. The addon ID prefixes the key.
 Register on both sides. A second call at `Initialize` handles late loading.
 Use client decisions for display only. Check on the server before acting.
 
+::: details Source: Weld.toml
 <<< @/../libraries/examples/cami-probe/Weld.toml
+:::
 
+::: details Source: index.ts
 <<< @/../libraries/examples/cami-probe/src/index.ts
+:::
 
 `check(actor, done, target?)` can answer immediately or later. Pass the affected
 player as the target. An explicit `true` is required. Only `allowed` authorizes

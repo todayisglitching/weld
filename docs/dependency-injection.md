@@ -1,5 +1,7 @@
 # Dependency injection and plugin services
 
+> Read [services and plugins](../website/services.md) for a runnable walkthrough. This reference explains lifetime, startup ordering and optional service contracts for the managed SDK, not requirements for native addons.
+
 Weld has two kinds of reusable code, and they use different mechanisms:
 
 - A **library** is code bundled into its consumer. Annotating a class in a

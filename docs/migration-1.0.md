@@ -1,5 +1,7 @@
 # Migrating to Weld 1.0
 
+> Use this historical migration only when upgrading pre-1.0 source. For the native-first default and explicit SDK dependencies in the current release, read [Weld 2.0](release-notes-2.0.md).
+
 Weld 1.0 is the stabilization release for the 0.5 line. There is no required
 manifest, lockfile, decorator, ABI or addon-layout migration from 0.5. The
 SDK dependency contract stays at `weld-core = "0.1"` and the plugin ABI stays at

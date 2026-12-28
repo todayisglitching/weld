@@ -1,5 +1,7 @@
 # SQLite storage
 
+> Follow the [SQLite guide](../website/storage.md) for a worked migration and transaction. This reference describes the optional server storage contract, dependencies and failure behavior.
+
 `@weld/store` is an optional server-only SDK package for Garry's Mod's local
 SQLite database. It adds versioned migrations, synchronous transactions and
 typed query helpers around `sql.QueryTyped`. Add `weld-store = "0.1"` to

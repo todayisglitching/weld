@@ -1,5 +1,7 @@
 # Gamemode methods and operator settings
 
+> The [gamemode walkthrough](../website/gamemode.md) gives a complete sandbox-derived example. This page distinguishes managed GM overrides from independent engine hooks and documents the optional operator packages.
+
 `@Hook` adds an independent hook; it is not an override of `GM`. Use
 `@GameMethod` only on a class decorated `@Gamemode` in a gamemode package.
 The first argument is an explicit typed base callback. The defining gamemode's

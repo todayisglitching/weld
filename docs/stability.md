@@ -1,5 +1,7 @@
 # Weld stability policy
 
+> Read the [release notes](release-notes-2.0.md) alongside this policy. Product version, SDK dependency contract and plugin ABI are independent compatibility axes.
+
 Weld 1.0.0 freezes the public surfaces that addon authors, plugin authors and
 project tooling depend on. The product version, the bundled SDK dependency
 contract and the plugin ABI are versioned independently; this document defines
@@ -7,7 +9,7 @@ which changes are allowed where.
 
 ## Version axes
 
-| Axis | 1.0 value | Meaning |
+| Axis | Current 2.0 value | Meaning |
 | --- | --- | --- |
 | Weld product | `2.0.0` | CLI behavior, compiler, manifests, generated addon layout and docs |
 | SDK dependency contract | `weld-core = "0.1"` (SDK `0.1.0`) | The manifest requirement resolved by `weld` for the bundled `@weld/*` modules |

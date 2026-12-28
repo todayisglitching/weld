@@ -69,6 +69,7 @@ test("standalone TypeScript snippets in the documentation pass weld check", (t) 
   const dir = temporary(t)
   const files = [
     "README.md",
+    "README.ru.md",
     "docs/getting-started.md",
     "docs/realms.md",
     "docs/networking.md",

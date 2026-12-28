@@ -1,5 +1,7 @@
 # SQLite storage
 
+**Goal:** save notes or player data across server restarts. Begin with a migration, then try a successful transaction and a failed one. This is the optional `weld-store` package, not a requirement of every addon.
+
 `@weld/store` adds typed SQLite access for server code: versioned migrations,
 synchronous transactions and bound parameters through GMod's `sql.QueryTyped`.
 Add `weld-store = "0.1"` to `Weld.toml` and import `@weld/store` only from a

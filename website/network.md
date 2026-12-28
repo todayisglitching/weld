@@ -1,16 +1,22 @@
 # Networking
 
+A typed schema is a contract, not authority. Use `weld add weld-network` in a new project; the server must always enforce gameplay rules. Learn from a working snapshot and a shop request, then add RPC only if the caller needs a reply.
+
 ## Send a snapshot
 
 Declare a channel once in shared code. Both ends must use the same schema. With `examples/net-v2` installed, run `weld_example_snapshot` as a player. Check the client log for the speed and score count.
 
+::: details Source: index.ts
 <<< @/../examples/net-v2/src/index.ts
+:::
 
 ## Validate purchases {#purchase}
 
 The client sends a request. The server receives the actual sender separately and checks the item, quantity and ownership. This example uses the [economy service](./services).
 
+::: details Source: index.ts
 <<< @/../examples/shop/src/index.ts
+:::
 
 ## Limits
 

@@ -1,5 +1,7 @@
 # Weld 1.0.0 release notes
 
+> Historical release record. See [Weld 2.0.0](release-notes-2.0.md) for the current toolchain and migration boundary.
+
 Weld 1.0 is the first stability release. It closes the 0.6–1.0 roadmap, freezes
 the public surface and adds the developer-experience, packaging, dogfooding and
 security work planned for those versions.

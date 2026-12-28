@@ -1,7 +1,6 @@
 # Architecture and decisions
 
-This document records the decisions behind Weld 1.0,
-including the research that shaped them. It describes what is implemented, not a target design.
+This document records the design decisions from Weld 1.0 and the independent compiler boundary established in 2.0. Historical measurements are labeled by their version; the current local release is described in the [2.0 release notes](release-notes-2.0.md).
 
 ## Product boundary
 
@@ -16,8 +15,9 @@ libraries with independent version contracts, including path/Git libraries.
 
 - A built addon must run with no Node.js, TypeScript, extra interpreter or
   engine modification.
-- Client code must not merely be guarded by `if CLIENT`; it must be absent from
-  bytes sent to clients, and server code must not execute on clients.
+- Server code must not merely be guarded by `if SERVER`; it must be absent from
+  bytes sent to clients. Client-only implementations are likewise excluded from
+  the server bundle.
 - The runtime should be small, have no permanent `Think` maintenance hook, and
   must not pollute the global Lua environment beyond a narrow, versioned
   plugin registry.

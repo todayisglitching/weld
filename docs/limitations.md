@@ -1,5 +1,7 @@
 # Limitations and verification status
 
+> Before production use, distinguish build-time checks, mock runtime checks, focused real-engine tests and load tests. The [2.0 release record](release-notes-2.0.md) gives the later local acceptance scope; this page retains detailed verification history.
+
 This file separates what has been executed and observed from what has only been
 checked statically or must be validated in a real game. None of the mock
 results below should be read as proof that an addon behaves correctly inside

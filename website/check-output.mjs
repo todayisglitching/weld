@@ -13,7 +13,18 @@ for (const name of names) {
     assert.ok(html.includes(`<html lang="${locale ? "ru" : "en"}"`), file)
     const alternate = base + (locale ? "" : "ru/") + (page === "index.html" ? "" : page)
     assert.ok(html.includes(`href="${alternate}"`), "Missing language link in " + file)
+    if (page === "index.html") {
+      assert.ok(html.includes(`${base}weld-icon.png`), "Missing Weld brand mark in " + file)
+      assert.ok(!html.includes('aria-label="weld_jobs"'), "Home must not be a roleplay demo: " + file)
+    }
+    if (page === "start.html" || page === "packages.html") {
+      assert.ok(html.includes("--release"), "Missing build commands in " + file)
+    }
+    if (page === "packages.html") {
+      assert.ok(html.includes("shared-utils") && html.includes("Weld.lock"), "Missing dependency walkthrough in " + file)
+    }
     if (page === "ui.html") {
+      assert.ok(html.includes('aria-label="weld_jobs"'), "Missing job-list browser demo in " + file)
       for (const token of ["weld_ui_inspect", "layoutFlex", "weld_sign_use"])
         assert.ok(html.includes(token), file)
     }

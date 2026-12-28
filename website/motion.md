@@ -1,5 +1,7 @@
 # State and motion
 
+Learn three pieces of UI behavior in this order: state subscription, feedback animation, then cleanup. A hidden panel may still exist; remove its listeners when it no longer displays the data.
+
 ## Try a counter
 
 Paste this complete example into a new addon's `src/index.ts`, build and

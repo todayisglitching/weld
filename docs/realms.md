@@ -1,5 +1,7 @@
 # Client, server and shared code
 
+> Try the [native realm split](../website/realms.md) first. Use this reference when diagnosing a shared import, decorator or realm restriction; emitted client code is always visible to players.
+
 Garry's Mod has separate server and client Lua states. Weld treats `shared` as
 a compile-time classification: shared code is compiled into *both* realm
 bundles, not into a third state. Each addon is compiled twice and the two

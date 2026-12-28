@@ -1,5 +1,7 @@
 # Design: scripted entities (SENT) and weapons (SWEP)
 
+> Use the [SENT example](../examples/sent/src/index.ts) and [SWEP example](../examples/swep/src/index.ts) to see the compiled authoring format. This design document explains the engine registration boundary and its constraints.
+
 Status: **approved by the owner (2026-12-25), all six decisions in §11 as recommended**.
 Implemented in 0.5. Decisions marked **[approve]**
 below were approved as written; recommendations are in bold.

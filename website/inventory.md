@@ -4,6 +4,8 @@ import InventoryDemo from "./.vitepress/theme/InventoryDemo.vue"
 
 # F4, jobs and inventory
 
+This is a **standalone demonstration addon**, not an RP framework and not a dependency of Weld. Follow one F4 interaction from a UI selection to a server transaction and back to the client.
+
 Open **Jobs**, choose Medic and confirm. Press **+1 minute**, then buy a first aid kit for 100 ₽ in the shop. Starting from 500 ₽, the 90 ₽ salary and the purchase leave 490 ₽.
 
 The time shortcut and badges belong to this local browser demo. In game the server controls time and money, and a 3D model previews the selected role.

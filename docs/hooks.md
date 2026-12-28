@@ -1,5 +1,7 @@
 # Typed GMod hooks
 
+> Start with the [hook guide](../website/hooks.md) for the searchable table. Native hooks are available without managed registration; the optional SDK supplies typed registration and teardown helpers.
+
 Weld types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
 Garry's Mod Wiki (`GM:*` pages, retrieved 2026-12-24) and then curated. Hooks marked
 `@client` or `@server` are also enforced by the compiler in explicit client/server code.
