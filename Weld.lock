@@ -29,6 +29,10 @@
         "type": "addon",
         "entry": "src/index.ts",
         "dependencies": {
+          "weld-config": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
           "weld-core": {
             "range": "0.1",
             "version": "0.1.0"
@@ -43,6 +47,14 @@
         "entry": "src/index.ts",
         "dependencies": {
           "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-drawing": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-ui": {
             "range": "0.1",
             "version": "0.1.0"
           }
@@ -82,6 +94,35 @@
         "entry": "src/index.ts",
         "dependencies": {
           "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    "examples/inventory": {
+      "inventory": {
+        "version": "0.1.0",
+        "type": "addon",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-drawing": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-network": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-store": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-ui": {
             "range": "0.1",
             "version": "0.1.0"
           }

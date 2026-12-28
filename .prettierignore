@@ -1,0 +1,10 @@
+**/dist
+**/.weld
+**/node_modules
+**/.vitepress/cache
+**/npm-dist
+**/pnpm-lock.yaml
+**/Weld.lock
+**/tsconfig.json
+libraries/cami/runtime
+scripts/gmod-api-snapshot.json

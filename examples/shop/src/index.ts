@@ -2,16 +2,22 @@ import { Addon, Client, Command, Inject, Optional, Server } from "@weld/core"
 import { Network } from "@weld/network"
 import type { Economy } from "economy"
 
-const Buy = Network.message("buy", {
-  itemId: Network.string(32),
-  amount: Network.uint(8)
-}, { perSecond: 2 })
+const Buy = Network.message(
+  "buy",
+  {
+    itemId: Network.string(32),
+    amount: Network.uint(8),
+  },
+  { perSecond: 2 },
+)
 
 @Client()
 @Addon({ name: "Shop menu" })
 export class Menu {
   @Command("weld_buy")
-  buy() { Buy.sendToServer({ itemId: "crowbar", amount: 1 }) }
+  buy() {
+    Buy.sendToServer({ itemId: "crowbar", amount: 1 })
+  }
 }
 
 @Server()

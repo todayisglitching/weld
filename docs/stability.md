@@ -1,4 +1,4 @@
-# Weld 1.0 stability policy
+# Weld stability policy
 
 Weld 1.0.0 freezes the public surfaces that addon authors, plugin authors and
 project tooling depend on. The product version, the bundled SDK dependency
@@ -9,7 +9,7 @@ which changes are allowed where.
 
 | Axis | 1.0 value | Meaning |
 | --- | --- | --- |
-| Weld product | `1.0.0` | CLI behavior, compiler, manifests, generated addon layout and docs |
+| Weld product | `2.0.0` | CLI behavior, compiler, manifests, generated addon layout and docs |
 | SDK dependency contract | `weld-core = "0.1"` (SDK `0.1.0`) | The manifest requirement resolved by `weld` for the bundled `@weld/*` modules |
 | Plugin ABI | `_G.WELD_ABI_2` | The runtime registry shared by independently built addons and plugins |
 
@@ -101,3 +101,13 @@ manual checklist in [limitations.md](limitations.md).
 
 See [migration-1.0.md](migration-1.0.md) for the transition from 0.x and
 [release-notes-1.0.md](release-notes-1.0.md) for the 1.0 contents.
+
+## 2.0: native defaults and optional libraries
+
+New `weld new` add-ons use a plain TS template. `weld new --sdk` preserves
+the managed decorator template. Existing sources and manifests are not
+rewritten. New projects require explicit SDK imports in their manifest;
+legacy manifests without `build.sdk-dependencies` keep import compatibility.
+The managed ABI remains 2; code which never needs managed registration or
+cleanup omits it entirely. Raw engine callbacks are not managed by Weld;
+restart a running game once when migrating a formerly managed addon to raw.

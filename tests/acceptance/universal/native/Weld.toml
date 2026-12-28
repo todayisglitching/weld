@@ -1,0 +1,15 @@
+[package]
+name = "weld_native_probe"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.ts"
+
+[dependencies]
+
+[build]
+out-dir = "dist"
+target = "gmod"
+sdk-dependencies = "explicit"
+
+[dev]
+# addons-dir = "/path/to/garrysmod/addons"

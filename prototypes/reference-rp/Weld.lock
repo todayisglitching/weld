@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "git": {},
+  "members": {
+    ".": {
+      "reference-rp": {
+        "version": "0.1.0",
+        "type": "gamemode",
+        "entry": "src/index.ts",
+        "dependencies": {
+          "weld-config": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-core": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-i18n": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-network": {
+            "range": "0.1",
+            "version": "0.1.0"
+          },
+          "weld-store": {
+            "range": "0.1",
+            "version": "0.1.0"
+          }
+        }
+      }
+    }
+  }
+}

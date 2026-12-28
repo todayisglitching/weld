@@ -1,11 +1,11 @@
-import { Addon, Hook, Server, type Player } from "@weld/core";
-import { formatMoney } from "shared-library";
+import { Addon, Hook, Server, type Player } from "@weld/core"
+import { formatMoney } from "shared-library"
 
 @Addon({ name: "welcome" })
 export class Welcome {
-    @Server()
-    @Hook("PlayerInitialSpawn")
-    join(player: Player) {
-        player.chat("Welcome! Today's prize is " + formatMoney(250) + ".");
-    }
+  @Server()
+  @Hook("PlayerInitialSpawn")
+  join(player: Player) {
+    player.chat("Welcome! Today's prize is " + formatMoney(250) + ".")
+  }
 }

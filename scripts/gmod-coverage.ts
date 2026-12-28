@@ -100,7 +100,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asStringArray(value: unknown, label: string): string[] | undefined {
   if (value === undefined) return undefined
-  if (!Array.isArray(value) || value.some(item => typeof item !== "string")) {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
     throw new Error(`${label} must be an array of strings`)
   }
   return value
@@ -172,7 +172,7 @@ export function loadSnapshot(path: string): Snapshot {
 }
 
 function exportKeyword(node: ts.InterfaceDeclaration): boolean {
-  return node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false
+  return node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false
 }
 
 function strippedName(name: string): string {
@@ -199,7 +199,12 @@ function collectNamespaceMembers(block: ts.ModuleBlock, prefix: string, target: 
   for (const inner of block.statements) {
     if (ts.isFunctionDeclaration(inner) && inner.name) {
       target.add(prefix + strippedName(inner.name.text))
-    } else if (ts.isModuleDeclaration(inner) && ts.isIdentifier(inner.name) && inner.body && ts.isModuleBlock(inner.body)) {
+    } else if (
+      ts.isModuleDeclaration(inner) &&
+      ts.isIdentifier(inner.name) &&
+      inner.body &&
+      ts.isModuleBlock(inner.body)
+    ) {
       collectNamespaceMembers(inner.body, prefix + inner.name.text + ".", target)
     }
   }
@@ -225,7 +230,11 @@ function heritageName(type: ts.ExpressionWithTypeArguments): string | undefined 
   return undefined
 }
 
-function collectExportedInterfaces(source: ts.SourceFile, target: Map<string, Set<string>>, bases: Map<string, Set<string>>): void {
+function collectExportedInterfaces(
+  source: ts.SourceFile,
+  target: Map<string, Set<string>>,
+  bases: Map<string, Set<string>>,
+): void {
   const groups = new Map<string, { exported: boolean; members: Set<string>; bases: Set<string> }>()
   for (const statement of source.statements) {
     if (!ts.isInterfaceDeclaration(statement)) continue
@@ -353,7 +362,11 @@ function sortedEntries(record: Record<string, SnapshotEntry> | undefined): Array
   return Object.entries(record ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
-export function computeCoverage(snapshot: Snapshot, surface: DeclaredSurface, options: CoverageOptions = {}): CoverageReport {
+export function computeCoverage(
+  snapshot: Snapshot,
+  surface: DeclaredSurface,
+  options: CoverageOptions = {},
+): CoverageReport {
   const excluded = snapshot.excluded ?? {}
   const libraries = sortedEntries(snapshot.libraries).map(([name, entry]) =>
     diffEntry("library", name, entry, surfaceForLibrary(entry, name, surface), excluded),
@@ -404,7 +417,8 @@ function formatEntry(entry: CoverageEntry): string {
     `${entry.excluded} excluded`,
   ]
   if (entry.internal > 0) details.push(`${entry.internal} internal`)
-  const label = entry.declaredAs && entry.declaredAs !== entry.name ? `${entry.name} -> ${entry.declaredAs}` : entry.name
+  const label =
+    entry.declaredAs && entry.declaredAs !== entry.name ? `${entry.name} -> ${entry.declaredAs}` : entry.name
   let line = `  ${label.padEnd(28)} ${details.join(", ")}`
   if (entry.missing.length > 0) line += `\n      missing: ${entry.missing.join(", ")}`
   return line

@@ -20,5 +20,7 @@ export class Blaster extends WeldWeapon {
 
 @Addon({ name: "swep example" })
 export class SwepExample {
-  onStart() { Logger.info("weapon_weld_example_blaster registered") }
+  onStart() {
+    Logger.info("weapon_weld_example_blaster registered")
+  }
 }

@@ -1,0 +1,9 @@
+[package]
+name = "mysql-probe"
+version = "0.1.0"
+type = "addon"
+entry = "src/index.server.ts"
+
+[dependencies]
+weld-core = "0.1"
+weld-mysqloo = { path = "../../mysqloo", version = "^0.1" }

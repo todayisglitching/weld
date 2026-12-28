@@ -1,20 +1,23 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from "node:fs"
-import {tmpdir} from "node:os"
-import {join} from "node:path"
-import {resolveProject} from "../packages/package-manager/index.ts"
-import {build} from "../packages/compiler/index.ts"
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { resolveProject } from "../packages/package-manager/index.ts"
+import { build } from "../packages/compiler/index.ts"
 
-function fixture(name:string, source:string){
-  const dir=mkdtempSync(join(tmpdir(),"weld bindings "))
-  mkdirSync(join(dir,"src"))
-  writeFileSync(join(dir,"Weld.toml"),`[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`)
-  writeFileSync(join(dir,"src/index.ts"),source)
+function fixture(name: string, source: string) {
+  const dir = mkdtempSync(join(tmpdir(), "weld bindings "))
+  mkdirSync(join(dir, "src"))
+  writeFileSync(
+    join(dir, "Weld.toml"),
+    `[package]\nname = "${name}"\nversion = "0.1.0"\ntype = "addon"\nentry = "src/index.ts"\n\n[dependencies]\nweld-core = "0.1"\n`,
+  )
+  writeFileSync(join(dir, "src/index.ts"), source)
   return dir
 }
 
-const serverBindings=`
+const serverBindings = `
   import {
     Addon, Hook, Server, type Player, type Weapon, type Entity, type CTakeDamageInfo,
     type NPC, type Vehicle, type PhysObj, type CRecipientFilter, type CUserCmd,
@@ -53,6 +56,7 @@ const serverBindings=`
       player.SetUserGroup("admin");
       const admin = player.IsUserGroup("admin");
       const group = player.GetUserGroup;
+      print(player.IsSuperAdmin(), util.GetUserGroups()[player.SteamID()]?.group);
       player.SetObserverMode(1);
       player.Spectate(1);
       player.SetEyeAngles(Angle(0, 90, 0));
@@ -268,64 +272,73 @@ const serverBindings=`
   }
 `
 
-test("Curated GMod bindings type-check and lower getters and methods", t => {
-  const dir=fixture("bindings",serverBindings)
-  t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  const p=resolveProject(dir,{offline:true})[0]
-  const {dir:out}=build(p,{release:true})
-  const server=readFileSync(join(out,"lua/weld_bindings/server.lua"),"utf8").replace(/\s+/g," ")
+test("Curated GMod bindings type-check and lower getters and methods", (t) => {
+  const dir = fixture("bindings", serverBindings)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = resolveProject(dir, { offline: true })[0]
+  const { dir: out } = build(p, { release: true })
+  const server = readFileSync(join(out, "lua/weld_bindings/server.lua"), "utf8").replace(/\s+/g, " ")
 
   // Zero-argument getters lower to the same colon call in property and call form.
-  assert.equal((server.match(/player:Team\(\)/g)??[]).length,2)
-  assert.match(server,/player:IsAdmin\(\)/)
-  assert.match(server,/player:IsConnected\(\)/)
-  assert.match(server,/player:TimeConnected\(\)/)
-  assert.match(server,/player:GetEyeTrace\(\)/)
-  assert.match(server,/player:GetVelocity\(\)/)
-  assert.match(server,/player:EyeAngles\(\)/)
-  assert.match(server,/player:GetModel\(\)/)
-  assert.match(server,/player:WorldSpaceCenter\(\)/)
-  assert.doesNotMatch(server,/player\.(Team|IsAdmin|IsConnected|TimeConnected|GetEyeTrace|GetVelocity|EyeAngles|GetModel|WorldSpaceCenter)\b/)
+  assert.equal((server.match(/player:Team\(\)/g) ?? []).length, 2)
+  assert.match(server, /player:IsAdmin\(\)/)
+  assert.match(server, /player:IsSuperAdmin\(\)/)
+  assert.match(server, /player:IsUserGroup\("admin"\)/)
+  assert.match(server, /player:GetUserGroup\(\)/)
+  assert.match(server, /player:SetUserGroup\("admin"\)/)
+  assert.match(server, /util\.GetUserGroups\(\)/)
+  assert.doesNotMatch(server, /CAMI|PlayerHasAccess/)
+  assert.match(server, /player:IsConnected\(\)/)
+  assert.match(server, /player:TimeConnected\(\)/)
+  assert.match(server, /player:GetEyeTrace\(\)/)
+  assert.match(server, /player:GetVelocity\(\)/)
+  assert.match(server, /player:EyeAngles\(\)/)
+  assert.match(server, /player:GetModel\(\)/)
+  assert.match(server, /player:WorldSpaceCenter\(\)/)
+  assert.doesNotMatch(
+    server,
+    /player\.(Team|IsAdmin|IsConnected|TimeConnected|GetEyeTrace|GetVelocity|EyeAngles|GetModel|WorldSpaceCenter)\b/,
+  )
 
   // Parameterized methods lower to colon calls with their arguments intact.
-  assert.match(server,/player:SetTeam\(1\)/)
-  assert.match(server,/player:GiveAmmo\(30,\s*"smg1",\s*true\)/)
-  assert.match(server,/player:SetModel\("models\/props_c17\/oildrum001\.mdl"\)/)
-  assert.match(server,/player:SetColor\(Color\(255, 0, 0, 255\)\)/)
-  assert.match(server,/player:SetNWString\("key", "value"\)/)
-  assert.match(server,/player:GetNWString\("key"\)/)
-  assert.match(server,/player:GetParent\(\)/)
+  assert.match(server, /player:SetTeam\(1\)/)
+  assert.match(server, /player:GiveAmmo\(30,\s*"smg1",\s*true\)/)
+  assert.match(server, /player:SetModel\("models\/props_c17\/oildrum001\.mdl"\)/)
+  assert.match(server, /player:SetColor\(Color\(255, 0, 0, 255\)\)/)
+  assert.match(server, /player:SetNWString\("key", "value"\)/)
+  assert.match(server, /player:GetNWString\("key"\)/)
+  assert.match(server, /player:GetParent\(\)/)
   // Entity:SetBonePosition is client-only, so it is absent from the server bundle.
-  assert.doesNotMatch(server,/SetBonePosition/)
-  assert.match(server,/player:GetBonePosition\(0\)/)
-  assert.match(server,/player:GetBoneMatrix\(0\)/)
-  assert.match(server,/matrix:GetTranslation\(\)/)
+  assert.doesNotMatch(server, /SetBonePosition/)
+  assert.match(server, /player:GetBonePosition\(0\)/)
+  assert.match(server, /player:GetBoneMatrix\(0\)/)
+  assert.match(server, /matrix:GetTranslation\(\)/)
 
   // Weapon, support-object and value-type bindings.
-  assert.match(server,/weapon:GetHoldType\(\)/)
-  assert.match(server,/weapon:SetHoldType\("pistol"\)/)
-  assert.match(server,/weapon:SetClip1\(5\)/)
-  assert.match(server,/weapon:PrimaryAttack\(\)/)
-  assert.match(server,/info:GetDamageCustom\(\)/)
-  assert.match(server,/info:SetDamageForce\(force\)/)
-  assert.match(server,/npc:SetNPCState\(state\)/)
-  assert.match(server,/npc:GetEnemy\(\)/)
-  assert.match(server,/vehicle:GetWheelCount\(\)/)
-  assert.match(server,/filter:GetCount\(\)/)
-  assert.match(server,/filter:AddPAS\(Vector\(0, 0, 0\)\)/)
-  assert.match(server,/move:GetButtons\(\)/)
-  assert.match(server,/phys:GetDamping\(\)/)
-  assert.match(server,/vec:Dot\(Vector\(4, 5, 6\)\)/)
-  assert.match(server,/vec:Cross\(Vector\(4, 5, 6\)\)/)
-  assert.match(server,/vec:LengthSqr\(\)/)
-  assert.match(server,/vec:Normalize\(\)/)
-  assert.match(server,/ang:RotateAroundAxis\(\s*Vector\(0, 0, 1\), 45\s*\)/)
-  assert.match(server,/ang:IsZero\(\)/)
-  assert.match(server,/tint:ToHSV\(\)/)
-  assert.doesNotMatch(server,/__weld_/)
+  assert.match(server, /weapon:GetHoldType\(\)/)
+  assert.match(server, /weapon:SetHoldType\("pistol"\)/)
+  assert.match(server, /weapon:SetClip1\(5\)/)
+  assert.match(server, /weapon:PrimaryAttack\(\)/)
+  assert.match(server, /info:GetDamageCustom\(\)/)
+  assert.match(server, /info:SetDamageForce\(force\)/)
+  assert.match(server, /npc:SetNPCState\(state\)/)
+  assert.match(server, /npc:GetEnemy\(\)/)
+  assert.match(server, /vehicle:GetWheelCount\(\)/)
+  assert.match(server, /filter:GetCount\(\)/)
+  assert.match(server, /filter:AddPAS\(Vector\(0, 0, 0\)\)/)
+  assert.match(server, /move:GetButtons\(\)/)
+  assert.match(server, /phys:GetDamping\(\)/)
+  assert.match(server, /vec:Dot\(Vector\(4, 5, 6\)\)/)
+  assert.match(server, /vec:Cross\(Vector\(4, 5, 6\)\)/)
+  assert.match(server, /vec:LengthSqr\(\)/)
+  assert.match(server, /vec:Normalize\(\)/)
+  assert.match(server, /ang:RotateAroundAxis\(\s*Vector\(0, 0, 1\), 45\s*\)/)
+  assert.match(server, /ang:IsZero\(\)/)
+  assert.match(server, /tint:ToHSV\(\)/)
+  assert.doesNotMatch(server, /__weld_/)
 })
 
-const clientBindings=`
+const clientBindings = `
   import { Addon, Client, Hook, type Player, type Panel } from "@weld/core";
   @Client() @Addon({ name: "bindingsclient" })
   export class BindingsClient {
@@ -365,32 +378,32 @@ const clientBindings=`
   }
 `
 
-test("Client-only bindings emit in the client bundle", t => {
-  const dir=fixture("bindingsclient",clientBindings)
-  t.after(()=>rmSync(dir,{recursive:true,force:true}))
-  const p=resolveProject(dir,{offline:true})[0]
-  const {dir:out}=build(p,{release:true})
-  const client=readFileSync(join(out,"lua/weld_bindingsclient/client.lua"),"utf8").replace(/\s+/g," ")
-  const server=readFileSync(join(out,"lua/weld_bindingsclient/server.lua"),"utf8")
-  assert.match(client,/player:SetBonePosition\(\s*0,\s*Vector\(0, 0, 0\),\s*Angle\(0, 0, 0\)\s*\)/)
-  assert.match(client,/player:EyeAngles\(\)/)
-  assert.match(client,/shotgun:GetHoldType\(\)/)
-  assert.match(client,/panel:SetText\("inventory"\)/)
-  assert.match(client,/panel:IsVisible\(\)/)
-  assert.match(client,/panel:GetSize\(\)/)
-  assert.match(client,/panel:GetPos\(\)/)
-  assert.match(client,/panel:GetTooltip\(\)/)
-  assert.match(client,/panel:RequestFocus\(\)/)
-  assert.doesNotMatch(client,/__weld_/)
-  assert.doesNotMatch(server,/SetBonePosition|panel:SetText|SetVisible/)
+test("Client-only bindings emit in the client bundle", (t) => {
+  const dir = fixture("bindingsclient", clientBindings)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = resolveProject(dir, { offline: true })[0]
+  const { dir: out } = build(p, { release: true })
+  const client = readFileSync(join(out, "lua/weld_bindingsclient/client.lua"), "utf8").replace(/\s+/g, " ")
+  const server = readFileSync(join(out, "lua/weld_bindingsclient/server.lua"), "utf8")
+  assert.match(client, /player:SetBonePosition\(\s*0,\s*Vector\(0, 0, 0\),\s*Angle\(0, 0, 0\)\s*\)/)
+  assert.match(client, /player:EyeAngles\(\)/)
+  assert.match(client, /shotgun:GetHoldType\(\)/)
+  assert.match(client, /panel:SetText\("inventory"\)/)
+  assert.match(client, /panel:IsVisible\(\)/)
+  assert.match(client, /panel:GetSize\(\)/)
+  assert.match(client, /panel:GetPos\(\)/)
+  assert.match(client, /panel:GetTooltip\(\)/)
+  assert.match(client, /panel:RequestFocus\(\)/)
+  assert.doesNotMatch(client, /__weld_/)
+  assert.doesNotMatch(server, /SetBonePosition|panel:SetText|SetVisible/)
 })
 
-test("Realm tags on new accessors and methods are enforced", t => {
-  const cases: {name:string,source:string,error:RegExp}[]=[
+test("Realm tags on new accessors and methods are enforced", (t) => {
+  const cases: { name: string; source: string; error: RegExp }[] = [
     {
-      name:"server-api-client",
-      error:/Forbidden client access to server member (SetTeam|TimeConnected)/,
-      source:`
+      name: "server-api-client",
+      error: /Forbidden client access to server member (SetTeam|TimeConnected)/,
+      source: `
         import { Addon, Client, type Player } from "@weld/core";
         @Addon({ name: "bad-realm-client" })
         export class Bad {
@@ -402,9 +415,9 @@ test("Realm tags on new accessors and methods are enforced", t => {
       `,
     },
     {
-      name:"client-api-server",
-      error:/Forbidden server access to client member (SetBonePosition|SetVisible)/,
-      source:`
+      name: "client-api-server",
+      error: /Forbidden server access to client member (SetBonePosition|SetVisible)/,
+      source: `
         import { Addon, Server, type Player, type Panel } from "@weld/core";
         @Addon({ name: "bad-realm-server" })
         export class Bad {
@@ -416,10 +429,44 @@ test("Realm tags on new accessors and methods are enforced", t => {
       `,
     },
   ]
-  for(const c of cases){
-    const dir=fixture(c.name,c.source)
-    t.after(()=>rmSync(dir,{recursive:true,force:true}))
-    const p=resolveProject(dir,{offline:true})[0]
-    assert.throws(()=>build(p,{check:true}),c.error)
+  for (const c of cases) {
+    const dir = fixture(c.name, c.source)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    assert.throws(() => build(p, { check: true }), c.error)
+  }
+})
+
+test("native user groups require a missing SteamID check and stay server-only", (t) => {
+  const cases = [
+    {
+      realm: "Server",
+      body: 'print(util.GetUserGroups()["STEAM_0:1:99"].group)',
+      error: /possibly 'undefined'/,
+    },
+    {
+      realm: "Client",
+      body: "print(util.GetUserGroups())",
+      error: /Forbidden client access to server.*GetUserGroups/,
+    },
+    {
+      realm: "Client",
+      body: 'ply.SetUserGroup("admin")',
+      error: /Forbidden client access to server.*SetUserGroup/,
+    },
+  ]
+  for (const { realm, body, error } of cases) {
+    const dir = fixture(
+      "usergroups",
+      `
+      import { Addon, ${realm}, type Player } from "@weld/core"
+      @Addon({ name: "groups" })
+      export class Groups {
+        @${realm}() run(ply: Player) { ${body} }
+      }
+    `,
+    )
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    assert.throws(() => build(resolveProject(dir, { offline: true })[0], { check: true }), error)
   }
 })

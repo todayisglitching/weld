@@ -145,9 +145,11 @@ const fixtureSource = `
 `
 
 function fixture(name: string, source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "weld bindings11 "))
-    mkdirSync(join(dir, "src"))
-    writeFileSync(join(dir, "Weld.toml"), `[package]
+  const dir = mkdtempSync(join(tmpdir(), "weld bindings11 "))
+  mkdirSync(join(dir, "src"))
+  writeFileSync(
+    join(dir, "Weld.toml"),
+    `[package]
 name = "${name}"
 version = "0.1.0"
 type = "addon"
@@ -155,109 +157,116 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
-`)
-    writeFileSync(join(dir, "src/index.ts"), source)
-    return dir
+`,
+  )
+  writeFileSync(join(dir, "src/index.ts"), source)
+  return dir
 }
 
-test("roadmap 1.1 bindings type-check, lower per realm and execute under Lua 5.1/LuaJIT", t => {
-    const dir = fixture("bindings-1-1", fixtureSource)
-    t.after(() => rmSync(dir, { recursive: true, force: true }))
-    const p = resolveProject(dir, { offline: true })[0]
-    const { dir: out } = build(p, { release: true })
-    const serverPath = join(out, "lua/weld_bindings-1-1/server.lua")
-    const clientPath = join(out, "lua/weld_bindings-1-1/client.lua")
-    const server = readFileSync(serverPath, "utf8").replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")")
-    const client = readFileSync(clientPath, "utf8").replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")")
+test("roadmap 1.1 bindings type-check, lower per realm and execute under Lua 5.1/LuaJIT", (t) => {
+  const dir = fixture("bindings-1-1", fixtureSource)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = resolveProject(dir, { offline: true })[0]
+  const { dir: out } = build(p, { release: true })
+  const serverPath = join(out, "lua/weld_bindings-1-1/server.lua")
+  const clientPath = join(out, "lua/weld_bindings-1-1/client.lua")
+  const server = readFileSync(serverPath, "utf8")
+    .replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")")
+  const client = readFileSync(clientPath, "utf8")
+    .replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")")
 
-    assert.match(server, /team\.SetUp\(1, "Blue", Color\(0, 0, 255\)\)/)
-    assert.match(server, /team\.GetName\(1\)/)
-    assert.match(server, /game\.ConsoleCommand\("echo hello"\)/)
-    assert.match(server, /game\.SetTimeScale\(1\)/)
-    assert.match(server, /ents\.Create\("prop_physics"\)/)
-    assert.match(server, /ents\.FindInSphere\(Vector\(0, 0, 0\), 100\)/)
-    assert.match(server, /player\.GetBySteamID64\("76561197960265728"\)/)
-    assert.match(server, /player\.GetBots\(\)/)
-    assert.match(server, /string\.Explode\(",", "a,b"\)/)
-    assert.match(server, /string\.StartsWith\("hello", "he"\)/)
-    assert.match(server, /table\.HasValue\(\{1, 2\}, 2\)/)
-    assert.match(server, /math\.Clamp\(5, 0, 1\)/)
-    assert.match(server, /os\.date\("%Y"\)/)
-    assert.match(server, /sql\.Query\("SELECT 1"\)/)
-    assert.match(server, /sql\.QueryRow\("SELECT 1"\)/)
-    assert.match(server, /util\.IsInWorld\(Vector\(0, 0, 0\)\)/)
-    assert.match(server, /util\.SHA256\("hi"\)/)
-    assert.doesNotMatch(server, /http\.Fetch|http\.Post|cookie\.Set/)
-    assert.match(client, /http\.Fetch\("https:\/\/example\.com\/fetch"/)
-    assert.match(client, /http\.Post\("https:\/\/example\.com\/post", \{key = "value"\}/)
-    assert.match(client, /HTTP\(\{/)
-    assert.match(client, /cookie\.Set\("key", "value"\)/)
-    assert.match(client, /cookie\.GetNumber\("num", 7\)/)
-    assert.doesNotMatch(client, /sql\.Query|team\.SetUp|util\.IsInWorld/)
+  assert.match(server, /team\.SetUp\(1, "Blue", Color\(0, 0, 255\)\)/)
+  assert.match(server, /team\.GetName\(1\)/)
+  assert.match(server, /game\.ConsoleCommand\("echo hello"\)/)
+  assert.match(server, /game\.SetTimeScale\(1\)/)
+  assert.match(server, /ents\.Create\("prop_physics"\)/)
+  assert.match(server, /ents\.FindInSphere\(Vector\(0, 0, 0\), 100\)/)
+  assert.match(server, /player\.GetBySteamID64\("76561197960265728"\)/)
+  assert.match(server, /player\.GetBots\(\)/)
+  assert.match(server, /string\.Explode\(",", "a,b"\)/)
+  assert.match(server, /string\.StartsWith\("hello", "he"\)/)
+  assert.match(server, /table\.HasValue\(\{1, 2\}, 2\)/)
+  assert.match(server, /math\.Clamp\(5, 0, 1\)/)
+  assert.match(server, /os\.date\("%Y"\)/)
+  assert.match(server, /sql\.Query\("SELECT 1"\)/)
+  assert.match(server, /sql\.QueryRow\("SELECT 1"\)/)
+  assert.match(server, /util\.IsInWorld\(Vector\(0, 0, 0\)\)/)
+  assert.match(server, /util\.SHA256\("hi"\)/)
+  assert.doesNotMatch(server, /http\.Fetch|http\.Post|cookie\.Set/)
+  assert.match(client, /http\.Fetch\("https:\/\/example\.com\/fetch"/)
+  assert.match(client, /http\.Post\("https:\/\/example\.com\/post", \{key = "value"\}/)
+  assert.match(client, /HTTP\(\{/)
+  assert.match(client, /cookie\.Set\("key", "value"\)/)
+  assert.match(client, /cookie\.GetNumber\("num", 7\)/)
+  assert.doesNotMatch(client, /sql\.Query|team\.SetUp|util\.IsInWorld/)
 
-    // luac5.1 -p when available (build also performs this check).
-    const syntax = spawnSync("luac5.1", ["-p", serverPath, clientPath], { encoding: "utf8" })
-    if ((syntax.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") {
-        assert.equal(syntax.status, 0, `${syntax.stderr}\\n${syntax.stdout}`)
+  // luac5.1 -p when available (build also performs this check).
+  const syntax = spawnSync("luac5.1", ["-p", serverPath, clientPath], { encoding: "utf8" })
+  if ((syntax.error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") {
+    assert.equal(syntax.status, 0, `${syntax.stderr}\\n${syntax.stdout}`)
+  }
+
+  const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
+  let ran = 0
+  for (const lua of interpreters) {
+    const result = spawnSync(lua, ["tests/bindings-1-1.lua", dir], { encoding: "utf8" })
+    if (result.error) {
+      if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
+      throw result.error
     }
-
-    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
-    let ran = 0
-    for (const lua of interpreters) {
-        const result = spawnSync(lua, ["tests/bindings-1-1.lua", dir], { encoding: "utf8" })
-        if (result.error) {
-            if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
-            throw result.error
-        }
-        assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
-        assert.match(result.stdout, /BINDINGS_1_1_LUA_OK/)
-        ran++
-    }
-    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the bindings probe")
+    assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
+    assert.match(result.stdout, /BINDINGS_1_1_LUA_OK/)
+    ran++
+  }
+  assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the bindings probe")
 })
 
-test("roadmap 1.1 server-only bindings are enforced in client code", t => {
-    const cases: { name: string; source: string }[] = [
-        {
-            name: "game-console-command-client",
-            source: `
+test("roadmap 1.1 server-only bindings are enforced in client code", (t) => {
+  const cases: { name: string; source: string }[] = [
+    {
+      name: "game-console-command-client",
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-game-client" })
               export class Bad {
                 @Client() run() { game.ConsoleCommand("echo bad") }
               }
             `,
-        },
-        {
-            name: "ents-create-client",
-            source: `
+    },
+    {
+      name: "ents-create-client",
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-ents-client" })
               export class Bad {
                 @Client() run() { ents.Create("prop_physics") }
               }
             `,
-        },
-        {
-            name: "util-isinworld-client",
-            source: `
+    },
+    {
+      name: "util-isinworld-client",
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-util-client" })
               export class Bad {
                 @Client() run() { util.IsInWorld(Vector(0, 0, 0)) }
               }
             `,
-        },
-    ]
-    for (const c of cases) {
-        const dir = fixture(c.name, c.source)
-        t.after(() => rmSync(dir, { recursive: true, force: true }))
-        const p = resolveProject(dir, { offline: true })[0]
-        assert.throws(() => build(p, { check: true }), /Forbidden client access to server member/)
-    }
+    },
+  ]
+  for (const c of cases) {
+    const dir = fixture(c.name, c.source)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    assert.throws(() => build(p, { check: true }), /Forbidden client access to server member/)
+  }
 })
 
 test("native declarations stay an ambient script without top-level imports or exports", () => {
-    const source = readFileSync(resolve("packages/core/native.d.ts"), "utf8")
-    assert.doesNotMatch(source, /^(?:import|export)\b/m)
+  const source = readFileSync(resolve("packages/core/native.d.ts"), "utf8")
+  assert.doesNotMatch(source, /^(?:import|export)\b/m)
 })

@@ -86,8 +86,7 @@ wish list.
 2. **The shared entry produces two expected realm warnings.** Importing
    `./server/game` and `./client/hud` from the shared entry causes
    `W-SIDE-EFFECT-DROPPED` for the opposite realm in each bundle. The behavior
-   is documented and correct, but it is the only warning output from a
-   clean build/check. A multi-file gamemode has no warning-free way to say
+   is documented and correct. A multi-file gamemode has no warning-free way to say
    "these are my two realm entry points" today.
 3. **ConVar creation needs reload-conscious boilerplate.** Because engine
    ConVars outlive a Lua state and the docs warn that a reload can re-run the
@@ -96,18 +95,13 @@ wish list.
    write the same small helper.
 4. **The client guard is real but has less headroom than the source suggests.**
    The release client bundle for this small HUD, panel and receiver is
-   53,248 bytes after the 1.2 size pass (48,528 bytes at 1.0), against the
+   53,349 bytes after the 1.2 size pass and runtime fixes (48,528 bytes at 1.0), against the
    64,000-byte guard. The embedded runtime and bootstrap take a large share;
    the budget is not a concern for this example, but a larger client feature
    would require splitting. No attempt was made to hide or raise the guard.
-5. **The Derma callback documentation drifted from observed behavior.**
-   `docs/bindings.md` says assigning `button.DoClick = ...` emits the advisory
-   `W-METHOD-VALUE` warning. In this build the warning was not emitted, which
-   matches the explicit regression test
-   (`tests/warnings.test.ts`: "Assigning a panel callback such as DoClick does
-   not warn as a method value"). The example keeps the engine callback style
-   and does not claim a warning. Only `docs/dogfooding.md` records this; the
-   bindings doc was left untouched because this task's file scope is limited.
+5. **Root panels require cleanup.** The HUD creates a frame directly with
+   `vgui.Create`, so Weld reports `W-PANEL-UNTRACKED`. The HUD removes it in
+   `onStop`. Assigning `button.DoClick` does not trigger `W-METHOD-VALUE`.
 
 ## Fixes made in the example
 
@@ -131,8 +125,8 @@ Run from the repository root:
 node --test tests/examples.test.ts
 ```
 
-Result: **2 tests pass, 0 fail**. This runs the real compiler check for every
-example, including `arena`, and for every template.
+Result: **3 tests pass, 0 fail**. This runs the real compiler check for every
+example, including `arena`, every template and marked documentation snippets.
 
 Run from `examples/arena`:
 
@@ -142,13 +136,12 @@ node ../../bin/weld.mjs build --release
 ```
 
 Result: check succeeds; release build writes `dist/arena`. The client bundle is
-**53,248 bytes** after the 1.2 size pass (2026-12-27; 48,528 bytes at 1.0), under the 64,000-byte guard. The generated client bundle has
+**53,349 bytes** after the 1.2 size pass and runtime fixes (2026-12-27; 48,528 bytes at 1.0), under the 64,000-byte guard. The generated client bundle has
 no `ArenaState`, `CreateConVar` or `PlayerDeath` markers, and the server bundle
 does not contain the client HUD/panel code.
 
-The build/check output contains exactly the two expected
-`W-SIDE-EFFECT-DROPPED` warnings described above. No TypeScript errors or
-other compiler warnings were produced.
+Both commands report two `W-SIDE-EFFECT-DROPPED` warnings and one
+`W-PANEL-UNTRACKED` warning for the root frame.
 
 ## Deliberately left out
 

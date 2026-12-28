@@ -2,9 +2,12 @@
 // the descriptor lualib into every bundle that mentions Screen. A two-level
 // Lua metatable gives the same live `Screen.width`/`height` values without it.
 // Keeping the outer __index a table preserves TSTL static inheritance.
-declare function setmetatable<T extends object>(target: T, metatable: {
-  __index?: ((target: T, key: string) => unknown) | object
-}): T
+declare function setmetatable<T extends object>(
+  target: T,
+  metatable: {
+    __index?: ((target: T, key: string) => unknown) | object
+  },
+): T
 
 function screenIndex(_target: unknown, key: string) {
   if (key === "width") return ScrW()

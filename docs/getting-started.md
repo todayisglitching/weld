@@ -18,8 +18,8 @@ configured addons directory. Each failed check prints a concrete fix and makes
 the command exit with status 1.
 
 TypeScript builds always work without Garry's Mod. A Lua interpreter is needed
-for `weld test`, standalone Lua checks and benchmarks; `luac5.1` is used
-automatically when present to syntax-check generated files.
+for `weld test`, standalone Lua checks and benchmarks. Install `luac5.1` or
+`luajit` for `weld check` and release builds.
 
 ## 2. Create a project
 
@@ -59,6 +59,7 @@ Rename that file or delete the generated one before running a Weld command.
 
 The default entry shows the intended style:
 
+<!-- weld-check -->
 ```ts
 import { Addon, Hook, Logger, Server, type Player } from "@weld/core"
 
@@ -79,7 +80,7 @@ registered automatically; `@Server` and `@Client` select code for a realm. The
 generated Lua registers the hook with a namespaced ID, owns its lifetime and
 cleans it up on shutdown or re-initialisation.
 
-Weld 0.4 types 267 GMod hooks; see [hooks.md](hooks.md) for the full list,
+Weld types 267 GMod hooks; see [hooks.md](hooks.md) for the full list,
 argument signatures and realm restrictions. Hooks whose engine signature returns
 multiple values return `multi(...)` from `@weld/core`; `@Hook` and `Hooks.add`
 unpack it into separate Lua return values, and returning nothing stays passive.
@@ -116,8 +117,8 @@ dist/my-addon/
     weld_my-addon/server.lua
 ```
 
-The autorun file sends only `client.lua` to clients with `AddCSLuaFile` and
-includes `server.lua` on the server. `client.lua` and `server.lua` are two
+The autorun file sends `client.lua` and any additional parts such as
+`client_2.lua` with `AddCSLuaFile`. It includes `server.lua` on the server. `client.lua` and `server.lua` are two
 independent bundles; server implementations are not present in the client
 file. A gamemode project builds `gamemodes/<name>/`, while a library has no
 loader and is compiled into the projects that import it.
@@ -199,7 +200,13 @@ Put files under `src/client/`, `src/server/` or `src/shared/`, or use the
 `.client.ts`, `.server.ts` and `.shared.ts` suffixes. A shared source file can
 contain a class with realm-specific methods:
 
+<!-- weld-check -->
 ```ts
+import { Addon, Client, Hook, Server, Shared, type Player } from "@weld/core"
+import { Draw } from "@weld/drawing"
+
+const white = Color(255, 255, 255)
+
 @Addon({ name: "Example" })
 export class Example {
   @Server()
@@ -211,7 +218,7 @@ export class Example {
   @Client()
   @Hook("HUDPaint")
   drawHUD() {
-    Draw.text("Hello", 20, 20, Color(255, 255, 255))
+    Draw.text("Hello", 20, 20, white)
   }
 
   @Shared()
@@ -229,7 +236,9 @@ unsupported constructs are in [realms.md](realms.md).
 
 Typed messages are declared once in a shared module:
 
+<!-- weld-check -->
 ```ts
+import { Addon, Client, Command, Server } from "@weld/core"
 import { Network } from "@weld/network"
 
 export const Buy = Network.message("buy", {
@@ -237,13 +246,22 @@ export const Buy = Network.message("buy", {
   amount: Network.uint(8),
 })
 
-// client
-Buy.sendToServer({ itemId: "crowbar", amount: 1 })
+@Addon({ name: "Shop" })
+export class Shop {
+  @Client()
+  @Command("shop_buy")
+  buy() {
+    Buy.sendToServer({ itemId: "crowbar", amount: 1 })
+  }
 
-// server
-Buy.onServer((player, data) => {
-  // validate game state; data is typed
-})
+  @Server()
+  onStart() {
+    Buy.onServer((player, data) => {
+      if (!player.Alive() || data.itemId !== "crowbar" || data.amount !== 1) return
+      player.chat("Request received.")
+    })
+  }
+}
 ```
 
 The schema is compiled into field order and bit sizes; JSON and `net.WriteTable`

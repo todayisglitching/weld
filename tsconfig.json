@@ -15,6 +15,7 @@
     "tests/**/*.ts"
   ],
   "exclude": [
-    "tests/acceptance/fixtures"
+    "tests/acceptance/fixtures",
+    "tests/acceptance/universal/*/src"
   ]
 }

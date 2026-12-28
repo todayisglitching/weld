@@ -1,6 +1,6 @@
 # Typed GMod hooks
 
-Weld 0.4 types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
+Weld types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
 Garry's Mod Wiki (`GM:*` pages, retrieved 2026-12-24) and then curated. Hooks marked
 `@client` or `@server` are also enforced by the compiler in explicit client/server code.
 All other hooks are shared and may be registered in either realm.

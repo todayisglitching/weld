@@ -84,7 +84,17 @@ util = {
         return 1
     end,
 }
+local function bitsOf(entries)
+    local total = 0
+    for _, entry in ipairs(entries) do total = total + entry.bits end
+    return total
+end
+
 net = {
+    BytesLeft = function()
+        local bits = bitsOf(incoming) + 6
+        return math.ceil(bits / 8), bits
+    end,
     Start = function(name)
         channel = name
         captured = {}
@@ -94,14 +104,14 @@ net = {
     WriteData = function(value, size) record("data", size * 8, value) end,
     WriteFloat = function(value) record("float", 32, value) end,
     WriteBool = function(value) record("bool", 1, value) end,
-    WriteVector = function(value) record("vector", 54, value) end,
-    WriteAngle = function(value) record("angle", 54, value) end,
+    WriteVector = function(value) record("vector", 3, value) end,
+    WriteAngle = function(value) record("angle", 69, value) end,
     ReadUInt = function(bits) return shift("uint", bits) end,
     ReadData = function(size) return shift("data", size * 8) end,
     ReadFloat = function() return shift("float", 32) end,
     ReadBool = function() return shift("bool", 1) end,
-    ReadVector = function() return shift("vector", 54) end,
-    ReadAngle = function() return shift("angle", 54) end,
+    ReadVector = function() return shift("vector", 3) end,
+    ReadAngle = function() return shift("angle", 69) end,
     SendToServer = function() sent = true end,
     Send = function() end,
     Receive = function(name, fn) receivers[name] = fn end,
@@ -118,12 +128,6 @@ end
 local function flush()
     for _, fn in ipairs(queue) do fn() end
     queue = {}
-end
-
-local function bitsOf(entries)
-    local total = 0
-    for _, entry in ipairs(entries) do total = total + entry.bits end
-    return total
 end
 
 -- Client realm: the @Command sends the message.
@@ -166,6 +170,6 @@ for _, value in ipairs(output) do
     if value:find("GOT ", 1, true) then line = value end
 end
 assert(line, "receiver did not log a GOT line")
-assert(line:find("GOT 1.5 T 1,2,3 4,5,6 1,2,3 a| 101", 1, true),
+assert(line:find("GOT 1.5 T 0,0,0 4.5,5.5,6.5 1,2,3 a| 101 9 T", 1, true),
     "unexpected decoded payload: " .. line)
 print("NETWORK_V2_LUA_OK")

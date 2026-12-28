@@ -112,9 +112,11 @@ const probe = `
 `
 
 function fixture(name: string, source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "weld api "))
-    mkdirSync(join(dir, "src"))
-    writeFileSync(join(dir, "Weld.toml"), `[package]
+  const dir = mkdtempSync(join(tmpdir(), "weld api "))
+  mkdirSync(join(dir, "src"))
+  writeFileSync(
+    join(dir, "Weld.toml"),
+    `[package]
 name = "${name}"
 version = "0.1.0"
 type = "addon"
@@ -122,124 +124,128 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
-`)
-    writeFileSync(join(dir, "src/index.ts"), source)
-    return dir
+`,
+  )
+  writeFileSync(join(dir, "src/index.ts"), source)
+  return dir
 }
 
-test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", t => {
-    const dir = fixture("api-probe", probe)
-    t.after(() => rmSync(dir, { recursive: true, force: true }))
-    execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], {
-        cwd: dir, stdio: ["ignore", "pipe", "pipe"],
-    })
-    const server = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/server.lua"), "utf8")
-    const client = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/client.lua"), "utf8")
+test("everyday API bindings lower per realm and execute under Lua 5.1/LuaJIT", (t) => {
+  const dir = fixture("api-probe", probe)
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  execFileSync(process.execPath, [resolve("bin/weld.mjs"), "build", "--release"], {
+    cwd: dir,
+    stdio: ["ignore", "pipe", "pipe"],
+  })
+  const server = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/server.lua"), "utf8")
+  const client = readFileSync(join(dir, "dist/api-probe/lua/weld_api-probe/client.lua"), "utf8")
 
-    // Server realm keeps only server-side API calls.
-    assert.match(server, /CreateConVar\(/)
-    assert.match(server, /GetConVar\("weld_api_value"\)/)
-    assert.ok(server.includes('local files, dirs = file.Find("*.json", "DATA", "nameasc")'))
-    assert.match(server, /util\.TraceLine\(/)
-    assert.match(server, /util\.TraceHull\(/)
-    assert.match(server, /util\.TraceEntity\(/)
-    assert.match(server, /sound\.Play\(/)
-    assert.match(server, /timer\.Adjust\(/)
-    assert.doesNotMatch(server, /vgui\.Create|sound\.PlayFile|CreateClientConVar/)
-    // Client realm keeps only client-side API calls and typed Derma calls.
-    assert.match(client, /vgui\.Create\("DFrame"\)/)
-    assert.match(client, /vgui\.Register\(/)
-    assert.match(client, /Init = function\(self\)/)
-    assert.match(client, /Paint = function\(self, width, height\)/)
-    assert.match(client, /frame:Dock\(FILL\)/)
-    assert.match(client, /CreateClientConVar\(/)
-    assert.match(client, /sound\.PlayFile\(/)
-    assert.match(client, /ispanel\(frame\)/)
-    assert.doesNotMatch(client, /CreateConVar\(|file\.Read|util\.TraceLine|timer\.Adjust/)
+  // Server realm keeps only server-side API calls.
+  assert.match(server, /CreateConVar\(/)
+  assert.match(server, /GetConVar\("weld_api_value"\)/)
+  assert.ok(server.includes('local files, dirs = file.Find("*.json", "DATA", "nameasc")'))
+  assert.match(server, /util\.TraceLine\(/)
+  assert.match(server, /util\.TraceHull\(/)
+  assert.match(server, /util\.TraceEntity\(/)
+  assert.match(server, /sound\.Play\(/)
+  assert.match(server, /timer\.Adjust\(/)
+  assert.doesNotMatch(server, /vgui\.Create|sound\.PlayFile|CreateClientConVar/)
+  // Client realm keeps only client-side API calls and typed Derma calls.
+  assert.match(client, /vgui\.Create\("DFrame"\)/)
+  assert.match(client, /vgui\.Register\(/)
+  assert.match(client, /Init = function\(self\)/)
+  assert.match(client, /Paint = function\(self, width, height\)/)
+  assert.match(client, /frame:Dock\(FILL\)/)
+  assert.match(client, /CreateClientConVar\(/)
+  assert.match(client, /sound\.PlayFile\(/)
+  assert.match(client, /ispanel\(frame\)/)
+  assert.doesNotMatch(client, /CreateConVar\(|file\.Read|util\.TraceLine|timer\.Adjust/)
 
-    const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
-    let ran = 0
-    for (const lua of interpreters) {
-        const result = spawnSync(lua, ["tests/api.lua", dir], { encoding: "utf8" })
-        if (result.error) {
-            if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
-            throw result.error
-        }
-        assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
-        assert.match(result.stdout, /API_LUA_OK/)
-        ran++
+  const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
+  let ran = 0
+  for (const lua of interpreters) {
+    const result = spawnSync(lua, ["tests/api.lua", dir], { encoding: "utf8" })
+    if (result.error) {
+      if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
+      throw result.error
     }
-    assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the API probe")
+    assert.equal(result.status, 0, `${lua}: ${result.stderr}\\n${result.stdout}`)
+    assert.match(result.stdout, /API_LUA_OK/)
+    ran++
+  }
+  assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the API probe")
 })
 
-test("realm tags on everyday API bindings are enforced", t => {
-    const cases: { name: string; source: string; error: RegExp }[] = [
-        {
-            name: "server-convar-on-client",
-            error: /Forbidden client access to server member/,
-            source: `
+test("realm tags on everyday API bindings are enforced", (t) => {
+  const cases: { name: string; source: string; error: RegExp }[] = [
+    {
+      name: "server-convar-on-client",
+      error: /Forbidden client access to server member/,
+      source: `
               import { Addon, Client } from "@weld/core";
               @Addon({ name: "bad-convar" })
               export class Bad {
                 @Client() run() { CreateConVar("bad_realm", "1") }
               }
             `,
-        },
-        {
-            name: "vgui-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "vgui-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-vgui" })
               export class Bad {
                 @Server() run() { const frame = vgui.Create("DFrame"); frame.SetTitle("bad") }
               }
             `,
-        },
-        {
-            name: "dock-constant-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "dock-constant-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-dock" })
               export class Bad {
                 @Server() run() { print(FILL) }
               }
             `,
-        },
-        {
-            name: "sound-file-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "sound-file-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-sound" })
               export class Bad {
                 @Server() run() { sound.PlayFile("sound/test.wav") }
               }
             `,
-        },
-        {
-            name: "client-convar-on-server",
-            error: /Forbidden server access to client member/,
-            source: `
+    },
+    {
+      name: "client-convar-on-server",
+      error: /Forbidden server access to client member/,
+      source: `
               import { Addon, Server } from "@weld/core";
               @Addon({ name: "bad-client-convar" })
               export class Bad {
                 @Server() run() { CreateClientConVar("bad_client_realm", "1") }
               }
             `,
-        },
-    ]
-    for (const c of cases) {
-        const dir = fixture(c.name, c.source)
-        t.after(() => rmSync(dir, { recursive: true, force: true }))
-        const p = resolveProject(dir, { offline: true })[0]
-        assert.throws(() => build(p, { check: true }), c.error)
-    }
+    },
+  ]
+  for (const c of cases) {
+    const dir = fixture(c.name, c.source)
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const p = resolveProject(dir, { offline: true })[0]
+    assert.throws(() => build(p, { check: true }), c.error)
+  }
 })
 
-test("everyday API declarations match the engine's return and argument shapes", t => {
-    const dir = fixture("api-shapes", `
+test("everyday API declarations match the engine's return and argument shapes", (t) => {
+  const dir = fixture(
+    "api-shapes",
+    `
       import { Addon, Client, Server, type DFrame } from "@weld/core"
       @Addon({ name: "api shapes" })
       export class ApiShapes {
@@ -268,8 +274,9 @@ test("everyday API declarations match the engine's return and argument shapes", 
           print(definition)
         }
       }
-    `)
-    t.after(() => rmSync(dir, { recursive: true, force: true }))
-    const p = resolveProject(dir, { offline: true })[0]
-    assert.doesNotThrow(() => build(p, { check: true }))
+    `,
+  )
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const p = resolveProject(dir, { offline: true })[0]
+  assert.doesNotThrow(() => build(p, { check: true }))
 })

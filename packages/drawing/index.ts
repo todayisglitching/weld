@@ -99,7 +99,10 @@ export function Font(_family: string, _size: number, _weight?: number): Property
  * generated wrapper passes the local player and the singleton `Ui`.
  * @client
  */
-export function HudPaint(_options?: { alive?: boolean; layer?: "paint" | "paintBackground" }): MethodDecorator {
+export function HudPaint(_options?: {
+  alive?: boolean
+  layer?: "paint" | "paintBackground"
+}): MethodDecorator {
   return noop
 }
 
@@ -194,7 +197,7 @@ export function resetUi() {
  */
 export function px(n: number) {
   ensureUiScale()
-  const rounded = Math.round(n * uiScale / 2) * 2
+  const rounded = Math.round((n * uiScale) / 2) * 2
   return Math.max(8, Math.min(128, rounded))
 }
 
@@ -292,9 +295,24 @@ export interface Ui {
   at(anchor: Anchor, dx?: number, dy?: number): void
   box(x: number, y: number, width: number, height: number, color: ReadonlyColor, radius?: number): void
   line(x1: number, y1: number, x2: number, y2: number, color: ReadonlyColor): void
-  image(material: MaterialHandle, x: number, y: number, width: number, height: number, color?: ReadonlyColor): void
+  image(
+    material: MaterialHandle,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color?: ReadonlyColor,
+  ): void
   text(value: string, x: number, y: number, color: ReadonlyColor, font: FontId, align?: Align): void
-  bar(x: number, y: number, width: number, height: number, fraction: number, foreground: ReadonlyColor, background: ReadonlyColor): void
+  bar(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    fraction: number,
+    foreground: ReadonlyColor,
+    background: ReadonlyColor,
+  ): void
   textWidth(value: string, font: FontId): number
   textHeight(font: FontId): number
   smooth(from: number, to: number, speed?: number): number
@@ -311,15 +329,36 @@ const ui = {
     let x = 0
     let y = 0
     switch (anchor) {
-      case Anchor.Top: x = width / 2; break
-      case Anchor.TopRight: x = width; break
-      case Anchor.Left: y = height / 2; break
-      case Anchor.Center: x = width / 2; y = height / 2; break
-      case Anchor.Right: x = width; y = height / 2; break
-      case Anchor.BottomLeft: y = height; break
-      case Anchor.Bottom: x = width / 2; y = height; break
-      case Anchor.BottomRight: x = width; y = height; break
-      default: break
+      case Anchor.Top:
+        x = width / 2
+        break
+      case Anchor.TopRight:
+        x = width
+        break
+      case Anchor.Left:
+        y = height / 2
+        break
+      case Anchor.Center:
+        x = width / 2
+        y = height / 2
+        break
+      case Anchor.Right:
+        x = width
+        y = height / 2
+        break
+      case Anchor.BottomLeft:
+        y = height
+        break
+      case Anchor.Bottom:
+        x = width / 2
+        y = height
+        break
+      case Anchor.BottomRight:
+        x = width
+        y = height
+        break
+      default:
+        break
     }
     uiOriginX = x + dx
     uiOriginY = y + dy
@@ -342,7 +381,14 @@ const ui = {
     surface.SetDrawColor(color.r, color.g, color.b, color.a)
     surface.DrawLine((uiOriginX + x1) * s, (uiOriginY + y1) * s, (uiOriginX + x2) * s, (uiOriginY + y2) * s)
   },
-  image(material: MaterialHandle, x: number, y: number, width: number, height: number, color?: ReadonlyColor) {
+  image(
+    material: MaterialHandle,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color?: ReadonlyColor,
+  ) {
     const s = currentUiScale()
     if (color) surface.SetDrawColor(color.r, color.g, color.b, color.a)
     else surface.SetDrawColor(255, 255, 255, 255)
@@ -353,7 +399,15 @@ const ui = {
     const s = currentUiScale()
     draw.SimpleText(value, font, (uiOriginX + x) * s, (uiOriginY + y) * s, color, align, 0)
   },
-  bar(x: number, y: number, width: number, height: number, fraction: number, foreground: ReadonlyColor, background: ReadonlyColor) {
+  bar(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    fraction: number,
+    foreground: ReadonlyColor,
+    background: ReadonlyColor,
+  ) {
     const s = currentUiScale()
     const sx = (uiOriginX + x) * s
     const sy = (uiOriginY + y) * s

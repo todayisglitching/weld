@@ -163,7 +163,7 @@ for _, start in ipairs(camStarts) do
 end
 assert(scales[1] == 0.1 and scales[2] == 0.05 or scales[1] == 0.05 and scales[2] == 0.1,
     "surface scales were not constant width / pixels.x")
-assert(#camIgnoreZ == 2 and camIgnoreZ[1] == true and camIgnoreZ[2] == false,
+assert(#camIgnoreZ == 4 and camIgnoreZ[1] and not camIgnoreZ[2] and camIgnoreZ[3] and not camIgnoreZ[4],
     "ignoreZ was not set and restored around the surface")
 assert(#drawRects == 1 and drawRects[1].x == 5 and drawRects[1].y == 5 and
     drawRects[1].w == 10 and drawRects[1].h == 10,
@@ -187,7 +187,7 @@ event("HUDPaint")
 print = console
 assert(hasLine("HUD 1920 1080"), "Ui state was not restored after the surface hook")
 
--- Dev error recovery: paint errors still close the surface and cam stack.
+-- Error recovery: paint errors still close the surface and cam stack.
 camStarts, camEnds, camIgnoreZ = {}, {}, {}
 commands["surface_fail"]()
 resetOutput()
@@ -196,12 +196,12 @@ print = console
 assert(not ok, "the broken surface should report its paint error")
 assert(tostring(err):find("surface paint failed", 1, true), "unexpected surface error: " .. tostring(err))
 assert(#camStarts == #camEnds and #camStarts >= 1,
-    "dev error recovery left Start3D2D/End3D2D unbalanced")
+    "error recovery left Start3D2D/End3D2D unbalanced")
 local trueCount, falseCount = 0, 0
 for _, flag in ipairs(camIgnoreZ) do
     if flag then trueCount = trueCount + 1 else falseCount = falseCount + 1 end
 end
-assert(trueCount == falseCount, "dev error recovery left IgnoreZ enabled")
+assert(trueCount > 0 and trueCount == falseCount, "error recovery left IgnoreZ enabled")
 resetOutput()
 event("HUDPaint")
 print = console

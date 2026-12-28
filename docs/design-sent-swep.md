@@ -1,7 +1,7 @@
 # Design: scripted entities (SENT) and weapons (SWEP)
 
 Status: **approved by the owner (2026-12-25), all six decisions in §11 as recommended**.
-Implementation is in progress for 0.5 step 4. Decisions marked **[approve]**
+Implemented in 0.5. Decisions marked **[approve]**
 below were approved as written; recommendations are in bold.
 
 ## 1. Goal
@@ -21,6 +21,7 @@ No ABI change, no `Weld.toml` change and no change to existing decorators.
 
 ## 2. Public API
 
+<!-- weld-check -->
 ```ts
 import { Sent, WeldEntity, Logger, Server, Client, type Player } from "@weld/core"
 
@@ -52,8 +53,9 @@ export class Crate extends WeldEntity {
 }
 ```
 
+<!-- weld-check -->
 ```ts
-import { Swep, WeldWeapon } from "@weld/core"
+import { Server, Swep, WeldWeapon } from "@weld/core"
 
 @Swep({ name: "weapon_weld_blaster", base: "weapon_base" })
 export class Blaster extends WeldWeapon {
@@ -62,12 +64,12 @@ export class Blaster extends WeldWeapon {
   ViewModel = "models/weapons/v_pistol.mdl"
   WorldModel = "models/weapons/w_pistol.mdl"
 
-  Primary = { Ammo = "none", ClipSize = 8, DefaultClip = 8, Automatic = false }
+  Primary = { Ammo: "none", ClipSize: 8, DefaultClip: 8, Automatic: false }
 
   @Server()
   PrimaryAttack() {
     const owner = this.GetOwner()
-    if (!IsValid(owner)) return
+    if (!IsValid(owner) || this.Clip1 <= 0) return
     this.SendWeaponAnim(0)
     this.SetClip1(this.Clip1 - 1)
     this.SetNextPrimaryFire(CurTime() + 0.2)

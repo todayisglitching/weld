@@ -1,8 +1,9 @@
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
-import { stringify } from 'smol-toml'
-import semver from 'semver'
-import { checkout, gitSource, type Checkout } from './git.ts'
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { relative, resolve } from "node:path"
+import { stringify } from "smol-toml"
+import semver from "semver"
+import { sdkDescriptor } from "./sdk.ts"
+import { checkout, gitSource, type Checkout } from "./git.ts"
 import {
   atomicWrite,
   below,
@@ -13,21 +14,19 @@ import {
   validateName,
   workspace,
   type Project,
-} from './manifest.ts'
+} from "./manifest.ts"
 
-export { readProject, validateName, projectDirs, type Project } from './manifest.ts'
+export { readProject, validateName, projectDirs, type Project } from "./manifest.ts"
 interface Options {
   locked?: boolean
   offline?: boolean
   update?: boolean
 }
-const sdk = /^(?:weld-|@weld\/)(?:core|network|drawing|bindings|ui)$/
-const sdkVersion = '0.1.0'
-const rel = (dir: string, file: string) => relative(dir, file).replaceAll('\\', '/') || '.'
+const rel = (dir: string, file: string) => relative(dir, file).replaceAll("\\", "/") || "."
 
 function rangeCheck(name: string, range: string, version: string) {
   // Cargo treats bare version requirements as caret ranges.
-  const req = /^\d+(\.\d+){0,2}([-+][a-zA-Z0-9.+-]+)?$/.test(range) ? '^' + range : range
+  const req = /^\d+(\.\d+){0,2}([-+][a-zA-Z0-9.+-]+)?$/.test(range) ? "^" + range : range
   if (!semver.validRange(req)) throw Error(`${name}: invalid version requirement ${range}`)
   if (!semver.satisfies(version, req))
     throw Error(`${name}: version conflict. Required ${range}, found ${version}`)
@@ -38,16 +37,16 @@ function registryError(name: string): never {
 }
 
 function getPins(lock: string): Record<string, unknown> {
-  const data = table(JSON.parse(lock), 'Weld.lock')
-  if (data.format !== 1) throw Error('Unsupported Weld.lock format')
-  return table(data.git, 'Weld.lock git')
+  const data = table(JSON.parse(lock), "Weld.lock")
+  if (data.format !== 1) throw Error("Unsupported Weld.lock format")
+  return table(data.git, "Weld.lock git")
 }
 
 export function resolveProject(dir: string, opts: Options = {}): Project[] {
-  if (opts.locked && opts.update) throw Error('Cannot update with --locked')
+  if (opts.locked && opts.update) throw Error("Cannot update with --locked")
   const { root, dirs } = workspace(dir)
-  const lockFile = resolve(root, 'Weld.lock')
-  const old = existsSync(lockFile) ? readFileSync(lockFile, 'utf8') : ''
+  const lockFile = resolve(root, "Weld.lock")
+  const old = existsSync(lockFile) ? readFileSync(lockFile, "utf8") : ""
   if (opts.locked && !old) throw Error(`Missing ${lockFile} with --locked`)
   const pins = old && !opts.update ? getPins(old) : {}
   const git: Record<string, string> = Object.create(null)
@@ -66,7 +65,7 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
       if (parent && dir !== parent.dir && !below(parent.dir, dir))
         throw Error(`Path dependency escapes Git checkout: ${path}`)
       const cycle = stack.find((item) => item.dir === dir)
-      if (cycle) throw Error('Dependency cycle: ' + [...stack, cycle].map((p) => p.name).join(' -> '))
+      if (cycle) throw Error("Dependency cycle: " + [...stack, cycle].map((p) => p.name).join(" -> "))
       const known = packages.get(dir)
       if (known) return known
       const data = manifest(dir)
@@ -82,36 +81,37 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
       stack.push(project)
       packages.set(dir, project)
       byName.set(name, project)
-      const deps = table(data.dependencies ?? {}, 'dependencies')
+      const deps = table(data.dependencies ?? {}, "dependencies")
       const edges: Record<string, unknown> = Object.create(null)
       for (const id of Object.keys(deps).sort()) {
         const spec = deps[id]
-        if (sdk.test(id)) {
+        const builtin = sdkDescriptor(id)
+        if (builtin) {
           const range = stringField(spec, id)
-          rangeCheck(id, range, sdkVersion)
-          edges[id] = { range, version: sdkVersion }
+          rangeCheck(id, range, builtin.version)
+          edges[id] = { range, version: builtin.version }
           continue
         }
         validateName(id)
-        if (typeof spec === 'string') registryError(id)
-        const dep = table(spec, 'dependencies.' + id)
+        if (typeof spec === "string") registryError(id)
+        const dep = table(spec, "dependencies." + id)
         if (
           (dep.git === undefined) === (dep.path === undefined) ||
           (dep.rev !== undefined && dep.git === undefined)
         )
           throw Error(`${id}: choose path or git. rev requires git.`)
-        const range = dep.version === undefined ? undefined : stringField(dep.version, id + '.version')
+        const range = dep.version === undefined ? undefined : stringField(dep.version, id + ".version")
         let child: Project
         if (dep.path !== undefined) {
-          child = visit(resolve(dir, stringField(dep.path, id + '.path')), parent)
+          child = visit(resolve(dir, stringField(dep.path, id + ".path")), parent)
           edges[id] = { range, path: rel(dir, child.dir) }
         } else {
-          const { source, origin } = gitSource(root, dir, stringField(dep.git, id + '.git'), !!parent)
-          const rev = stringField(dep.rev ?? 'HEAD', id + '.rev')
+          const { source, origin } = gitSource(root, dir, stringField(dep.git, id + ".git"), !!parent)
+          const rev = stringField(dep.rev ?? "HEAD", id + ".rev")
           const key = JSON.stringify([source, rev])
           const pin = git[key] ?? pins[key]
           if (opts.locked && !pin) throw Error(`${id}: Weld.lock needs updating with --locked`)
-          if (pin !== undefined && (typeof pin !== 'string' || (/^[a-f0-9]{40}$/.test(rev) && rev !== pin)))
+          if (pin !== undefined && (typeof pin !== "string" || (/^[a-f0-9]{40}$/.test(rev) && rev !== pin)))
             throw Error(`${id}: invalid Git pin in Weld.lock`)
           const tree = checkout(source, origin, rev, pin, opts.offline)
           git[key] = tree.commit
@@ -119,7 +119,7 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
           edges[id] = { range, source, rev }
         }
         if (child.name !== id) throw Error(`Expected dependency ${id}, found package ${child.name}`)
-        if (child.type !== 'library' && child.type !== 'plugin')
+        if (child.type !== "library" && child.type !== "plugin")
           throw Error(`${id}: dependencies must be libraries or plugins`)
         if (range) rangeCheck(id, range, child.version)
         project.dependencies[id] = child
@@ -133,9 +133,9 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
     return project
   })
   if (new Set(resolved.map((pkg) => pkg.name)).size !== resolved.length)
-    throw Error('Duplicate workspace package name')
-  const next = JSON.stringify({ format: 1, git, members }, null, 2) + '\n'
-  if (old.replaceAll('\r\n', '\n') !== next) {
+    throw Error("Duplicate workspace package name")
+  const next = JSON.stringify({ format: 1, git, members }, null, 2) + "\n"
+  if (old.replaceAll("\r\n", "\n") !== next) {
     if (opts.locked) throw Error(`${lockFile} needs updating with --locked. Run weld install.`)
     atomicWrite(lockFile, next)
   }
@@ -149,38 +149,39 @@ interface EditOptions extends Options {
 }
 export function editDependency(
   dir: string,
-  action: 'add' | 'remove',
+  action: "add" | "remove",
   spec: string,
   opts: EditOptions = {},
 ): void {
-  if (opts.locked) throw Error('Cannot edit dependencies with --locked')
-  const file = resolve(dir, 'Weld.toml')
-  const original = readFileSync(file, 'utf8')
+  if (opts.locked) throw Error("Cannot edit dependencies with --locked")
+  const file = resolve(dir, "Weld.toml")
+  const original = readFileSync(file, "utf8")
   const data = manifest(dir)
   readProject(dir, data)
-  const deps = table(data.dependencies ?? {}, 'dependencies')
-  if (action === 'remove') {
+  const deps = table(data.dependencies ?? {}, "dependencies")
+  if (action === "remove") {
     if (!Object.hasOwn(deps, spec)) throw Error(`No dependency named ${spec}`)
     delete deps[spec]
   } else {
     if (opts.rev && !opts.git && !/^(https|file):\/\//.test(spec))
-      throw Error('--rev requires a Git URL or --git')
+      throw Error("--rev requires a Git URL or --git")
     let name = opts.name ?? spec
     let value: unknown
+    const builtin = sdkDescriptor(spec)
     if (opts.git || /^(https|file):\/\//.test(spec)) {
       const url = opts.git ?? spec
       const { source, origin } = gitSource(dir, dir, url, false)
       if (!opts.git && !opts.name) {
-        const tree = checkout(source, origin, opts.rev ?? 'HEAD', undefined, opts.offline)
+        const tree = checkout(source, origin, opts.rev ?? "HEAD", undefined, opts.offline)
         name = readProject(tree.dir).name
       }
       validateName(name)
       value = opts.rev ? { git: url, rev: opts.rev } : { git: url }
-    } else if (sdk.test(spec)) {
-      value = '0.1'
+    } else if (builtin) {
+      value = builtin.version.split(".").slice(0, 2).join(".")
     } else {
       const path = resolve(dir, spec)
-      if (!existsSync(path) && !spec.includes('/') && !spec.includes('\\')) registryError(spec)
+      if (!existsSync(path) && !spec.includes("/") && !spec.includes("\\")) registryError(spec)
       name = opts.name ?? readProject(path).name
       validateName(name)
       value = { path: rel(dir, path) }

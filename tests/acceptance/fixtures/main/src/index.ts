@@ -1,13 +1,22 @@
 import {
-  Addon, Command, Hook, Inject, Logger, Optional, Server, Service, Timers,
-  multi, type HookMultiReturn, type Player,
+  Addon,
+  Command,
+  Hook,
+  Inject,
+  Logger,
+  Optional,
+  Server,
+  Service,
+  Timers,
+  multi,
+  type HookMultiReturn,
+  type Player,
 } from "@weld/core"
 import { Network } from "@weld/network"
 import type { AccC } from "weld-acc-a-c"
 import "./entities"
 
-// `ents` is a GMod global that Weld does not bind; type just what the
-// acceptance command needs. `this: void` keeps the dot-call lowering.
+// Include the custom SENT fields used by the acceptance command.
 interface AnyEnt {
   Durability: number
   PrintName: string
@@ -53,7 +62,9 @@ export class Acceptance {
 
   @Server()
   @Command("weld_acc_ping")
-  ping() { Logger.info("ACC_COMMAND __ACC_RUN__") }
+  ping() {
+    Logger.info("ACC_COMMAND __ACC_RUN__")
+  }
 
   @Server()
   @Command("weld_acc_api")
@@ -63,8 +74,7 @@ export class Acceptance {
     // persistent server.vdf entries behind. The FCVAR_ARCHIVE value itself is
     // checked by the ACC_FCVAR line below.
     const convarName = "weld_acc_" + run
-    const cv = CreateConVar(convarName, "7", FCVAR_REPLICATED + FCVAR_NOTIFY,
-      "Weld acceptance", 0, 10)
+    const cv = CreateConVar(convarName, "7", FCVAR_REPLICATED + FCVAR_NOTIFY, "Weld acceptance", 0, 10)
     cv.SetInt(3)
     const value = cv.GetInt()
     const number = GetConVarNumber(convarName, 0)
@@ -73,7 +83,9 @@ export class Acceptance {
     const json = util.TableToJSON({ run: run, value: value })
     const parsed = util.JSONToTable<{ run: string; value: number }>(json ?? "{}")
     const trace = util.TraceLine({
-      start: Vector(0, 0, 0), endpos: Vector(0, 0, 100), ignoreworld: false,
+      start: Vector(0, 0, 0),
+      endpos: Vector(0, 0, 100),
+      ignoreworld: false,
     })
 
     const fileName = "weld_acc_" + run + ".json"
@@ -85,7 +97,11 @@ export class Acceptance {
 
     sound.Play("ambient/water/water_1.wav", Vector(0, 0, 0), 50, 100, 1)
     sound.Add({
-      name: "weld_acc_sound_" + run, channel: 0, volume: 0.5, level: 75, pitch: 100,
+      name: "weld_acc_sound_" + run,
+      channel: 0,
+      volume: 0.5,
+      level: 75,
+      pitch: 100,
       sound: "sound/weld/acceptance.wav",
     })
 
@@ -95,24 +111,80 @@ export class Acceptance {
     const reps = timer.RepsLeft(timerId)
     timer.Remove(timerId)
 
-    Logger.info("ACC_API __ACC_RUN__ " + value + " " + number + " " + flags + " "
-      + (parsed !== undefined && parsed.value === 3 ? "json-ok" : "json-bad") + " "
-      + (trace.Hit ? "hit" : "miss") + " " + (written ? "w" : "w-fail") + " "
-      + (read === json ? "r" : "r-fail") + " " + (exists ? "e" : "e-fail") + " "
-      + (gone ? "gone" : "notgone") + " " + reps)
-    Logger.info("ACC_FCVAR __ACC_RUN__ " + FCVAR_NONE + " " + FCVAR_UNREGISTERED + " "
-      + FCVAR_GAMEDLL + " " + FCVAR_CLIENTDLL + " " + FCVAR_PROTECTED + " " + FCVAR_SPONLY + " "
-      + FCVAR_ARCHIVE + " " + FCVAR_NOTIFY + " " + FCVAR_USERINFO + " " + FCVAR_PRINTABLEONLY + " "
-      + FCVAR_UNLOGGED + " " + FCVAR_NEVER_AS_STRING + " " + FCVAR_REPLICATED + " " + FCVAR_CHEAT + " "
-      + FCVAR_DEMO + " " + FCVAR_DONTRECORD + " " + FCVAR_NOT_CONNECTED + " " + FCVAR_ARCHIVE_XBOX + " "
-      + FCVAR_SERVER_CAN_EXECUTE + " " + FCVAR_SERVER_CANNOT_QUERY + " " + FCVAR_CLIENTCMD_CAN_EXECUTE)
+    Logger.info(
+      "ACC_API __ACC_RUN__ " +
+        value +
+        " " +
+        number +
+        " " +
+        flags +
+        " " +
+        (parsed !== undefined && parsed.value === 3 ? "json-ok" : "json-bad") +
+        " " +
+        (trace.Hit ? "hit" : "miss") +
+        " " +
+        (written ? "w" : "w-fail") +
+        " " +
+        (read === json ? "r" : "r-fail") +
+        " " +
+        (exists ? "e" : "e-fail") +
+        " " +
+        (gone ? "gone" : "notgone") +
+        " " +
+        reps,
+    )
+    Logger.info(
+      "ACC_FCVAR __ACC_RUN__ " +
+        FCVAR_NONE +
+        " " +
+        FCVAR_UNREGISTERED +
+        " " +
+        FCVAR_GAMEDLL +
+        " " +
+        FCVAR_CLIENTDLL +
+        " " +
+        FCVAR_PROTECTED +
+        " " +
+        FCVAR_SPONLY +
+        " " +
+        FCVAR_ARCHIVE +
+        " " +
+        FCVAR_NOTIFY +
+        " " +
+        FCVAR_USERINFO +
+        " " +
+        FCVAR_PRINTABLEONLY +
+        " " +
+        FCVAR_UNLOGGED +
+        " " +
+        FCVAR_NEVER_AS_STRING +
+        " " +
+        FCVAR_REPLICATED +
+        " " +
+        FCVAR_CHEAT +
+        " " +
+        FCVAR_DEMO +
+        " " +
+        FCVAR_DONTRECORD +
+        " " +
+        FCVAR_NOT_CONNECTED +
+        " " +
+        FCVAR_ARCHIVE_XBOX +
+        " " +
+        FCVAR_SERVER_CAN_EXECUTE +
+        " " +
+        FCVAR_SERVER_CANNOT_QUERY +
+        " " +
+        FCVAR_CLIENTCMD_CAN_EXECUTE,
+    )
   }
 
   @Server()
   @Command("weld_acc_entities")
   entities() {
     const run = "__ACC_RUN__"
-    const bot = player.GetAll()[0] as unknown as AnyEnt
+    const bot = player.GetBots()[0] as unknown as AnyEnt
+    if (!bot || !bot.IsValid()) return
     // SENT: the engine builds the entity from the registered table.
     const crate = ents.Create("weld_acc_crate")
     let sent = "sent-nil"
@@ -125,8 +197,8 @@ export class Acceptance {
       const uses = crate.GetNWInt("uses", -1)
       const cls = crate.GetClass()
       crate.Remove()
-      sent = (valid ? "valid" : "invalid") + " " + cls + " " + durability + " " + printName.length
-        + " " + uses
+      sent =
+        (valid ? "valid" : "invalid") + " " + cls + " " + durability + " " + printName.length + " " + uses
     }
     // SWEP: give it to the bot, fire it, read state back, then strip it.
     bot.Give("weapon_weld_acc_gun")
@@ -159,7 +231,10 @@ export class Acceptance {
   @Server()
   @Hook("CheckPassword")
   checkPassword(
-    _steamID64: string, _ipAddress: string, _svPassword: string, _clPassword: string,
+    _steamID64: string,
+    _ipAddress: string,
+    _svPassword: string,
+    _clPassword: string,
     name: string,
   ): HookMultiReturn<[boolean, string]> {
     Logger.info("ACC_MULTI __ACC_RUN__ " + name)

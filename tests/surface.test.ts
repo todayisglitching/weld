@@ -9,9 +9,11 @@ import { build } from "../packages/compiler/index.ts"
 import { resolveProject } from "../packages/package-manager/index.ts"
 
 function project(source: string) {
-    const dir = mkdtempSync(join(tmpdir(), "weld surface "))
-    mkdirSync(join(dir, "src"), { recursive: true })
-    writeFileSync(join(dir, "Weld.toml"), `[package]
+  const dir = mkdtempSync(join(tmpdir(), "weld surface "))
+  mkdirSync(join(dir, "src"), { recursive: true })
+  writeFileSync(
+    join(dir, "Weld.toml"),
+    `[package]
 name = "surfacetest"
 version = "0.1.0"
 type = "addon"
@@ -19,18 +21,19 @@ entry = "src/index.ts"
 
 [dependencies]
 weld-core = "0.1"
-`)
-    writeFileSync(join(dir, "src/index.ts"), source)
-    return dir
+`,
+  )
+  writeFileSync(join(dir, "src/index.ts"), source)
+  return dir
 }
 
 function analyzed(source: string, release = false) {
-    const dir = project(source)
-    try {
-        return analyze(resolveProject(dir, { offline: true })[0], { release })
-    } finally {
-        rmSync(dir, { recursive: true, force: true })
-    }
+  const dir = project(source)
+  try {
+    return analyze(resolveProject(dir, { offline: true })[0], { release })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 const fixtureSource = `
@@ -59,7 +62,7 @@ const fixtureSource = `
   }
 
   @Client()
-  @Surface3D({ pixels: [100, 50], width: 5, maxDistance: 100, face: "world" })
+  @Surface3D({ pixels: [100, 50], width: 5, maxDistance: 100, face: "world", ignoreZ: true })
   export class BrokenSign {
     origin(): Vector | undefined { return NEAR }
     angles(): Angle { return Angle(0, 0, 0) }
@@ -104,86 +107,117 @@ const fixtureSource = `
 `
 
 test("Surface3D lowers hooks, culling, orientation, fonts and dev/release safety", () => {
-    const dev = analyzed(fixtureSource)
-    const release = analyzed(fixtureSource, true)
-    assert.match(dev.client.init, /PostDrawTranslucentRenderables/)
-    assert.match(dev.client.init, /PostDrawOpaqueRenderables/)
-    assert.match(dev.client.init, /__weldSurfaceInstance/)
-    assert.match(dev.client.init, /pos:DistToSqr\(eye\) > 10000/)
-    assert.match(dev.client.init, /cam\.Start3D2D\(pos, ang, 0\.1\)/)
-    assert.match(dev.client.init, /cam\.Start3D2D\(pos, ang, 0\.05\)/)
-    assert.match(dev.client.init, /cam\.IgnoreZ\(true\)/)
-    assert.match(dev.client.init, /cam\.IgnoreZ\(false\)/)
-    assert.match(dev.client.init, /exports\.__weldBeginSurfaceUi\(400, 200\)/)
-    assert.match(dev.client.init, /exports\.__weldEndSurfaceUi\(\)/)
-    assert.match(dev.client.init, /exports\.__weldFonts\.get\("Roboto", exports\.__weldPx\(40\), 800\)/)
-    assert.match(dev.client.init, /OnScreenSizeChanged/)
-    assert.match(dev.client.init, /local ok, err = pcall\(s0\.paint, s0, exports\.__weldUi\)/)
-    assert.match(dev.client.init, /if not ok then error\(err, 0\) end/)
-    assert.match(release.client.init, /s0:paint\(exports\.__weldUi\)/)
-    assert.doesNotMatch(release.client.init, /pcall\(function\(\) s0:paint/)
-    assert.doesNotMatch(dev.server.init, /__weldSurfaceInstance|PostDrawTranslucentRenderables|__weldUi/)
-    const sourcePaths = Object.values(dev.client.sources).map(file => file.replaceAll("\\", "/"))
-    assert.equal(sourcePaths.some(file => file.endsWith("packages/ui/index.ts")), false)
-    assert.equal(sourcePaths.some(file => file.endsWith("packages/drawing/index.ts")), true)
+  const dev = analyzed(fixtureSource)
+  const release = analyzed(fixtureSource, true)
+  assert.match(dev.client.init, /PostDrawTranslucentRenderables/)
+  assert.match(dev.client.init, /PostDrawOpaqueRenderables/)
+  assert.match(dev.client.init, /__weldSurfaceInstance/)
+  assert.match(dev.client.init, /pos:DistToSqr\(eye\) > 10000/)
+  assert.match(dev.client.init, /cam\.Start3D2D\(pos, ang, 0\.1\)/)
+  assert.match(dev.client.init, /cam\.Start3D2D\(pos, ang, 0\.05\)/)
+  assert.match(dev.client.init, /cam\.IgnoreZ\(true\)/)
+  assert.match(dev.client.init, /cam\.IgnoreZ\(false\)/)
+  assert.match(dev.client.init, /exports\.__weldBeginSurfaceUi\(400, 200\)/)
+  assert.match(dev.client.init, /exports\.__weldEndSurfaceUi\(\)/)
+  assert.match(dev.client.init, /exports\.__weldFonts\.get\("Roboto", exports\.__weldPx\(40\), 800\)/)
+  assert.match(dev.client.init, /OnScreenSizeChanged/)
+  assert.match(dev.client.init, /local ok, err = pcall\(s0\.paint, s0, exports\.__weldUi\)/)
+  assert.match(dev.client.init, /if not ok then error\(err, 0\) end/)
+  assert.equal(release.client.init, dev.client.init)
+  assert.doesNotMatch(release.client.init, /pcall\(function\(\) s0:paint/)
+  assert.doesNotMatch(dev.server.init, /__weldSurfaceInstance|PostDrawTranslucentRenderables|__weldUi/)
+  const sourcePaths = Object.values(dev.client.sources).map((file) => file.replaceAll("\\", "/"))
+  assert.equal(
+    sourcePaths.some((file) => file.endsWith("packages/ui/index.ts")),
+    false,
+  )
+  assert.equal(
+    sourcePaths.some((file) => file.endsWith("packages/drawing/index.ts")),
+    true,
+  )
 
-    const cases: [string, string, RegExp][] = [
-        ["non-literal options", `import { Client } from "@weld/core"
+  const cases: [string, string, RegExp][] = [
+    [
+      "non-literal options",
+      `import { Client } from "@weld/core"
             import { Surface3D } from "@weld/ui"
             const options = { pixels: [10, 10], width: 1 }
             @Client() @Surface3D(options) export class A {
                 origin() { return Vector(0, 0, 0) } angles() { return Angle() } paint() {}
             }
-        `, /E-UI-ARG-LITERAL.*inline options object/],
-        ["bad pixels", `import { Client } from "@weld/core"
+        `,
+      /E-UI-ARG-LITERAL.*inline options object/,
+    ],
+    [
+      "bad pixels",
+      `import { Client } from "@weld/core"
             import { Surface3D } from "@weld/ui"
             @Client() @Surface3D({ pixels: [10], width: 1 }) export class A {
                 origin() { return Vector(0, 0, 0) } angles() { return Angle() } paint() {}
             }
-        `, /E-UI-ARG-LITERAL.*pixels/],
-        ["bad face", `import { Client } from "@weld/core"
+        `,
+      /E-UI-ARG-LITERAL.*pixels/,
+    ],
+    [
+      "bad face",
+      `import { Client } from "@weld/core"
             import { Surface3D } from "@weld/ui"
             @Client() @Surface3D({ pixels: [10, 10], width: 1, face: "nope" }) export class A {
                 origin() { return Vector(0, 0, 0) } angles() { return Angle() } paint() {}
             }
-        `, /E-UI-ARG-LITERAL.*face/],
-        ["missing angles", `import { Client } from "@weld/core"
+        `,
+      /E-UI-ARG-LITERAL.*face/,
+    ],
+    [
+      "missing angles",
+      `import { Client } from "@weld/core"
             import { Surface3D } from "@weld/ui"
             @Client() @Surface3D({ pixels: [10, 10], width: 1 }) export class A {
                 origin() { return Vector(0, 0, 0) } paint() {}
             }
-        `, /E-UI-ARG-LITERAL.*require origin/],
-        ["non-client surface", `import { Surface3D } from "@weld/ui"
+        `,
+      /E-UI-ARG-LITERAL.*require origin/,
+    ],
+    [
+      "non-client surface",
+      `import { Surface3D } from "@weld/ui"
             @Surface3D({ pixels: [10, 10], width: 1 }) export class A {
                 origin() { return Vector(0, 0, 0) } angles() { return Angle() } paint() {}
             }
-        `, /E-UI-REALM/],
-        ["surface plus addon", `import { Addon, Client } from "@weld/core"
+        `,
+      /E-UI-REALM/,
+    ],
+    [
+      "surface plus addon",
+      `import { Addon, Client } from "@weld/core"
             import { Surface3D } from "@weld/ui"
             @Client() @Addon({ name: "x" }) @Surface3D({ pixels: [10, 10], width: 1 }) export class A {
                 origin() { return Vector(0, 0, 0) } angles() { return Angle() } paint() {}
             }
-        `, /E-UI-ARG-LITERAL.*cannot also be @Addon/],
-    ]
-    for (const [name, source, pattern] of cases) assert.throws(() => analyzed(source), pattern, name)
+        `,
+      /E-UI-ARG-LITERAL.*cannot also be @Addon/,
+    ],
+  ]
+  for (const [name, source, pattern] of cases) assert.throws(() => analyzed(source), pattern, name)
 })
 
-test("Surface3D draws, culls, recovers errors and restores Ui state in the mock engine", t => {
+for (const release of [false, true])
+  test(`Surface3D restores Ui and camera on errors (release=${release})`, (t) => {
     const dir = project(fixtureSource)
     t.after(() => rmSync(dir, { recursive: true, force: true }))
     const p = resolveProject(dir, { offline: true })[0]
-    build(p)
+    build(p, { release })
     const interpreters = process.env.WELD_LUA ? [process.env.WELD_LUA] : ["lua5.1", "luajit"]
     let ran = 0
     for (const lua of interpreters) {
-        const result = spawnSync(lua, ["tests/surface.lua", dir], { encoding: "utf8" })
-        if (result.error) {
-            if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
-            throw result.error
-        }
-        assert.equal(result.status, 0, `${lua}: ${result.stderr}\n${result.stdout}`)
-        assert.match(result.stdout, /SURFACE_LUA_OK/)
-        ran++
+      const result = spawnSync(lua, ["tests/surface.lua", dir], { encoding: "utf8" })
+      if (result.error) {
+        if ((result.error as NodeJS.ErrnoException).code === "ENOENT") continue
+        throw result.error
+      }
+      assert.equal(result.status, 0, `${lua}: ${result.stderr}\n${result.stdout}`)
+      assert.match(result.stdout, /SURFACE_LUA_OK/)
+      ran++
     }
     assert.ok(ran, "Install lua5.1 or luajit, or set WELD_LUA, to run the Surface3D probe")
-})
+  })

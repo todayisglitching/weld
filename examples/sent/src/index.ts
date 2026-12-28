@@ -32,5 +32,7 @@ export class Crate extends WeldEntity {
 // file does by being the entry itself.
 @Addon({ name: "sent example" })
 export class SentExample {
-  onStart() { Logger.info("weld_example_crate registered") }
+  onStart() {
+    Logger.info("weld_example_crate registered")
+  }
 }

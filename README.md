@@ -1,17 +1,33 @@
-# Weld 1.0 — TypeScript for Garry's Mod
+# Weld 2.0 — TypeScript for Garry's Mod
+
+[English guides](website/index.md) · [Руководства на русском](website/ru/index.md)
+
+## Documentation site
+
+From the checkout run `pnpm --dir website install --frozen-lockfile` once.
+Use `pnpm docs:dev` for live editing or `pnpm docs:build` followed by
+`pnpm docs:preview` for the static site at `http://localhost:4173/weld/`.
+Keep the English and Russian page names and example includes paired.
+The Documentation workflow builds on pushes and pull requests. Only a
+default-branch push or manual run on that branch publishes to GitHub Pages.
+The published paths are `/weld/` and `/weld/ru/`.
+
+## Overview
 
 Weld compiles a TypeScript project into an ordinary, self-contained Garry's Mod
-addon. The server and client receive separate GLua bundles; players and server
+addon. Weld is independent of every gamemode, including DarkRP. The base compiler
+and CLI require no managed runtime; decorators and libraries are optional.
+The server and client receive separate GLua bundles; players and server
 owners do not need Node.js, TypeScript, a custom interpreter or any engine
 modification. Node.js is only a build-time tool.
 
-This is the Weld 1.0 release: the first stability release. It freezes the
-public decorator, manifest, CLI, generated-layout and plugin-ABI 2 surfaces and
-adds the developer-experience work from the 0.6-1.0 roadmap: Lua-to-TypeScript
-error mapping (`weld map-error`), safe `addon.json` metadata, a warning policy
-(`--warnings-as-errors`), tree-shaken runtime sections, a publishable package
-and a dogfooding gamemode example. The Russian quick start for Arch Linux and
-Zed is in [README.ru.md](README.ru.md).
+The CLI version is 2.0.0. This release focuses on an independent
+TypeScript→GLua compiler and Cargo-style CLI: native projects have no
+mandatory SDK/runtime, while managed decorators and libraries remain
+opt-in. The 1.0 manifest/output and managed ABI 2 compatibility contracts
+remain intact for existing projects. See [2.0 release notes](docs/release-notes-2.0.md),
+[roadmap](docs/roadmap.md) and [Russian quick start](README.ru.md).
+
 
 ## What is in the box
 
@@ -37,7 +53,7 @@ Zed is in [README.ru.md](README.ru.md).
   dependencies; optional cycles fall back to registration sequence. The
   runtime accepts an optional fifth argument so older four-argument bundles
   keep legacy behavior. Required-dependency semantics and diagnostics are
-  unchanged. Weld 0.4 emits only ABI 2; plugins compiled with Weld 0.2
+  unchanged. Weld emits only ABI 2; plugins compiled with Weld 0.2
   (ABI 1) must be rebuilt, while 0.3 ABI 2 bundles keep the same ABI.
 - 267 typed GMod hooks from the GMod Wiki (2D/3D rendering, player, entity,
   weapon, vehicle, chat, input, networking, gamemode and menu events), with
@@ -64,7 +80,7 @@ Zed is in [README.ru.md](README.ru.md).
   such as `GetBonePosition`, `GetDamping`, `ToHSV` and `Panel:GetSize` use
   TSTL multi-return tuple types.
 - Binary typed networking over `net` with validation, per-sender rate limits,
-  direction checks and range bounds. Weld 0.4 specializes generated readers
+  direction checks and range bounds. Weld specializes generated readers
   and writers for common small schemas while retaining every bound and
   rate-limit check.
 - `Signal` uses an in-place fast path outside emits and copy-on-write during
@@ -75,7 +91,7 @@ Zed is in [README.ru.md](README.ru.md).
   `rgb`/`rgba`, typed `@Panel` Derma windows with tracked cleanup in
   `@weld/ui`, and class-level `@Surface3D` rendering with culling, billboard
   orientation and balanced 3D2D calls.
-- Fifteen buildable examples, four project templates, Zed/VS Code-friendly
+- Sixteen buildable examples, five project templates, Zed/VS Code-friendly
   generated settings, tests, benchmarks and documentation.
 
 ## Requirements
@@ -83,7 +99,7 @@ Zed is in [README.ru.md](README.ru.md).
 - Node.js 22.18 or newer (verified with 22.18.0 and 26.13.1)
 - pnpm (tested with 12.23.0)
 - Git, for Git dependencies
-- Lua 5.1 or LuaJIT for `weld test`, Lua syntax checks and benchmarks
+- Lua 5.1 or LuaJIT for tests and benchmarks. `weld check` and release builds require `luac5.1` or `luajit`.
 - Garry's Mod for in-game validation
 
 No dependency is needed at runtime inside Garry's Mod.
@@ -107,7 +123,7 @@ The package is also publishable/installable from a tarball:
 
 ```sh
 npm pack            # or pnpm pack; prepack builds the compiled CLI layout
-npm install -g weld-gmod-1.0.0.tgz
+npm install -g weld-gmod-2.0.0.tgz
 weld --version
 ```
 
@@ -124,15 +140,23 @@ Weld sources.
 ## First addon
 
 ```sh
-weld new my-addon
+weld new my-addon --sdk
 cd my-addon
 weld build --release
 ```
+
+For a minimal native addon with no SDK dependency, just use `weld new my-addon`
+(without `--sdk`). It compiles normal TypeScript and native GLua calls;
+no managed lifecycle is added unless the code uses it. Add only the libraries
+you need with `weld add weld-network`, `weld add weld-ui`, etc.; newly scaffolded
+projects require these dependencies to be declared. Native hooks/timers retain
+the engine's lifecycle; use optional managed helpers for automatic teardown.
 
 The generated project contains `Weld.toml`, `src/index.ts`, `tsconfig.json`
 and `.zed/settings.json`/`.zed/tasks.json`. The default entry is a typed
 server hook:
 
+<!-- weld-check -->
 ```ts
 import { Addon, Hook, Logger, Server, type Player } from "@weld/core"
 
@@ -190,20 +214,19 @@ project has no addon loader and is bundled into projects that depend on it.
 
 Open the generated project in Zed (`zed .`). Zed ships TypeScript support via
 vtsls; the generated `tsconfig.json` maps `@weld/core`, `@weld/network`,
-`@weld/drawing` and every direct dependency (including `@weld/ui`), so completion, go-to-definition
+`@weld/store`, `@weld/drawing` and every direct dependency (including `@weld/ui`), so completion, go-to-definition
 and diagnostics work without hand editing. Zed's Prettier integration provides
 formatting. The generated `.zed/tasks.json` has Build, Dev, Check and Test
 tasks that call `weld` with the worktree root as the working directory. Use
-the tasks after `weld` is installed on `PATH` (see above). Standard VS Code
-also works because the generated `tsconfig.json` is an ordinary TypeScript
-project.
+the tasks after `weld` is installed on `PATH` (see above). VS Code uses the same TypeScript project. New workspaces include
+`.vscode/tasks.json` with the same four tasks. Existing tasks are preserved.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `weld new <name> [--type addon\|gamemode\|library\|plugin]` | Create a project |
-| `weld init [--name <name>] [--type <type>]` | Add Weld to an existing directory |
+| `weld new <name> [--type addon\|gamemode\|library\|plugin] [--sdk]` | Create a project |
+| `weld init [--name <name>] [--type <type>] [--sdk]` | Add Weld to an existing directory |
 | `weld add <path\|url> [--git <url>] [--rev <rev>]` | Add a path or Git dependency |
 | `weld remove <name>` | Remove a dependency |
 | `weld install` | Resolve and lock; build and deploy when an addons path is set |
@@ -241,7 +264,9 @@ Every example builds together with `pnpm examples` from the repository root:
 | [swep](examples/swep/src/index.ts) | A weapon with server `PrimaryAttack`, clip state and fire rate |
 | [config](examples/config/src/index.ts) | A replicated ConVar plus JSON config persisted in the data folder |
 | [net-v2](examples/net-v2/src/index.ts) | Networking v2: float, bool, Vector, Angle and a bounded array |
-| [derma-panel](examples/derma-panel/src/index.ts) | Typed `@Panel` Derma window with list, progress, text entry, tracked cleanup and a `@Surface3D` sign |
+| [inventory](website/inventory.md) | `weld_f4` opens jobs and model previews. Earn a salary and spend it in the SQLite shop in `weld_inventory`. |
+| [derma-panel](examples/derma-panel/src/index.ts) | Typed `@Panel` Derma window, virtual job list, live/128-row stress scoreboard, tracked cleanup and a `@Surface3D` sign |
+| [toolbox](examples/toolbox/src/index.ts) | Multi-file addon with automatic client splitting |
 | [arena](examples/arena/src/index.ts) | A dogfooding gamemode: round state, DI, ConVars, commands, networking v2, HUD and a Derma panel |
 
 The Economy/Shop pair is two independently built addons. Install both addon
@@ -249,7 +274,7 @@ folders, or install Shop alone to see graceful degradation without Economy.
 
 ## Validation status
 
-- 175 automated tests pass (`pnpm test`). The suite covers compiler and realm
+- Run `pnpm test` to verify the checkout. The suite covers compiler and realm
   analysis, realm markers in emitted GLua, HUD lowering and runtime allocation,
   Derma panel registration and mock-engine cleanup, Surface3D hooks/culling/
   error recovery, Surface3D and Derma mock-Lua execution,
@@ -276,35 +301,17 @@ folders, or install Shop alone to see graceful degradation without Economy.
   `node_modules`), `tests/package.test.ts` checks the tarball and compiled CLI,
   and a temporary-prefix install was verified with `weld new` and
   `weld build --release`.
-- Server-side live checks passed on a LinuxGSM Docker Compose Garry's Mod
-  server (map `gm_construct`, sandbox, port 27015). The Weld 0.5 run used
-  the repeatable `pnpm acceptance` stand: it builds a temporary workspace with
-  three independently built plugin providers, deploys them under temporary
-  `weld-acc-*` names in reverse load order, restarts the server, waits for
-  boot and parses the console log. It verified the A→B→C ABI 2 dependency chain
-  with provider-on-provider injection, bundled DI plus an optional external
-  service, a server `@Command`, a timer, bot-driven `PlayerInitialSpawn`, a
-  `PlayerSay` call through the engine dispatcher, a multi-return
-  `CheckPassword` hook, and engine network-string registration. No Lua errors
-  were logged; the temporary addons were removed and the server restarted
-  clean. The owner's `test-addon` and `modern-hud` were backed up under
-  `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
-  Weld 0.4 and redeployed; both load without Lua errors. Bots cannot send
-  network payloads, so real client/server traffic remains unverified. Earlier
-  0.2/0.3 server checks covered additional accessors, `EntityTakeDamage` and
-  reverse-order ABI startup.
-- The Weld 1.0 acceptance stand was attempted in this environment but could
-  not complete: the Docker server's addons directory is mounted read-only, so
-  deployment failed before any test addon was written (`EROFS`). The stand's
-  cleanup phase passed (no `weld-acc-*` addons left, existing addons intact,
-  clean boot). Re-run `pnpm acceptance` where the addons directory is writable
-  for a full 1.0 server pass.
-- Client-side live behaviour has been validated manually by the project owner
-  in Garry's Mod; that manual validation predates 0.4, and no new client live
-  checks were run for this release. This checkout has no automated client-side
-  engine harness for HUD rendering, AddCSLuaFile delivery, real network traffic
-  or Auto Refresh; those remain manual checks. The [limitations](docs/limitations.md)
-  file separates these facts and contains the checklist.
+- On 2026-12-27 `pnpm acceptance` passed on an isolated Docker copy of the
+  LinuxGSM Garry's Mod server with the current checkout. It exercised the
+  ABI 2 chain, DI, commands, hooks, timers, native network writes, engine
+  bindings, SENT and SWEP. The four temporary addons were removed and the
+  test server restarted without Lua errors. See [networking](docs/networking.md)
+  for measured Vector and Angle widths. Bots cannot exercise packet reception
+  from a real client.
+- The owner joined a real Garry’s Mod session and reported that the client
+  worked. The exact build and individual scenarios were not recorded. See
+  [limitations](docs/limitations.md) for the manual regression checklist
+  and the scope of the separate server runs.
 
 ## Documentation
 
@@ -316,6 +323,9 @@ folders, or install Shop alone to see graceful degradation without Economy.
 - [Dependency injection and plugins](docs/dependency-injection.md)
 - [Networking](docs/networking.md)
 - [Drawing and HUDs](docs/drawing.md)
+- [SQLite storage](docs/storage.md)
+- [Native permissions and optional CAMI](website/cami.md)
+- [Optional MySQLOO library](website/mysqloo.md)
 - [Hooks reference](docs/hooks.md)
 - [Performance measurements](docs/performance.md)
 - [Limitations](docs/limitations.md)
@@ -325,15 +335,15 @@ folders, or install Shop alone to see graceful degradation without Economy.
 - [Migrating to 1.0](docs/migration-1.0.md)
 - [1.0 release notes](docs/release-notes-1.0.md)
 - [Dogfooding report](docs/dogfooding.md)
-- [Roadmap for 0.5–1.0](docs/roadmap.md)
+- [Roadmap through 2.0](docs/roadmap.md)
 
 ## Main limitations at a glance
 
 No public registry, no TSX renderer, no full tree shaking, no hot reload, no
 runtime class reflection, and no automatic object replication. HookMap covers
 267 hooks, including the multi-return hooks; raw `hook.Add` is not wrapped.
-Weld 0.4 emits plugin ABI 2 only; plugins built with 0.2 (ABI 1) must be
+Weld emits plugin ABI 2 only; plugins built with 0.2 (ABI 1) must be
 rebuilt. The warnings and `weld inspect` are debugging aids, not a proof of
-realm safety. The client bundle has a conservative 64 KB guard, and 0.4's
-specialized code grows generated Lua; split a very large client addon when you
-hit it. The complete list is in [docs/limitations.md](docs/limitations.md).
+realm safety. The compiler automatically splits large client bundles by
+module. Each Lua file must fit 64,000 bytes, including the runtime and
+registration code in the main file. The complete list is in [docs/limitations.md](docs/limitations.md).

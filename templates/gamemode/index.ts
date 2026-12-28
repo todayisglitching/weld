@@ -1,18 +1,18 @@
-import { Gamemode, Server, Hook, type Player } from "@weld/core";
+import { Gamemode, Server, Hook, type Player } from "@weld/core"
 
 @Gamemode({ name: "__NAME__" })
 export class Game {
-    @Server()
-    @Hook("PlayerLoadout")
-    loadout(player: Player) {
-        player.Give("weapon_crowbar");
-        player.Give("weapon_pistol");
-        return true;
-    }
+  @Server()
+  @Hook("PlayerLoadout")
+  loadout(player: Player) {
+    player.Give("weapon_crowbar")
+    player.Give("weapon_pistol")
+    return true
+  }
 
-    @Server()
-    @Hook("PlayerInitialSpawn")
-    greet(player: Player) {
-        player.chat("Welcome to __NAME__! You start with a crowbar and a pistol.");
-    }
+  @Server()
+  @Hook("PlayerInitialSpawn")
+  greet(player: Player) {
+    player.chat("Welcome to __NAME__! You start with a crowbar and a pistol.")
+  }
 }

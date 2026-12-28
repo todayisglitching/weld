@@ -10,3 +10,8 @@ examples/*/.zed/
 .codex/
 
 npm-dist/
+
+website/.vitepress/cache/
+
+libraries/**/tsconfig.json
+libraries/**/.zed/

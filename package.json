@@ -1,11 +1,15 @@
 {
   "name": "weld-gmod",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "files": [
     "bin",
     "npm-dist",
     "docs/*.md",
+    "website/*.md",
+    "website/ru/*.md",
+    "libraries/*/README.md",
+    "!docs/work-queue-2.0.md",
     "README.md",
     "README.ru.md"
   ],
@@ -17,6 +21,9 @@
   },
   "scripts": {
     "build:package": "node scripts/build-package.mjs",
+    "docs:dev": "pnpm --dir website dev",
+    "docs:build": "pnpm --dir website build",
+    "docs:preview": "pnpm --dir website preview",
     "prepack": "node scripts/build-package.mjs",
     "check": "tsc --noEmit",
     "coverage": "node scripts/gmod-coverage.ts",
@@ -24,7 +31,8 @@
     "examples": "node bin/weld.mjs build --release",
     "bench": "node tests/benchmarks/run.ts",
     "bench:ui": "node tests/benchmarks/ui.ts",
-    "acceptance": "node tests/acceptance/run.ts"
+    "acceptance": "node tests/acceptance/run.ts",
+    "bench:large": "node tests/benchmarks/large.ts"
   },
   "dependencies": {
     "typescript": "5.9.3",

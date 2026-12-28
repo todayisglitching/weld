@@ -30,6 +30,15 @@ The same pattern applies to `Entity`, `Weapon`, `Vehicle`, `NPC`, `Panel`,
 types. A method used as a value without `()` does not fail TypeScript in a
 string expression, but Weld emits `W-METHOD-VALUE`.
 
+## Native permissions
+
+`Player.IsAdmin()`, `IsSuperAdmin()`, `IsUserGroup(name)` and `GetUserGroup()`
+use the engine bindings directly. Server code can also call `SetUserGroup(name)`.
+For settings records, handle a missing SteamID with
+`util.GetUserGroups()[ply.SteamID()]?.group`. The current declaration includes
+`undefined` for absent entries. The optional [CAMI library](../libraries/cami/README.md)
+handles named privileges for third-party admin mods.
+
 ## What is typed
 
 - **Player**: team/admin/bot/connection getters, `GetEyeTrace`,
@@ -194,6 +203,7 @@ class decorator, the extended `Ui` singleton (`Ui.create`, `Ui.open`,
 `Ui.createRaw`) and the class-level `Surface3D(options)` decorator. All UI
 symbols are `@client`; using them from server or shared code is a realm error.
 
+<!-- weld-check -->
 ```ts
 import { Addon, Client, Command } from "@weld/core"
 import { DButton, DFrame, DLabel, Dock, Panel, Ui } from "@weld/ui"
@@ -261,6 +271,7 @@ on `OnScreenSizeChanged`.
 
 #### `@Surface3D`
 
+<!-- weld-check -->
 ```ts
 import { Client, type Angle, type Vector } from "@weld/core"
 import { Align, Font, FontId, rgb, type Ui } from "@weld/drawing"
@@ -287,9 +298,9 @@ when `translucent: false`) that calls `origin()`, culls by squared distance with
 `Vector:DistToSqr(EyePos())`, computes a world or player-facing angle, and
 balances `cam.Start3D2D`/`cam.End3D2D`. `paint(ui)` runs with `ui` in surface
 pixels (scale 1); `Ui` restores the reference viewport afterwards. `ignoreZ`
-sets `cam.IgnoreZ(true)` and restores `false`. Development builds wrap `paint`
-in `pcall` so an error still closes the cam and Ui state before it is reported;
-release builds emit the direct call. Options and their numeric fields must be
+sets `cam.IgnoreZ(true)` and restores `false`. Both development and release builds
+call `paint` through `pcall`, restore the UI and depth state, close the camera
+and rethrow any paint error. Options and their numeric fields must be
 literal; `pixels` and `width` are required, `maxDistance` defaults to 600,
 `face` to `"world"`, `ignoreZ` to false and `translucent` to true. `origin`,
 `paint` and (for `face: "world"`) `angles` are required methods. Interaction
@@ -300,7 +311,7 @@ The compiler, mock-engine and call-sequence tests are
 `tests/hud.test.ts`, `tests/derma.test.ts` + `tests/derma.lua` and
 `tests/surface.test.ts` + `tests/surface.lua`. The server acceptance stand has
 no renderer, so real client rendering, layout, input, font caching across
-resolutions, reload-while-open, 3D2D orientation/blur and dev error recovery
+resolutions, reload-while-open, 3D2D orientation/blur and development and release error recovery
 remain on the manual checklist in [limitations.md](limitations.md).
 
 ## GMod library coverage (1.1)
@@ -361,9 +372,9 @@ game.ConsoleCommand("say Map is " + map + "\n")
 `ents.*` adds `Create`, `FindByClass`, `FindByName`, `FindInSphere`,
 `FindInBox`, `FindInCone`, `GetAll`, `GetByIndex`, `GetCount` and `Iterator`.
 `ents.Create` is server-only (`@server`); the find/get declarations are shared.
-The wiki has further `ents` helpers (client-only creation, PVS/ray queries,
-`FireTargets`, ...) that are not declared yet; use declaration merging if a
-project needs one now.
+The SDK also declares
+`CreateClientProp`, `FindAlongRay`, `FindInPVS` and `FireTargets`. See
+[the native declarations](../packages/core/native.d.ts) for their realm tags.
 
 `player.*` completion adds `GetByID`, `GetBySteamID`, `GetBySteamID64`,
 `GetBots`, `GetCount` and `Iterator`; `GetAll` and `GetHumans` were already
@@ -431,9 +442,13 @@ callbacks run later, not at the call site.
 `sql.*` covers the local SQLite database: `Query`, `QueryTyped`, `QueryRow`,
 `QueryValue`, `SQLStr`, `Begin`, `Commit`, `LastError`, `TableExists` and
 `IndexExists`. Server and client use different database files (`sv.db` and
-`cl.db`). `sql.QueryTyped` adds typed values and parameter binding,
-`sql.Query` returns every column as a string, and `sql.SQLStr` escapes values
-for the string-query path. `sql.Begin`/`sql.Commit` batch statements.
+`cl.db`). `sql.QueryTyped` (GMod 2025.05.29+) adds typed values and parameter
+binding and executes a single statement; `sql.Query` returns every column as a
+string, and `sql.SQLStr` escapes values for the string-query path.
+`sql.Begin`/`sql.Commit` bracket a transaction; issue `sql.Query("ROLLBACK")`
+to roll it back. For migrations, typed transactions and query helpers, see
+[SQLite storage](storage.md); most code should use that package instead of raw
+SQL strings.
 
 `cookie.*` provides `Set`, `GetString`, `GetNumber` and `Delete`. Cookies are
 shared but backed by the realm's database (server: `sv.db`, client: `cl.db`),
@@ -496,13 +511,26 @@ conservatively (`LuaTable`/`unknown`) rather than invented. The generated
 surface is checked by `scripts/gmod-coverage.ts` and the fixture in
 `tests/bindings-1-1-complete.test.ts`.
 
+<!-- weld-check -->
 ```ts
-const ent = Entity(1)
-ent.Fire("smoke", "1")       // @server
-const forward = ent.GetForward
-const [mins, maxs] = ent.GetRenderBounds() // @client multi-return
-const patch = { ChangeVolume() {} } as unknown as CSoundPatch
-patch.ChangeVolume(0.5)
+import { Addon, Client, Server } from "@weld/core"
+
+@Addon({ name: "Entity helpers" })
+export class EntityHelpers {
+  @Server()
+  smoke() {
+    const ent = Entity(1)
+    if (IsValid(ent)) ent.Fire("smoke", "1")
+  }
+
+  @Client()
+  bounds() {
+    const ent = Entity(1)
+    if (!IsValid(ent)) return
+    const [mins, maxs] = ent.GetRenderBounds()
+    print(ent.GetForward, mins, maxs)
+  }
+}
 ```
 
 ### Client rendering, UI and Derma

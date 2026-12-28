@@ -22,7 +22,9 @@ function measure(text: string, font = "DermaDefault") {
   const [width, height] = surface.GetTextSize(text)
   return { width, height }
 }
-function tint(c: GameColor) { surface.SetDrawColor(c.r, c.g, c.b, c.a) }
+function tint(c: GameColor) {
+  surface.SetDrawColor(c.r, c.g, c.b, c.a)
+}
 function rect(x: number, y: number, width: number, height: number, color: GameColor) {
   tint(color)
   surface.DrawRect(x, y, width, height)
@@ -30,7 +32,14 @@ function rect(x: number, y: number, width: number, height: number, color: GameCo
 function roundedBox(radius: number, x: number, y: number, width: number, height: number, color: GameColor) {
   draw.RoundedBox(radius, x, y, width, height, color)
 }
-function text(value: string, x: number, y: number, color: GameColor, font = "DermaDefault", align: 0 | 1 | 2 = 0) {
+function text(
+  value: string,
+  x: number,
+  y: number,
+  color: GameColor,
+  font = "DermaDefault",
+  align: 0 | 1 | 2 = 0,
+) {
   draw.SimpleText(value, font, x, y, color, align, 0)
 }
 function line(x1: number, y1: number, x2: number, y2: number, color: GameColor) {

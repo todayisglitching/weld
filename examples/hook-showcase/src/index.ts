@@ -1,4 +1,4 @@
-import { Addon, Client, Hook, Server, type CTakeDamageInfo, type Entity, type Player } from "@weld/core";
+import { Addon, Client, Hook, Server, type CTakeDamageInfo, type Entity, type Player } from "@weld/core"
 
 @Addon({ name: "hook-showcase" })
 export class HookShowcase {
@@ -6,8 +6,8 @@ export class HookShowcase {
   @Hook("PlayerSay")
   onChat(player: Player, text: string, teamChat: boolean): string | undefined {
     if (!teamChat && text === "!ping") {
-      player.chat("pong");
-      return "";
+      player.chat("pong")
+      return ""
     }
   }
 
@@ -15,22 +15,22 @@ export class HookShowcase {
   @Hook("EntityTakeDamage")
   onDamage(target: Entity, info: CTakeDamageInfo): boolean | undefined {
     if (info.IsExplosionDamage()) {
-      info.ScaleDamage(0.5);
+      info.ScaleDamage(0.5)
     }
-    return undefined;
+    return undefined
   }
 
   @Server()
   @Hook("PlayerLoadout")
   loadout(player: Player): boolean {
-    player.Give("weapon_crowbar");
-    player.Give("weapon_pistol");
-    return true;
+    player.Give("weapon_crowbar")
+    player.Give("weapon_pistol")
+    return true
   }
 
   @Client()
   @Hook("HUDShouldDraw")
   hud(name: string): boolean | undefined {
-    return name === "CHudCrosshair" ? false : undefined;
+    return name === "CHudCrosshair" ? false : undefined
   }
 }
