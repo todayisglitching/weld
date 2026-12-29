@@ -28,7 +28,7 @@ export interface Panel {
    * Returns width and height as two Lua return values.
    * Destructure the result (`const [width, height] = panel.GetSize()`).
    */
-  GetSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetPos(posX: number, posY: number): void
   /**
@@ -36,7 +36,7 @@ export interface Panel {
    * Returns x and y relative to the parent as two Lua return values.
    * Destructure the result (`const [x, y] = panel.GetPos()`).
    */
-  GetPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetZPos(zIndex: number): void
   /** @client */
@@ -98,7 +98,7 @@ export interface Panel {
     alpha: number,
     duration: number,
     delay?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   readonly AnimTail: Accessor<number>
@@ -119,7 +119,7 @@ export interface Panel {
   /** @client */
   readonly ChildCount: Accessor<number>
   /** @client */
-  ChildrenSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  ChildrenSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   Clear(): void
   /** @client */
@@ -127,7 +127,7 @@ export interface Panel {
     color: GameColor,
     length: number,
     delay?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   ConVarChanged(newValue: string): void
@@ -148,7 +148,7 @@ export interface Panel {
   /** @client */
   CopyWidth(base: Panel): void
   /** @client */
-  CursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  CursorPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   CutSelected(): void
   /** @client */
@@ -220,13 +220,13 @@ export interface Panel {
   /** @client */
   readonly GetBGColor: Accessor<GameColor>
   /** @client */
-  GetBounds(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetBounds(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetCaretPos: Accessor<number>
   /** @client */
   GetChild(childIndex: number): Panel
   /** @client */
-  GetChildPosition(pnl: Panel): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetChildPosition(pnl: Panel): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetChildren: Accessor<LuaTable>
   /** @client */
@@ -234,11 +234,11 @@ export interface Panel {
   /** @client */
   readonly GetClassName: Accessor<string>
   /** @client */
-  GetClosestChild(x: number, y: number): [Panel, number] & { readonly __tstlMultiReturn: unknown }
+  GetClosestChild(x: number, y: number): [Panel, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetContentAlignment: Accessor<number>
   /** @client */
-  GetContentSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetContentSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   GetCookie(cookieName: string, default_: string): string
   /** @client */
@@ -248,9 +248,9 @@ export interface Panel {
   /** @client */
   readonly GetDock: Accessor<number>
   /** @client */
-  GetDockMargin(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDockMargin(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  GetDockPadding(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDockPadding(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetFGColor: Accessor<GameColor>
   /** @client */
@@ -262,11 +262,11 @@ export interface Panel {
   /** @client */
   readonly GetNumLines: Accessor<number>
   /** @client */
-  GetScrollStartIndexes(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetScrollStartIndexes(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetSelectedChildren: Accessor<LuaTable>
   /** @client */
-  GetSelectedTextRange(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetSelectedTextRange(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetSelectionCanvas: Accessor<Panel>
   /** @client */
@@ -276,17 +276,17 @@ export interface Panel {
   /** @client */
   readonly GetTall: Accessor<number>
   /** @client */
-  GetTextInset(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetTextInset(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  GetTextSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetTextSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetTooltipDelay: Accessor<number>
   /** @client */
   readonly GetTooltipPanel: Accessor<Panel>
   /** @client */
-  GetValidReceiverSlot(): [Panel, LuaTable] & { readonly __tstlMultiReturn: unknown }
+  GetValidReceiverSlot(): [Panel, LuaTable] & { readonly __tstlMultiReturn: true }
   /** @client */
-  readonly GetValue: Accessor<unknown>
+  readonly GetValue: Accessor<LuaValue>
   /** @client */
   readonly GetWide: Accessor<number>
   /** @client */
@@ -350,7 +350,7 @@ export interface Panel {
   /** @client */
   readonly IsSelected: Accessor<boolean>
   /** @client */
-  readonly IsSelectionCanvas: Accessor<unknown>
+  readonly IsSelectionCanvas: Accessor<boolean>
   /** @client */
   readonly IsWorldClicker: Accessor<boolean>
   /** @client */
@@ -362,9 +362,9 @@ export interface Panel {
   /** @client */
   LoadGWENString(str: string): void
   /** @client */
-  LocalCursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LocalCursorPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  LocalToScreen(posX: number, posY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LocalToScreen(posX: number, posY: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   MouseCapture(doCapture: boolean): void
   /** @client */
@@ -378,7 +378,7 @@ export interface Panel {
     time: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   MoveLeftOf(panel: Panel, offset?: number): void
@@ -391,7 +391,7 @@ export interface Panel {
     time: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   MoveToAfter(siblingPanel: Panel): boolean
@@ -406,7 +406,7 @@ export interface Panel {
     length: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): LuaTable
   /** @client */
   NewObject(objectName: string): void
@@ -435,7 +435,19 @@ export interface Panel {
   /** @client */
   RebuildSpawnIconEx(data: LuaTable): void
   /** @client */
-  Receiver(name: string, func: (this: void, ...args: unknown[]) => unknown, menu?: LuaTable): void
+  Receiver(
+    name: string,
+    func: (
+      this: void,
+      panel: Panel,
+      items: Panel[],
+      dropped: boolean,
+      menuIndex: number,
+      x: number,
+      y: number,
+    ) => void,
+    menu?: LuaTable,
+  ): void
   /** @client */
   Refresh(ignoreCache?: boolean): void
   /** @client */
@@ -445,7 +457,7 @@ export interface Panel {
   /** @client */
   SaveUndoState(): void
   /** @client */
-  ScreenToLocal(screenX: number, screenY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  ScreenToLocal(screenX: number, screenY: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SelectAll(): void
   /** @client */
@@ -585,7 +597,7 @@ export interface Panel {
     time?: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): LuaTable
   /** @client */
   SizeToChildren(sizeW?: boolean, sizeH?: boolean): void

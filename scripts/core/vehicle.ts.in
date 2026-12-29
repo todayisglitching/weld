@@ -12,7 +12,7 @@ export interface Vehicle extends Entity {
   /** @server */
   EnableEngine(enable: boolean): void
   /** @client */
-  GetAmmo(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetAmmo(): [number, number, number] & { readonly __tstlMultiReturn: true }
   readonly GetCameraDistance: Accessor<number>
   /** @server */
   readonly GetHLSpeed: Accessor<number>
@@ -21,7 +21,7 @@ export interface Vehicle extends Entity {
   /** @server */
   readonly GetOperatingParams: Accessor<LuaTable>
   /** @server */
-  GetPassengerSeatPoint(role: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetPassengerSeatPoint(role: number): [Vector, Angle] & { readonly __tstlMultiReturn: true }
   /** @server */
   readonly GetRPM: Accessor<number>
   /** @server */
@@ -35,13 +35,13 @@ export interface Vehicle extends Entity {
   readonly GetThrottle: Accessor<number>
   /** @server */
   readonly GetVehicleParams: Accessor<LuaTable>
-  GetVehicleViewPosition(role?: number): [Vector, Angle, number] & { readonly __tstlMultiReturn: unknown }
+  GetVehicleViewPosition(role?: number): [Vector, Angle, number] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetWheel(wheel: number): PhysObj
   /** @server */
   GetWheelBaseHeight(wheel: number): number
   /** @server */
-  GetWheelContactPoint(wheel: number): [Vector, number, boolean] & { readonly __tstlMultiReturn: unknown }
+  GetWheelContactPoint(wheel: number): [Vector, number, boolean] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetWheelTotalHeight(wheel: number): number
   /** @server */

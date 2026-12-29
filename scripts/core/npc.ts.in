@@ -72,7 +72,7 @@ export interface NPC extends Entity {
   /** @server */
   ConditionName(cond: number): string
   /** @server */
-  Disposition(ent: Entity): [number, number] & { readonly __tstlMultiReturn: unknown }
+  Disposition(ent: Entity): [number, number] & { readonly __tstlMultiReturn: true }
   /** @server */
   DropWeapon(weapon?: Weapon, target?: Vector, velocity?: Vector): void
   /** @server */

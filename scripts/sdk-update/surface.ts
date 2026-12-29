@@ -190,7 +190,6 @@ const primitives = new Set([
   "void",
   "true",
   "false",
-  "unknown",
   "never",
 ])
 function typeText(raw: string, surface: Surface, native: boolean): string | undefined {

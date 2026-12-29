@@ -252,7 +252,7 @@ export interface DListView extends DPanel {
   /** @client */
   AddColumn(column: string, position?: number): Panel
   /** @client */
-  AddLine(...args: unknown[]): Panel
+  AddLine(...args: LuaValue[]): Panel
   /** @client */
   ClearSelection(): void
   /** @client */
@@ -286,7 +286,7 @@ export interface DListView extends DPanel {
   /** @client */
   readonly GetSelected: Accessor<LuaTable>
   /** @client */
-  GetSelectedLine(): [number, Panel] & { readonly __tstlMultiReturn: unknown }
+  GetSelectedLine(): [number, Panel] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetSortable: Accessor<boolean>
   /** @client */
@@ -353,9 +353,9 @@ export interface DScrollPanel extends DPanel {
   /** @client */
   SetPadding(padding?: number): void
 }
-export interface DComboBox extends DButton {
+export interface DComboBox<Data extends LuaValue = LuaValue> extends DButton {
   /** @client */
-  AddChoice(value: string, data?: unknown, select?: boolean, icon?: string): number
+  AddChoice(value: string, data?: Data, select?: boolean, icon?: string): number
   /** @client */
   AddSpacer(): void
   /** @client */
@@ -369,13 +369,13 @@ export interface DComboBox extends DButton {
   /** @client */
   CloseMenu(): void
   /** @client */
-  GetOptionData(index: number): unknown
+  GetOptionData(index: number): Data | undefined
   /** @client */
   GetOptionText(index: number): string
   /** @client */
   GetOptionTextByData(data: string): string
   /** @client */
-  GetSelected(): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  GetSelected(): [string | undefined, Data | undefined] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetSelectedID: Accessor<number>
   /** @client */
@@ -385,11 +385,11 @@ export interface DComboBox extends DButton {
   /** @client */
   OnMenuOpened(menu: Panel): void
   /** @client */
-  OnSelect(index: number, value: string, data: unknown): void
+  OnSelect(index: number, value: string, data: Data | undefined): void
   /** @client */
   OpenMenu(): void
   /** @client */
-  RemoveChoice(index: number): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  RemoveChoice(index: number): [string | undefined, Data | undefined] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetSortItems(sort: boolean): void
   /** @client */
@@ -449,7 +449,7 @@ export interface DNumSlider extends Panel {
   /** @client */
   SetValue(val: number): void
   /** @client */
-  TranslateSliderValues(x: number, y: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  TranslateSliderValues(x: number, y: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   UpdateNotches(): void
   /** @client */
@@ -486,7 +486,7 @@ export interface DPropertySheet extends Panel {
   /** @client */
   SetPadding(padding?: number): void
   /** @client */
-  SetupCloseButton(func: (this: void, ...args: unknown[]) => unknown): void
+  SetupCloseButton(func: (this: void) => void): void
   /** @client */
   SizeToContentWidth(): void
   /** @client */
@@ -550,7 +550,7 @@ export interface DModelPanel extends DButton {
 }
 export interface DHTML extends Panel {
   /** @client */
-  AddFunction(library: string, name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  AddFunction<A extends LuaValue[]>(library: string, name: string, callback: (this: void, ...args: A) => void): void
   /** @client */
   Call(js: string): void
   /** @client */

@@ -579,7 +579,7 @@ ordinary methods. Realm tags come from each wiki method page (`@server`,
 `@client`, or untagged shared); the compiler enforces them on both the
 property and hidden-method halves of an accessor. Wiki-deprecated methods and
 menu-only methods are omitted; unmodelled engine structures are typed
-conservatively (`LuaTable`/`unknown`) rather than invented. The declaration
+as `LuaTable` or `LuaValue` when their shape depends on the addon. The declaration
 surface is checked by `scripts/gmod-coverage.ts` and the fixture in
 `tests/bindings-1-1-complete.test.ts`.
 
@@ -714,6 +714,28 @@ export class Gun extends WeldWeapon {
 - Networked state uses the typed `GetNW*`/`SetNW*` methods; there is no
   `@NetVar` transform.
 
+## Network values and dynamic data
+
+Use the getter that matches the setter. The [NW2 integer getter](https://wiki.facepunch.com/gmod/Entity:GetNW2Int)
+accepts a fallback of another type. Weld preserves that type so narrowing works
+without a cast. The same overloads cover NW2 floats, booleans, strings, vectors,
+angles and entities, plus `GetNWAngle`. A returned entity may be NULL. Check
+`IsValid` before using it.
+
+```ts
+const score = player.GetNW2Int("score") // number
+const best = player.GetNW2Int("best", false) // number | false
+if (best !== false) print(best + 1)
+```
+
+`GetNW2Var` returns a `NetworkValue` or the fallback (nil by default).
+[Proxy callbacks](https://wiki.facepunch.com/gmod/Entity:SetNW2VarProxy)
+receive the entity, key, old value and new value. For arbitrary addon fields
+such as `GetVar`, narrow `LuaValue` with a type guard before use. For a
+`DComboBox<Data>`, choice data keeps its declared type and can be absent.
+[table.SortByKey](https://wiki.facepunch.com/gmod/table.SortByKey) and
+`table.GetKeys` infer the input keys, with numeric keys for arrays.
+
 ## Multi-return methods
 
 GMod methods that return more than one Lua value use the TSTL multi-return
@@ -728,7 +750,7 @@ const [x, y] = panel.GetPos();
 ```
 
 A method's return type is a tuple intersected with
-`{ readonly __tstlMultiReturn: unknown }`. Do not treat such a value as an
+`{ readonly __tstlMultiReturn: true }`. Do not treat such a value as an
 array or as a property-style getter; destructure or read individual values.
 The same mechanism is used by existing bindings such as
 `surface.GetTextSize`.

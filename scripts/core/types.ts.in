@@ -7,19 +7,31 @@ type Passive = void | undefined
  * that unpacks it into separate Lua return values. It is not a Lua table in
  * the engine ABI.
  */
-export type HookMultiReturn<T extends unknown[]> = T & { readonly __weldMultiReturn: number }
+export type HookMultiReturn<T extends LuaValue[]> = T & { readonly __weldMultiReturn: number }
 /**
  * Returns multiple values from a multi-return GM hook handler:
  * `return multi(activity, sequence)`. Returning nothing remains passive.
  */
-export function multi<T extends unknown[]>(...values: T): HookMultiReturn<T> {
+export function multi<T extends LuaValue[]>(...values: T): HookMultiReturn<T> {
   const result = values as HookMultiReturn<T>
   const marker = result as { __weldMultiReturn: number }
   marker.__weldMultiReturn = values.length
   return result
 }
+/** Values crossing a dynamic GLua boundary. Objects include tables, functions and engine userdata. */
+export type LuaValue = string | number | boolean | object | undefined | null
+export type LuaKey = Exclude<LuaValue, undefined | null>
+export type NetworkValue = string | number | boolean | Entity | Vector | Angle
+export type NetworkVarProxy = (
+  this: void,
+  entity: Entity,
+  name: string,
+  previous: NetworkValue | undefined,
+  current: NetworkValue | undefined,
+) => void
+
 /** Plain Lua table with unmodelled structure. */
-export type LuaTable = Record<string, unknown>
+export type LuaTable = Record<string, LuaValue>
 
 /** Camera data accepted/returned by CalcView and CalcVehicleView. */
 export interface CamData {
@@ -273,6 +285,6 @@ export interface PanelDefinition<P extends Panel = Panel> {
   PerformLayout?(this: P, width: number, height: number): void
   Think?(this: P): void
   OnRemove?(this: P): void
-  [name: string]: unknown
+  [name: string]: LuaValue
   PaintOver?(this: P, width: number, height: number): void
 }

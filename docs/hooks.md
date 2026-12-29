@@ -33,7 +33,7 @@ tags. To update the built-in reference after an SDK change, edit `scripts/core/h
 <!-- weld-hooks:start -->
 | Hook | Realm | Arguments → return |
 | --- | --- | --- |
-| [AcceptInput](https://wiki.facepunch.com/gmod/GM:AcceptInput) | Server | ent: Entity, input: string, activator: Entity, caller: Entity, value: unknown → boolean |
+| [AcceptInput](https://wiki.facepunch.com/gmod/GM:AcceptInput) | Server | ent: Entity, input: string, activator: Entity, caller: Entity, value: LuaValue → boolean |
 | [AddDeathNotice](https://wiki.facepunch.com/gmod/GM:AddDeathNotice) | Client | attacker: string, attackerTeam: number, inflictor: string, victim: string, victimTeam: number, flags: number → boolean |
 | [AdjustMouseSensitivity](https://wiki.facepunch.com/gmod/GM:AdjustMouseSensitivity) | Client | defaultSensitivity: number, localFOV: number, defaultFOV: number → number |
 | [AllowPlayerPickup](https://wiki.facepunch.com/gmod/GM:AllowPlayerPickup) | Server | ply: Player, ent: Entity → boolean |
@@ -69,7 +69,7 @@ tags. To update the built-in reference after an SDK change, edit `scripts/core/h
 | [EntityEmitSound](https://wiki.facepunch.com/gmod/GM:EntityEmitSound) | Shared | data: EmitSoundInfo → boolean |
 | [EntityFireBullets](https://wiki.facepunch.com/gmod/GM:EntityFireBullets) | Shared | entity: Entity, data: Bullet → boolean |
 | [EntityKeyValue](https://wiki.facepunch.com/gmod/GM:EntityKeyValue) | Shared | ent: Entity, key: string, value: string → string |
-| [EntityNetworkedVarChanged](https://wiki.facepunch.com/gmod/GM:EntityNetworkedVarChanged) | Shared | ent: Entity, name: string, oldval: unknown, newval: unknown → — |
+| [EntityNetworkedVarChanged](https://wiki.facepunch.com/gmod/GM:EntityNetworkedVarChanged) | Shared | ent: Entity, name: string, oldval: NetworkValue \| undefined, newval: NetworkValue \| undefined → — |
 | [EntityRemoved](https://wiki.facepunch.com/gmod/GM:EntityRemoved) | Shared | ent: Entity, fullUpdate: boolean → — |
 | [EntityTakeDamage](https://wiki.facepunch.com/gmod/GM:EntityTakeDamage) | Server | target: Entity, dmg: CTakeDamageInfo → boolean |
 | [FindUseEntity](https://wiki.facepunch.com/gmod/GM:FindUseEntity) | Shared | ply: Player, defaultEnt: Entity → Entity |

@@ -65,14 +65,14 @@ export interface Entity {
    * Destructure the result (`const [pos, ang] = ent.GetBonePosition(0)`); it
    * cannot be used as a property-style getter because it is a multi-return.
    */
-  GetBonePosition(boneIndex: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetBonePosition(boneIndex: number): [Vector, Angle] & { readonly __tstlMultiReturn: true }
   GetBoneMatrix(boneID: number): VMatrix
   /** @client */
   SetBonePosition(bone: number, pos: Vector, ang: Angle): void
   /** @weldGet __weld_Health */
   readonly health: number
   Activate(): void
-  AddCallback(hook: string, func: (this: void, ...args: unknown[]) => unknown): number
+  AddCallback<A extends LuaValue[]>(hook: string, func: (this: void, entity: Entity, ...args: A) => void): number
   AddEffects(effect: number): void
   AddEFlags(flag: number): void
   AddFlags(flag: number): void
@@ -98,11 +98,11 @@ export interface Entity {
   BoneHasFlag(boneID: number, flag: number): boolean
   BoneLength(boneID: number): number
   readonly BoundingRadius: Accessor<number>
-  CallDTVarProxies(type: string, slot: number, newValue: unknown): void
-  CallOnRemove(
-    identifier: unknown,
-    removeFunc: (this: void, ...args: unknown[]) => unknown,
-    ...args: unknown[]
+  CallDTVarProxies(type: string, slot: number, newValue: NetworkValue): void
+  CallOnRemove<A extends LuaValue[]>(
+    identifier: LuaKey,
+    removeFunc: (this: void, entity: Entity, ...args: A) => void,
+    ...args: A
   ): void
   /** @server */
   ClearAllOutputs(outputName?: string): void
@@ -192,18 +192,18 @@ export interface Entity {
   GetBoneName(index: number): string
   GetBoneParent(bone: number): number
   GetBoneSurfaceProp(bone: number): string
-  GetBrushPlane(id: number): [Vector, Vector, number] & { readonly __tstlMultiReturn: unknown }
+  GetBrushPlane(id: number): [Vector, Vector, number] & { readonly __tstlMultiReturn: true }
   readonly GetBrushPlaneCount: Accessor<number>
   readonly GetBrushSurfaces: Accessor<LuaTable>
   GetCallbacks(hook: string): LuaTable
   GetChildBones(boneid: number): LuaTable
   readonly GetChildren: Accessor<LuaTable>
-  GetCollisionBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
-  GetColor4Part(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetCollisionBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
+  GetColor4Part(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @server */
-  GetConstrainedEntities(): [Entity, Entity] & { readonly __tstlMultiReturn: unknown }
+  GetConstrainedEntities(): [Entity, Entity] & { readonly __tstlMultiReturn: true }
   /** @server */
-  GetConstrainedPhysObjects(): [PhysObj, PhysObj] & { readonly __tstlMultiReturn: unknown }
+  GetConstrainedPhysObjects(): [PhysObj, PhysObj] & { readonly __tstlMultiReturn: true }
   readonly GetCreationID: Accessor<number>
   readonly GetCreationTime: Accessor<number>
   /** @server */
@@ -222,7 +222,7 @@ export interface Entity {
   readonly GetEFlags: Accessor<number>
   readonly GetElasticity: Accessor<number>
   readonly GetFlags: Accessor<number>
-  GetFlexBounds(flex: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetFlexBounds(flex: number): [number, number] & { readonly __tstlMultiReturn: true }
   GetFlexIDByName(name: string): number
   GetFlexName(id: number): string
   readonly GetFlexNum: Accessor<number>
@@ -235,12 +235,12 @@ export interface Entity {
   /** @server */
   readonly GetGroundSpeedVelocity: Accessor<Vector>
   GetHitBoxBone(hitbox: number, hboxset: number): number
-  GetHitBoxBounds(hitbox: number, set: number): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHitBoxBounds(hitbox: number, set: number): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   GetHitBoxCount(set: number): number
   GetHitBoxHitGroup(hitbox: number, hitboxset: number): number
-  GetHitboxSet(): [number, string] & { readonly __tstlMultiReturn: unknown }
+  GetHitboxSet(): [number, string] & { readonly __tstlMultiReturn: true }
   readonly GetHitboxSetCount: Accessor<number>
-  GetInternalVariable(variableName: string): unknown
+  GetInternalVariable(variableName: string): LuaValue
   /** @server */
   readonly GetKeyValues: Accessor<LuaTable>
   GetLayerCycle(layerID: number): number
@@ -261,12 +261,12 @@ export interface Entity {
   readonly GetMaterials: Accessor<LuaTable>
   /** @server */
   readonly GetMaterialType: Accessor<number>
-  GetModelBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetModelBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   readonly GetModelContents: Accessor<number>
   /** @client */
   readonly GetModelPhysBoneCount: Accessor<number>
   readonly GetModelRadius: Accessor<number>
-  GetModelRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetModelRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetMomentaryRotButtonPos(turnAngle: Angle): number
   readonly GetMoveCollide: Accessor<number>
@@ -280,18 +280,27 @@ export interface Entity {
   readonly GetNoDraw: Accessor<boolean>
   readonly GetNumBodyGroups: Accessor<number>
   readonly GetNumPoseParameters: Accessor<number>
-  GetNW2Angle(key: string, fallback?: unknown): unknown
-  GetNW2Bool(key: string, fallback?: unknown): unknown
-  GetNW2Entity(key: string, fallback?: unknown): unknown
-  GetNW2Float(key: string, fallback?: unknown): unknown
-  GetNW2Int(key: string, fallback?: unknown): unknown
-  GetNW2String(key: string, fallback?: unknown): unknown
-  GetNW2Var(key: string, fallback?: unknown): unknown
-  GetNW2VarProxy(key: unknown): (this: void, ...args: unknown[]) => unknown
-  readonly GetNW2VarTable: Accessor<LuaTable>
-  GetNW2Vector(key: string, fallback?: unknown): unknown
-  GetNWAngle(key: string, fallback?: unknown): unknown
-  readonly GetNWVarTable: Accessor<LuaTable>
+  GetNW2Angle(key: string): Angle
+  GetNW2Angle<const F extends LuaValue>(key: string, fallback: F): Angle | F
+  GetNW2Bool(key: string): boolean
+  GetNW2Bool<const F extends LuaValue>(key: string, fallback: F): boolean | F
+  GetNW2Entity(key: string): Entity
+  GetNW2Entity<const F extends LuaValue>(key: string, fallback: F): Entity | F
+  GetNW2Float(key: string): number
+  GetNW2Float<const F extends LuaValue>(key: string, fallback: F): number | F
+  GetNW2Int(key: string): number
+  GetNW2Int<const F extends LuaValue>(key: string, fallback: F): number | F
+  GetNW2String(key: string): string
+  GetNW2String<const F extends LuaValue>(key: string, fallback: F): string | F
+  GetNW2Var(key: string): NetworkValue | undefined
+  GetNW2Var<const F extends LuaValue>(key: string, fallback: F): NetworkValue | F
+  GetNW2VarProxy(key: string): NetworkVarProxy | undefined
+  readonly GetNW2VarTable: Accessor<Record<string, NetworkValue | undefined>>
+  GetNW2Vector(key: string): Vector
+  GetNW2Vector<const F extends LuaValue>(key: string, fallback: F): Vector | F
+  GetNWAngle(key: string): Angle
+  GetNWAngle<const F extends LuaValue>(key: string, fallback: F): Angle | F
+  readonly GetNWVarTable: Accessor<Record<string, NetworkValue | undefined>>
   readonly GetParentAttachment: Accessor<number>
   readonly GetParentPhysNum: Accessor<number>
   readonly GetParentWorldTransformMatrix: Accessor<VMatrix>
@@ -302,14 +311,14 @@ export interface Entity {
   readonly GetPlaybackRate: Accessor<number>
   GetPoseParameter(name: string | number): number
   GetPoseParameterName(id: number): string
-  GetPoseParameterRange(id: number | string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetPoseParameterRange(id: number | string): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetPredictable: Accessor<boolean>
   readonly GetRagdollOwner: Accessor<Entity>
   /** @client */
   readonly GetRenderAngles: Accessor<Angle>
   /** @client */
-  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   readonly GetRenderFX: Accessor<number>
   /** @client */
   readonly GetRenderGroup: Accessor<number>
@@ -317,7 +326,7 @@ export interface Entity {
   /** @client */
   readonly GetRenderOrigin: Accessor<Vector>
   readonly GetRight: Accessor<Vector>
-  GetRotatedAABB(min: Vector, max: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRotatedAABB(min: Vector, max: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   GetSaveTable(showAll?: boolean): LuaTable
   readonly GetSequence: Accessor<number>
   GetSequenceActivity(seq: number): number
@@ -331,7 +340,7 @@ export interface Entity {
     sequenceId: number,
     startCycle?: number,
     endCyclnde?: number,
-  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetSequenceMoveYaw(seq: number): number
   GetSequenceName(index: number): string
@@ -344,14 +353,14 @@ export interface Entity {
   readonly GetSpawnFlags: Accessor<number>
   GetSubMaterial(index: number): string
   readonly GetSubModels: Accessor<LuaTable>
-  GetSurroundingBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetSurroundingBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   readonly GetTable: Accessor<LuaTable>
   readonly GetTouchTrace: Accessor<TraceResult>
   readonly GetTransmitWithParent: Accessor<boolean>
   /** @server */
   readonly GetUnFreezable: Accessor<boolean>
   readonly GetUp: Accessor<Vector>
-  GetVar(key: unknown, defaultValue?: unknown): unknown
+  GetVar(key: LuaKey, defaultValue?: LuaValue): LuaValue
   readonly GetWorldTransformMatrix: Accessor<VMatrix>
   GibBreakClient(force: Vector, clr?: GameColor): void
   GibBreakServer(force: Vector): void
@@ -402,7 +411,7 @@ export interface Entity {
   LocalToWorldAngles(ang: Angle): Angle
   LookupAttachment(attachmentName: string): number
   LookupPoseParameter(name: string): number
-  LookupSequence(name: string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LookupSequence(name: string): [number, number] & { readonly __tstlMultiReturn: true }
   MakePhysicsObjectAShadow(allowPhysicsMovement?: boolean, allowPhysicsRotation?: boolean): void
   ManipulateBoneAngles(boneID: number, ang: Angle, networking?: boolean): void
   ManipulateBoneJiggle(boneID: number, type: number): void
@@ -417,7 +426,7 @@ export interface Entity {
   NetworkVar(type: string, name: string, extended?: LuaTable): void
   NetworkVarElement(type: string, slot: number, element: string, name: string, extended?: LuaTable): void
   NetworkVarElement(type: string, element: string, name: string, extended?: LuaTable): void
-  NetworkVarNotify(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  NetworkVarNotify(name: string, callback: NetworkVarProxy): void
   NextThink(timestamp: number): void
   readonly OBBCenter: Accessor<Vector>
   readonly OBBMaxs: Accessor<Vector>
@@ -439,7 +448,7 @@ export interface Entity {
   PhysicsInitStatic(solidType: number): boolean
   PhysWake(): void
   /** @server */
-  PlayScene(scene: string, delay?: number): [number, Entity] & { readonly __tstlMultiReturn: unknown }
+  PlayScene(scene: string, delay?: number): [number, Entity] & { readonly __tstlMultiReturn: true }
   /** @server */
   PointAtEntity(target: Entity): void
   /** @server */
@@ -455,7 +464,7 @@ export interface Entity {
   /** @server */
   RemoveAllGestures(): void
   RemoveCallback(hook: string, callbackid: number): void
-  RemoveCallOnRemove(identifier: unknown): void
+  RemoveCallOnRemove(identifier: LuaKey): void
   RemoveEffects(effect: number): void
   RemoveEFlags(flag: number): void
   RemoveFlags(flag: number): void
@@ -546,7 +555,7 @@ export interface Entity {
   /** @client */
   SetNetworkAngles(angle: Angle): void
   SetNetworked2Float(key: string, value: number): void
-  SetNetworked2VarProxy(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNetworked2VarProxy(name: string, callback: NetworkVarProxy): void
   /** @server */
   SetNetworkKeyValue(key: string, value: string): boolean
   SetNetworkOrigin(origin: Vector): void
@@ -561,11 +570,11 @@ export interface Entity {
   SetNW2Float(key: string, value: number): void
   SetNW2Int(key: string, value: number): void
   SetNW2String(key: string, value: string): void
-  SetNW2Var(key: string, value: unknown): void
-  SetNW2VarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNW2Var(key: string, value: NetworkValue): void
+  SetNW2VarProxy(key: string, callback: NetworkVarProxy): void
   SetNW2Vector(key: string, value: Vector): void
   SetNWAngle(key: string, value: Angle): void
-  SetNWVarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNWVarProxy(key: string, callback: NetworkVarProxy): void
   SetParentPhysNum(bone: number): void
   SetPersistent(persist: boolean): void
   /** @server */
@@ -581,7 +590,7 @@ export interface Entity {
   /** @server */
   SetRagdollAng(boneid: number, pos: Angle): void
   /** @server */
-  SetRagdollBuildFunction(builder: (this: void, ...args: unknown[]) => unknown): void
+  SetRagdollBuildFunction(builder: (this: void, ragdoll: Entity) => void): void
   /** @server */
   SetRagdollPos(boneid: number, pos: Vector): void
   /** @client */
@@ -598,7 +607,7 @@ export interface Entity {
   SetRenderMode(renderMode: number): void
   /** @client */
   SetRenderOrigin(newOrigin?: Vector | undefined): void
-  SetSaveValue(name: string, value: unknown): boolean
+  SetSaveValue(name: string, value: LuaValue): boolean
   SetSequence(sequence: number | string): number
   SetShouldPlayPickupSound(playsound?: boolean): void
   SetShouldServerRagdoll(serverragdoll: boolean): void
@@ -621,7 +630,7 @@ export interface Entity {
   SetupPhonemeMappings(fileRoot: string): void
   /** @server */
   SetUseType(useType: number): void
-  SetVar(key: unknown, value: unknown): void
+  SetVar(key: LuaKey, value: LuaValue): void
   SetWeaponModel(viewModel: string, weapon?: Weapon): void
   readonly SkinCount: Accessor<number>
   /** @client */
@@ -665,7 +674,7 @@ export interface Entity {
   readonly WaterLevel: Accessor<number>
   Weapon_SetActivity(act: number, duration: number): void
   Weapon_TranslateActivity(act: number): number
-  WorldSpaceAABB(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  WorldSpaceAABB(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   WorldToLocal(wpos: Vector): Vector
   WorldToLocalAngles(ang: Angle): Angle
 }

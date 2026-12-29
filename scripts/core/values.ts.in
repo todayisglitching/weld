@@ -10,7 +10,7 @@ export interface GameColor {
    * Destructure the result (`const [h, s, v] = color.ToHSV()`); it is a
    * multi-return, not an array and not a property-style getter.
    */
-  ToHSV(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+  ToHSV(): [number, number, number] & { readonly __tstlMultiReturn: true }
 }
 
 // A GMod getter can be read as a property or called as a method. Both forms
@@ -31,7 +31,7 @@ export interface MaterialHandle {
   GetString(materialString: string): string
   GetTexture(param: string): ITexture
   GetVector(materialVector: string): Vector
-  GetVector4D(name: string): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetVector4D(name: string): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   GetVectorLinear(materialVector: string): Vector
   readonly Height: Accessor<number>
   Recompute(): void
@@ -115,7 +115,7 @@ export interface VMatrix {
     number,
     number,
     number,
-  ] & { readonly __tstlMultiReturn: unknown }
+  ] & { readonly __tstlMultiReturn: true }
   Zero(): void
 }
 export interface Vector {

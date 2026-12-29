@@ -13,7 +13,7 @@ export interface HookMap {
     input: string,
     activator: Entity,
     caller: Entity,
-    value: unknown,
+    value: LuaValue,
   ) => boolean | Passive
   /** @client */
   AddDeathNotice: (
@@ -137,8 +137,8 @@ export interface HookMap {
     this: void,
     ent: Entity,
     name: string,
-    oldval: unknown,
-    newval: unknown,
+    oldval: NetworkValue | undefined,
+    newval: NetworkValue | undefined,
   ) => Passive
   EntityRemoved: (this: void, ent: Entity, fullUpdate: boolean) => Passive
   /** @server */
