@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs"
 import assert from "node:assert/strict"
 
 const root = ".vitepress/dist/"
-const base = process.env.WELD_BASE || "/weld/"
+const base = process.env.WELD_BASE || "/"
 const names = readdirSync(".").filter((path) => path.endsWith(".md"))
 const count = readFileSync("../docs/hooks.md", "utf8").match(/^\| \[/gm).length
 for (const name of names) {
@@ -11,6 +11,44 @@ for (const name of names) {
     const file = locale + page
     const html = readFileSync(root + file, "utf8")
     assert.ok(html.includes(`<html lang="${locale ? "ru" : "en"}"`), file)
+    // Link previews are crawled from static HTML; verify one value for every
+    // metadata key so duplicate or JavaScript-only tags cannot slip through.
+    const head = html.split("</head>")[0].match(/<meta\b[^>]*>/g) ?? []
+    const meta = (attribute, key) => {
+      const tags = head.filter((tag) => tag.includes(`${attribute}="${key}"`))
+      assert.equal(tags.length, 1, `${file}: expected one ${key}`)
+      const value = tags[0].match(/\bcontent="([^"]*)"/)?.[1]
+      assert.ok(value, `${file}: empty ${key}`)
+      return value
+    }
+    const og = (key) => meta("property", "og:" + key)
+    const twitter = (key) => meta("name", "twitter:" + key)
+    const expectedUrl = "https://weld.glitching.today/" + locale + (page === "index.html" ? "" : page)
+    assert.equal(og("type"), "website", file)
+    assert.equal(og("site_name"), "weld.glitching.today", file)
+    assert.equal(og("url"), expectedUrl, file)
+    assert.equal(og("locale"), locale ? "ru_RU" : "en_US", file)
+    assert.equal(og("locale:alternate"), locale ? "en_US" : "ru_RU", file)
+    assert.equal(og("image"), "https://weld.glitching.today/weld-icon.png", file)
+    assert.equal(og("image:type"), "image/png", file)
+    assert.equal(og("image:width"), "1024", file)
+    assert.equal(og("image:height"), "1024", file)
+    assert.equal(meta("name", "theme-color"), "#BAA9F2", file)
+    assert.equal(twitter("card"), "summary", file)
+    for (const key of ["url", "title", "description", "image", "image:alt"]) {
+      assert.equal(twitter(key), og(key), `${file}: mismatched ${key}`)
+    }
+    const cardTitle = og("title")
+    const cardDescription = og("description")
+    if (page === "index.html") {
+      assert.equal(cardTitle, "Weld — TypeScript → GLua", file)
+      assert.match(cardDescription, locale ? /Компилятор TypeScript/ : /TypeScript compiler/, file)
+    } else {
+      assert.match(cardTitle, /Weld/, file)
+      assert.doesNotMatch(cardDescription, /^(Компилятор TypeScript|TypeScript compiler)/, file)
+    }
+    if (locale) assert.match(cardDescription, /[А-Яа-я]/, file)
+    else assert.doesNotMatch(cardDescription, /[А-Яа-я]/, file)
     const alternate = base + (locale ? "" : "ru/") + (page === "index.html" ? "" : page)
     assert.ok(html.includes(`href="${alternate}"`), "Missing language link in " + file)
     if (page === "index.html") {
@@ -67,4 +105,4 @@ for (const name of names) {
     }
   }
 }
-console.log("Verified locale links, hook counts and local URLs under " + base)
+console.log("Verified locale links, hook counts, local URLs and link-preview metadata under " + base)
