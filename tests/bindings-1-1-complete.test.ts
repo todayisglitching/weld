@@ -101,7 +101,7 @@ const fixtureSource = `
       const weaponDef = weapons.Get("weapon_crowbar")
       const gravity = physenv.GetGravity()
       const airDensity = physenv.GetAirDensity()
-      const saveTable = saverestore.ReadTable({})
+      const saveTable = saverestore.ReadTable({ ReadInt: () => 1, ReadString: () => "saved" })
       const listed = list.Get("weapons")
       print("SANDBOX", navAreas !== undefined ? "areas" : "none", welded !== undefined ? "weld" : "none",
         cleanupList !== undefined ? "cleanup" : "none", copied !== undefined ? "copy" : "none", allowed,
@@ -276,7 +276,7 @@ test("completed roadmap 1.1 bindings type-check, lower and execute under Lua 5.1
   assert.match(server, /constraint\.Weld\(ent, ent, 0, 0\)/)
   assert.match(server, /duplicator\.Copy\(ent\)/)
   assert.match(server, /physenv\.GetGravity\(\)/)
-  assert.match(server, /saverestore\.ReadTable\(\{\}\)/)
+  assert.match(server, /saverestore\.ReadTable\(\{/)
   assert.doesNotMatch(server, /render\.SetStencilEnable|cam\.Start3D|notification\.AddProgress/)
 
   assert.match(client, /cam\.Start3D\(\)/)

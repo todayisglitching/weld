@@ -11,7 +11,7 @@ export interface GameColor {
    * Destructure the result (`const [h, s, v] = color.ToHSV()`); it is a
    * multi-return, not an array and not a property-style getter.
    */
-  ToHSV(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+  ToHSV(): [number, number, number] & { readonly __tstlMultiReturn: true }
 }
 
 // A GMod getter can be read as a property or called as a method. Both forms
@@ -44,7 +44,7 @@ export interface MaterialHandle {
   GetString(materialString: string): string
   GetTexture(param: string): ITexture
   GetVector(materialVector: string): Vector
-  GetVector4D(name: string): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetVector4D(name: string): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   GetVectorLinear(materialVector: string): Vector
   /** @weldAccessor __weld_Height */
   readonly Height: Accessor<number>
@@ -176,7 +176,7 @@ export interface VMatrix {
     number,
     number,
     number,
-  ] & { readonly __tstlMultiReturn: unknown }
+  ] & { readonly __tstlMultiReturn: true }
   Zero(): void
 }
 export interface Vector {
@@ -281,19 +281,31 @@ type Passive = void | undefined
  * that unpacks it into separate Lua return values. It is not a Lua table in
  * the engine ABI.
  */
-export type HookMultiReturn<T extends unknown[]> = T & { readonly __weldMultiReturn: number }
+export type HookMultiReturn<T extends LuaValue[]> = T & { readonly __weldMultiReturn: number }
 /**
  * Returns multiple values from a multi-return GM hook handler:
  * `return multi(activity, sequence)`. Returning nothing remains passive.
  */
-export function multi<T extends unknown[]>(...values: T): HookMultiReturn<T> {
+export function multi<T extends LuaValue[]>(...values: T): HookMultiReturn<T> {
   const result = values as HookMultiReturn<T>
   const marker = result as { __weldMultiReturn: number }
   marker.__weldMultiReturn = values.length
   return result
 }
+/** Values crossing a dynamic GLua boundary. Objects include tables, functions and engine userdata. */
+export type LuaValue = string | number | boolean | object | undefined | null
+export type LuaKey = Exclude<LuaValue, undefined | null>
+export type NetworkValue = string | number | boolean | Entity | Vector | Angle
+export type NetworkVarProxy = (
+  this: void,
+  entity: Entity,
+  name: string,
+  previous: NetworkValue | undefined,
+  current: NetworkValue | undefined,
+) => void
+
 /** Plain Lua table with unmodelled structure. */
-export type LuaTable = Record<string, unknown>
+export type LuaTable = Record<string, LuaValue>
 
 /** Camera data accepted/returned by CalcView and CalcVehicleView. */
 export interface CamData {
@@ -591,7 +603,7 @@ export interface PanelDefinition<P extends Panel = Panel> {
   PerformLayout?(this: P, width: number, height: number): void
   Think?(this: P): void
   OnRemove?(this: P): void
-  [name: string]: unknown
+  [name: string]: LuaValue
   PaintOver?(this: P, width: number, height: number): void
 }
 
@@ -610,7 +622,7 @@ export interface HookMap {
     input: string,
     activator: Entity,
     caller: Entity,
-    value: unknown,
+    value: LuaValue,
   ) => boolean | Passive
   /** @client */
   AddDeathNotice: (
@@ -734,8 +746,8 @@ export interface HookMap {
     this: void,
     ent: Entity,
     name: string,
-    oldval: unknown,
-    newval: unknown,
+    oldval: NetworkValue | undefined,
+    newval: NetworkValue | undefined,
   ) => Passive
   EntityRemoved: (this: void, ent: Entity, fullUpdate: boolean) => Passive
   /** @server */
@@ -1421,25 +1433,26 @@ export namespace Timers {
 
 // TSTL's return-type marker makes this internal bridge return separate Lua
 // values. It stays private to the SDK: users return HookMultiReturn tuples.
-type TstlMultiReturn<T extends unknown[]> = T & { readonly __tstlMultiReturn: unknown }
-declare function unpack(this: void, list: unknown[], i?: number, j?: number): TstlMultiReturn<unknown[]>
-function noValues(): TstlMultiReturn<unknown[]> {
-  return unpack({} as unknown[], 1, 0)
+type TstlMultiReturn<T extends LuaValue[]> = T & { readonly __tstlMultiReturn: true }
+declare function unpack(this: void, list: LuaValue[], i?: number, j?: number): TstlMultiReturn<LuaValue[]>
+function noValues(): TstlMultiReturn<LuaValue[]> {
+  return unpack({} as LuaValue[], 1, 0)
 }
 
-function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
-  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<unknown[]> {
+function wrapHook<F extends HookMap[keyof HookMap]>(fn: F): F
+function wrapHook(fn: (this: void, ...args: any[]) => LuaValue | void) {
+  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<LuaValue[]> {
     const result: any = fn(...args)
     if (result === null || result === undefined) return noValues()
     if (
       typeof result === "object" &&
       (result as { __weldMultiReturn?: number }).__weldMultiReturn !== undefined
     ) {
-      return unpack(result as unknown[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
+      return unpack(result as LuaValue[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
     }
     return result
   }
-  return wrapped as unknown as F
+  return wrapped
 }
 
 export namespace Hooks {
@@ -1654,14 +1667,14 @@ export interface Entity {
    * Destructure the result (`const [pos, ang] = ent.GetBonePosition(0)`); it
    * cannot be used as a property-style getter because it is a multi-return.
    */
-  GetBonePosition(boneIndex: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetBonePosition(boneIndex: number): [Vector, Angle] & { readonly __tstlMultiReturn: true }
   GetBoneMatrix(boneID: number): VMatrix
   /** @client */
   SetBonePosition(bone: number, pos: Vector, ang: Angle): void
   /** @weldGet __weld_Health */
   readonly health: number
   Activate(): void
-  AddCallback(hook: string, func: (this: void, ...args: unknown[]) => unknown): number
+  AddCallback<A extends LuaValue[]>(hook: string, func: (this: void, entity: Entity, ...args: A) => void): number
   AddEffects(effect: number): void
   AddEFlags(flag: number): void
   AddFlags(flag: number): void
@@ -1709,11 +1722,11 @@ export interface Entity {
   readonly BoundingRadius: Accessor<number>
   /** @customName BoundingRadius */
   __weld_BoundingRadius(): number
-  CallDTVarProxies(type: string, slot: number, newValue: unknown): void
-  CallOnRemove(
-    identifier: unknown,
-    removeFunc: (this: void, ...args: unknown[]) => unknown,
-    ...args: unknown[]
+  CallDTVarProxies(type: string, slot: number, newValue: NetworkValue): void
+  CallOnRemove<A extends LuaValue[]>(
+    identifier: LuaKey,
+    removeFunc: (this: void, entity: Entity, ...args: A) => void,
+    ...args: A
   ): void
   /** @server */
   ClearAllOutputs(outputName?: string): void
@@ -1838,7 +1851,7 @@ export interface Entity {
   GetBoneName(index: number): string
   GetBoneParent(bone: number): number
   GetBoneSurfaceProp(bone: number): string
-  GetBrushPlane(id: number): [Vector, Vector, number] & { readonly __tstlMultiReturn: unknown }
+  GetBrushPlane(id: number): [Vector, Vector, number] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetBrushPlaneCount */
   readonly GetBrushPlaneCount: Accessor<number>
   /** @customName GetBrushPlaneCount */
@@ -1853,12 +1866,12 @@ export interface Entity {
   readonly GetChildren: Accessor<LuaTable>
   /** @customName GetChildren */
   __weld_GetChildren(): LuaTable
-  GetCollisionBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
-  GetColor4Part(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetCollisionBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
+  GetColor4Part(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @server */
-  GetConstrainedEntities(): [Entity, Entity] & { readonly __tstlMultiReturn: unknown }
+  GetConstrainedEntities(): [Entity, Entity] & { readonly __tstlMultiReturn: true }
   /** @server */
-  GetConstrainedPhysObjects(): [PhysObj, PhysObj] & { readonly __tstlMultiReturn: unknown }
+  GetConstrainedPhysObjects(): [PhysObj, PhysObj] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetCreationID */
   readonly GetCreationID: Accessor<number>
   /** @customName GetCreationID */
@@ -1912,7 +1925,7 @@ export interface Entity {
   readonly GetFlags: Accessor<number>
   /** @customName GetFlags */
   __weld_GetFlags(): number
-  GetFlexBounds(flex: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetFlexBounds(flex: number): [number, number] & { readonly __tstlMultiReturn: true }
   GetFlexIDByName(name: string): number
   GetFlexName(id: number): string
   /** @weldAccessor __weld_GetFlexNum */
@@ -1948,15 +1961,15 @@ export interface Entity {
    */
   __weld_GetGroundSpeedVelocity(): Vector
   GetHitBoxBone(hitbox: number, hboxset: number): number
-  GetHitBoxBounds(hitbox: number, set: number): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHitBoxBounds(hitbox: number, set: number): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   GetHitBoxCount(set: number): number
   GetHitBoxHitGroup(hitbox: number, hitboxset: number): number
-  GetHitboxSet(): [number, string] & { readonly __tstlMultiReturn: unknown }
+  GetHitboxSet(): [number, string] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetHitboxSetCount */
   readonly GetHitboxSetCount: Accessor<number>
   /** @customName GetHitboxSetCount */
   __weld_GetHitboxSetCount(): number
-  GetInternalVariable(variableName: string): unknown
+  GetInternalVariable(variableName: string): LuaValue
   /**
    * @server
    * @weldAccessor __weld_GetKeyValues
@@ -2016,7 +2029,7 @@ export interface Entity {
    * @customName GetMaterialType
    */
   __weld_GetMaterialType(): number
-  GetModelBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetModelBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetModelContents */
   readonly GetModelContents: Accessor<number>
   /** @customName GetModelContents */
@@ -2035,7 +2048,7 @@ export interface Entity {
   readonly GetModelRadius: Accessor<number>
   /** @customName GetModelRadius */
   __weld_GetModelRadius(): number
-  GetModelRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetModelRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetMomentaryRotButtonPos(turnAngle: Angle): number
   /** @weldAccessor __weld_GetMoveCollide */
@@ -2086,24 +2099,33 @@ export interface Entity {
   readonly GetNumPoseParameters: Accessor<number>
   /** @customName GetNumPoseParameters */
   __weld_GetNumPoseParameters(): number
-  GetNW2Angle(key: string, fallback?: unknown): unknown
-  GetNW2Bool(key: string, fallback?: unknown): unknown
-  GetNW2Entity(key: string, fallback?: unknown): unknown
-  GetNW2Float(key: string, fallback?: unknown): unknown
-  GetNW2Int(key: string, fallback?: unknown): unknown
-  GetNW2String(key: string, fallback?: unknown): unknown
-  GetNW2Var(key: string, fallback?: unknown): unknown
-  GetNW2VarProxy(key: unknown): (this: void, ...args: unknown[]) => unknown
+  GetNW2Angle(key: string): Angle
+  GetNW2Angle<const F extends LuaValue>(key: string, fallback: F): Angle | F
+  GetNW2Bool(key: string): boolean
+  GetNW2Bool<const F extends LuaValue>(key: string, fallback: F): boolean | F
+  GetNW2Entity(key: string): Entity
+  GetNW2Entity<const F extends LuaValue>(key: string, fallback: F): Entity | F
+  GetNW2Float(key: string): number
+  GetNW2Float<const F extends LuaValue>(key: string, fallback: F): number | F
+  GetNW2Int(key: string): number
+  GetNW2Int<const F extends LuaValue>(key: string, fallback: F): number | F
+  GetNW2String(key: string): string
+  GetNW2String<const F extends LuaValue>(key: string, fallback: F): string | F
+  GetNW2Var(key: string): NetworkValue | undefined
+  GetNW2Var<const F extends LuaValue>(key: string, fallback: F): NetworkValue | F
+  GetNW2VarProxy(key: string): NetworkVarProxy | undefined
   /** @weldAccessor __weld_GetNW2VarTable */
-  readonly GetNW2VarTable: Accessor<LuaTable>
+  readonly GetNW2VarTable: Accessor<Record<string, NetworkValue | undefined>>
   /** @customName GetNW2VarTable */
-  __weld_GetNW2VarTable(): LuaTable
-  GetNW2Vector(key: string, fallback?: unknown): unknown
-  GetNWAngle(key: string, fallback?: unknown): unknown
+  __weld_GetNW2VarTable(): Record<string, NetworkValue | undefined>
+  GetNW2Vector(key: string): Vector
+  GetNW2Vector<const F extends LuaValue>(key: string, fallback: F): Vector | F
+  GetNWAngle(key: string): Angle
+  GetNWAngle<const F extends LuaValue>(key: string, fallback: F): Angle | F
   /** @weldAccessor __weld_GetNWVarTable */
-  readonly GetNWVarTable: Accessor<LuaTable>
+  readonly GetNWVarTable: Accessor<Record<string, NetworkValue | undefined>>
   /** @customName GetNWVarTable */
-  __weld_GetNWVarTable(): LuaTable
+  __weld_GetNWVarTable(): Record<string, NetworkValue | undefined>
   /** @weldAccessor __weld_GetParentAttachment */
   readonly GetParentAttachment: Accessor<number>
   /** @customName GetParentAttachment */
@@ -2129,7 +2151,7 @@ export interface Entity {
   __weld_GetPlaybackRate(): number
   GetPoseParameter(name: string | number): number
   GetPoseParameterName(id: number): string
-  GetPoseParameterRange(id: number | string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetPoseParameterRange(id: number | string): [number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetPredictable
@@ -2155,7 +2177,7 @@ export interface Entity {
    */
   __weld_GetRenderAngles(): Angle
   /** @client */
-  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetRenderFX */
   readonly GetRenderFX: Accessor<number>
   /** @customName GetRenderFX */
@@ -2188,7 +2210,7 @@ export interface Entity {
   readonly GetRight: Accessor<Vector>
   /** @customName GetRight */
   __weld_GetRight(): Vector
-  GetRotatedAABB(min: Vector, max: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRotatedAABB(min: Vector, max: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   GetSaveTable(showAll?: boolean): LuaTable
   /** @weldAccessor __weld_GetSequence */
   readonly GetSequence: Accessor<number>
@@ -2211,7 +2233,7 @@ export interface Entity {
     sequenceId: number,
     startCycle?: number,
     endCyclnde?: number,
-  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetSequenceMoveYaw(seq: number): number
   GetSequenceName(index: number): string
@@ -2245,7 +2267,7 @@ export interface Entity {
   readonly GetSubModels: Accessor<LuaTable>
   /** @customName GetSubModels */
   __weld_GetSubModels(): LuaTable
-  GetSurroundingBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetSurroundingBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetTable */
   readonly GetTable: Accessor<LuaTable>
   /** @customName GetTable */
@@ -2272,7 +2294,7 @@ export interface Entity {
   readonly GetUp: Accessor<Vector>
   /** @customName GetUp */
   __weld_GetUp(): Vector
-  GetVar(key: unknown, defaultValue?: unknown): unknown
+  GetVar(key: LuaKey, defaultValue?: LuaValue): LuaValue
   /** @weldAccessor __weld_GetWorldTransformMatrix */
   readonly GetWorldTransformMatrix: Accessor<VMatrix>
   /** @customName GetWorldTransformMatrix */
@@ -2409,7 +2431,7 @@ export interface Entity {
   LocalToWorldAngles(ang: Angle): Angle
   LookupAttachment(attachmentName: string): number
   LookupPoseParameter(name: string): number
-  LookupSequence(name: string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LookupSequence(name: string): [number, number] & { readonly __tstlMultiReturn: true }
   MakePhysicsObjectAShadow(allowPhysicsMovement?: boolean, allowPhysicsRotation?: boolean): void
   ManipulateBoneAngles(boneID: number, ang: Angle, networking?: boolean): void
   ManipulateBoneJiggle(boneID: number, type: number): void
@@ -2427,7 +2449,7 @@ export interface Entity {
   NetworkVar(type: string, name: string, extended?: LuaTable): void
   NetworkVarElement(type: string, slot: number, element: string, name: string, extended?: LuaTable): void
   NetworkVarElement(type: string, element: string, name: string, extended?: LuaTable): void
-  NetworkVarNotify(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  NetworkVarNotify(name: string, callback: NetworkVarProxy): void
   NextThink(timestamp: number): void
   /** @weldAccessor __weld_OBBCenter */
   readonly OBBCenter: Accessor<Vector>
@@ -2464,7 +2486,7 @@ export interface Entity {
   PhysicsInitStatic(solidType: number): boolean
   PhysWake(): void
   /** @server */
-  PlayScene(scene: string, delay?: number): [number, Entity] & { readonly __tstlMultiReturn: unknown }
+  PlayScene(scene: string, delay?: number): [number, Entity] & { readonly __tstlMultiReturn: true }
   /** @server */
   PointAtEntity(target: Entity): void
   /**
@@ -2488,7 +2510,7 @@ export interface Entity {
   /** @server */
   RemoveAllGestures(): void
   RemoveCallback(hook: string, callbackid: number): void
-  RemoveCallOnRemove(identifier: unknown): void
+  RemoveCallOnRemove(identifier: LuaKey): void
   RemoveEffects(effect: number): void
   RemoveEFlags(flag: number): void
   RemoveFlags(flag: number): void
@@ -2579,7 +2601,7 @@ export interface Entity {
   /** @client */
   SetNetworkAngles(angle: Angle): void
   SetNetworked2Float(key: string, value: number): void
-  SetNetworked2VarProxy(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNetworked2VarProxy(name: string, callback: NetworkVarProxy): void
   /** @server */
   SetNetworkKeyValue(key: string, value: string): boolean
   SetNetworkOrigin(origin: Vector): void
@@ -2594,11 +2616,11 @@ export interface Entity {
   SetNW2Float(key: string, value: number): void
   SetNW2Int(key: string, value: number): void
   SetNW2String(key: string, value: string): void
-  SetNW2Var(key: string, value: unknown): void
-  SetNW2VarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNW2Var(key: string, value: NetworkValue): void
+  SetNW2VarProxy(key: string, callback: NetworkVarProxy): void
   SetNW2Vector(key: string, value: Vector): void
   SetNWAngle(key: string, value: Angle): void
-  SetNWVarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNWVarProxy(key: string, callback: NetworkVarProxy): void
   SetParentPhysNum(bone: number): void
   SetPersistent(persist: boolean): void
   /** @server */
@@ -2614,7 +2636,7 @@ export interface Entity {
   /** @server */
   SetRagdollAng(boneid: number, pos: Angle): void
   /** @server */
-  SetRagdollBuildFunction(builder: (this: void, ...args: unknown[]) => unknown): void
+  SetRagdollBuildFunction(builder: (this: void, ragdoll: Entity) => void): void
   /** @server */
   SetRagdollPos(boneid: number, pos: Vector): void
   /** @client */
@@ -2631,7 +2653,7 @@ export interface Entity {
   SetRenderMode(renderMode: number): void
   /** @client */
   SetRenderOrigin(newOrigin?: Vector | undefined): void
-  SetSaveValue(name: string, value: unknown): boolean
+  SetSaveValue(name: string, value: LuaValue): boolean
   SetSequence(sequence: number | string): number
   SetShouldPlayPickupSound(playsound?: boolean): void
   SetShouldServerRagdoll(serverragdoll: boolean): void
@@ -2654,7 +2676,7 @@ export interface Entity {
   SetupPhonemeMappings(fileRoot: string): void
   /** @server */
   SetUseType(useType: number): void
-  SetVar(key: unknown, value: unknown): void
+  SetVar(key: LuaKey, value: LuaValue): void
   SetWeaponModel(viewModel: string, weapon?: Weapon): void
   /** @weldAccessor __weld_SkinCount */
   readonly SkinCount: Accessor<number>
@@ -2707,7 +2729,7 @@ export interface Entity {
   __weld_WaterLevel(): number
   Weapon_SetActivity(act: number, duration: number): void
   Weapon_TranslateActivity(act: number): number
-  WorldSpaceAABB(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  WorldSpaceAABB(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   WorldToLocal(wpos: Vector): Vector
   WorldToLocalAngles(ang: Angle): Angle
 }
@@ -2917,8 +2939,8 @@ export interface Player extends Entity {
   AddPlayerOption(
     name: string,
     timeout: number,
-    vote_callback: (this: void, ...args: unknown[]) => unknown,
-    draw_callback: (this: void, ...args: unknown[]) => unknown,
+    vote_callback: (this: void, slot: number) => boolean | void,
+    draw_callback?: (this: void) => void,
   ): void
   AddVCDSequenceToGestureSlot(slot: number, sequenceId: number, cycle: number, autokill?: boolean): void
   /** @server */
@@ -3074,8 +3096,8 @@ export interface Player extends Entity {
   readonly GetHoveredWidget: Accessor<Entity>
   /** @customName GetHoveredWidget */
   __weld_GetHoveredWidget(): Entity
-  GetHull(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
-  GetHullDuck(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHull(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
+  GetHullDuck(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetLadderClimbSpeed */
   readonly GetLadderClimbSpeed: Accessor<number>
   /** @customName GetLadderClimbSpeed */
@@ -3338,7 +3360,7 @@ export interface Player extends Entity {
   RemoveSuit(): void
   ResetHull(): void
   /** @server */
-  RunConsoleCommand(command: string, ...args: unknown[]): void
+  RunConsoleCommand(command: string, ...args: (string | number)[]): void
   /** @server */
   Say(text: string, teamOnly?: boolean): void
   ScreenFade(flags: number, color: GameColor | undefined, fadeTime: number, fadeHold: number): void
@@ -3353,7 +3375,7 @@ export interface Player extends Entity {
   SetAllowFullRotation(Allowed: boolean): void
   /** @server */
   SetAllowWeaponsInVehicle(allow: boolean): void
-  SetAmmo(ammoCount: number, ammoType: unknown): void
+  SetAmmo(ammoCount: number, ammoType: string | number): void
   SetAvoidPlayers(avoidPlayers: boolean): void
   SetCanWalk(canWalk: boolean): void
   SetCanZoom(canZoom: boolean): void
@@ -3448,7 +3470,7 @@ export interface Player extends Entity {
   ): Entity
   TranslateWeaponActivity(act: number): number
   UnfreezePhysicsObjects(): void
-  UniqueIDTable(key: unknown): LuaTable
+  UniqueIDTable(key: LuaKey): LuaTable
   /** @server */
   UnLock(): void
   /** @server */
@@ -3718,7 +3740,7 @@ export interface NPC extends Entity {
   /** @server */
   ConditionName(cond: number): string
   /** @server */
-  Disposition(ent: Entity): [number, number] & { readonly __tstlMultiReturn: unknown }
+  Disposition(ent: Entity): [number, number] & { readonly __tstlMultiReturn: true }
   /** @server */
   DropWeapon(weapon?: Weapon, target?: Vector, velocity?: Vector): void
   /** @server */
@@ -4553,7 +4575,7 @@ export interface Vehicle extends Entity {
   /** @server */
   EnableEngine(enable: boolean): void
   /** @client */
-  GetAmmo(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetAmmo(): [number, number, number] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetCameraDistance */
   readonly GetCameraDistance: Accessor<number>
   /** @customName GetCameraDistance */
@@ -4589,7 +4611,7 @@ export interface Vehicle extends Entity {
    */
   __weld_GetOperatingParams(): LuaTable
   /** @server */
-  GetPassengerSeatPoint(role: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetPassengerSeatPoint(role: number): [Vector, Angle] & { readonly __tstlMultiReturn: true }
   /**
    * @server
    * @weldAccessor __weld_GetRPM
@@ -4654,13 +4676,13 @@ export interface Vehicle extends Entity {
    * @customName GetVehicleParams
    */
   __weld_GetVehicleParams(): LuaTable
-  GetVehicleViewPosition(role?: number): [Vector, Angle, number] & { readonly __tstlMultiReturn: unknown }
+  GetVehicleViewPosition(role?: number): [Vector, Angle, number] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetWheel(wheel: number): PhysObj
   /** @server */
   GetWheelBaseHeight(wheel: number): number
   /** @server */
-  GetWheelContactPoint(wheel: number): [Vector, number, boolean] & { readonly __tstlMultiReturn: unknown }
+  GetWheelContactPoint(wheel: number): [Vector, number, boolean] & { readonly __tstlMultiReturn: true }
   /** @server */
   GetWheelTotalHeight(wheel: number): number
   /**
@@ -4796,7 +4818,7 @@ export interface PhysObj {
    * Returns linear and angular damping as two Lua return values.
    * Destructure the result (`const [linear, angular] = phys.GetDamping()`).
    */
-  GetDamping(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDamping(): [number, number] & { readonly __tstlMultiReturn: true }
   SetDamping(linearDamping: number, angularDamping: number): void
   /** @weldAccessor __weld_GetMaterial */
   readonly GetMaterial: Accessor<string>
@@ -4809,17 +4831,17 @@ export interface PhysObj {
   CalculateForceOffset(
     impulse: Vector,
     position: Vector,
-  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   CalculateVelocityOffset(
     impulse: Vector,
     position: Vector,
-  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   ClearGameFlag(flags: number): void
   ComputeShadowControl(shadowparams: LuaTable): void
   EnableCollisions(enable: boolean): void
   EnableDrag(enable: boolean): void
   EnableMotion(enable: boolean): void
-  GetAABB(): [Vector | undefined, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetAABB(): [Vector | undefined, Vector] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetBuoyancyRatio */
   readonly GetBuoyancyRatio: Accessor<number>
   /** @customName GetBuoyancyRatio */
@@ -4891,7 +4913,7 @@ export interface PhysObj {
   /** @customName GetSpeedDamping */
   __weld_GetSpeedDamping(): number
   /** @server */
-  GetStress(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetStress(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @weldAccessor __weld_GetSurfaceArea */
   readonly GetSurfaceArea: Accessor<number | undefined>
   /** @customName GetSurfaceArea */
@@ -4944,6 +4966,29 @@ export interface PhysObj {
   WorldToLocalVector(vec: Vector): Vector
 }
 
+/** Minimal native handles. A NULL navigation handle still needs IsValid(). */
+export interface CNavArea {
+  GetID(): number
+  IsValid(): boolean
+}
+export interface CNavLadder {
+  GetID(): number
+  GetBottomArea(): CNavArea
+  IsValid(): boolean
+}
+export interface CLuaParticle {
+  /** @client */
+  SetVelocity(velocity: Vector): void
+}
+export interface IRestore {
+  ReadInt(): number
+  ReadString(): string
+}
+export interface ISave {
+  WriteInt(value: number): void
+  WriteString(value: string): void
+}
+
 export interface NextBot extends Entity {
   /** @server */
   BecomeRagdoll(info: CTakeDamageInfo): Entity
@@ -4979,12 +5024,12 @@ export interface NextBot extends Entity {
    * @server
    * @weldAccessor __weld_GetLastKnownArea
    */
-  readonly GetLastKnownArea: Accessor<unknown>
+  readonly GetLastKnownArea: Accessor<CNavArea>
   /**
    * @server
    * @customName GetLastKnownArea
    */
-  __weld_GetLastKnownArea(): unknown
+  __weld_GetLastKnownArea(): CNavArea
   /**
    * @server
    * @weldAccessor __weld_GetMaxVisionRange
@@ -5064,7 +5109,7 @@ export interface CSoundPatch {
 
 export interface CLuaEmitter {
   /** @client */
-  Add(material: string, position: Vector): unknown
+  Add(material: string, position: Vector): CLuaParticle | undefined
   /** @client */
   Draw(): void
   /** @client */
@@ -5171,7 +5216,7 @@ export interface CNewParticleEffect {
    */
   __weld_GetOwner(): Entity
   /** @client */
-  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetShouldSimulate
@@ -5368,7 +5413,7 @@ export interface Panel {
    * Returns width and height as two Lua return values.
    * Destructure the result (`const [width, height] = panel.GetSize()`).
    */
-  GetSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetPos(posX: number, posY: number): void
   /**
@@ -5376,7 +5421,7 @@ export interface Panel {
    * Returns x and y relative to the parent as two Lua return values.
    * Destructure the result (`const [x, y] = panel.GetPos()`).
    */
-  GetPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetZPos(zIndex: number): void
   /**
@@ -5470,7 +5515,7 @@ export interface Panel {
     alpha: number,
     duration: number,
     delay?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /**
    * @client
@@ -5507,7 +5552,7 @@ export interface Panel {
    */
   __weld_ChildCount(): number
   /** @client */
-  ChildrenSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  ChildrenSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   Clear(): void
   /** @client */
@@ -5515,7 +5560,7 @@ export interface Panel {
     color: GameColor,
     length: number,
     delay?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   ConVarChanged(newValue: string): void
@@ -5536,7 +5581,7 @@ export interface Panel {
   /** @client */
   CopyWidth(base: Panel): void
   /** @client */
-  CursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  CursorPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   CutSelected(): void
   /** @client */
@@ -5632,7 +5677,7 @@ export interface Panel {
    */
   __weld_GetBGColor(): GameColor
   /** @client */
-  GetBounds(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetBounds(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetCaretPos
@@ -5646,7 +5691,7 @@ export interface Panel {
   /** @client */
   GetChild(childIndex: number): Panel
   /** @client */
-  GetChildPosition(pnl: Panel): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetChildPosition(pnl: Panel): [number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetChildren
@@ -5670,7 +5715,7 @@ export interface Panel {
    */
   __weld_GetClassName(): string
   /** @client */
-  GetClosestChild(x: number, y: number): [Panel, number] & { readonly __tstlMultiReturn: unknown }
+  GetClosestChild(x: number, y: number): [Panel, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetContentAlignment
@@ -5682,7 +5727,7 @@ export interface Panel {
    */
   __weld_GetContentAlignment(): number
   /** @client */
-  GetContentSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetContentSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   GetCookie(cookieName: string, default_: string): string
   /**
@@ -5708,9 +5753,9 @@ export interface Panel {
    */
   __weld_GetDock(): number
   /** @client */
-  GetDockMargin(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDockMargin(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  GetDockPadding(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDockPadding(): [number, number, number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetFGColor
@@ -5762,7 +5807,7 @@ export interface Panel {
    */
   __weld_GetNumLines(): number
   /** @client */
-  GetScrollStartIndexes(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetScrollStartIndexes(): [number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetSelectedChildren
@@ -5774,7 +5819,7 @@ export interface Panel {
    */
   __weld_GetSelectedChildren(): LuaTable
   /** @client */
-  GetSelectedTextRange(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetSelectedTextRange(): [number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetSelectionCanvas
@@ -5816,9 +5861,9 @@ export interface Panel {
    */
   __weld_GetTall(): number
   /** @client */
-  GetTextInset(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetTextInset(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  GetTextSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetTextSize(): [number, number] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetTooltipDelay
@@ -5840,17 +5885,17 @@ export interface Panel {
    */
   __weld_GetTooltipPanel(): Panel
   /** @client */
-  GetValidReceiverSlot(): [Panel, LuaTable] & { readonly __tstlMultiReturn: unknown }
+  GetValidReceiverSlot(): [Panel, LuaTable] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetValue
    */
-  readonly GetValue: Accessor<unknown>
+  readonly GetValue: Accessor<LuaValue>
   /**
    * @client
    * @customName GetValue
    */
-  __weld_GetValue(): unknown
+  __weld_GetValue(): LuaValue
   /**
    * @client
    * @weldAccessor __weld_GetWide
@@ -6045,12 +6090,12 @@ export interface Panel {
    * @client
    * @weldAccessor __weld_IsSelectionCanvas
    */
-  readonly IsSelectionCanvas: Accessor<unknown>
+  readonly IsSelectionCanvas: Accessor<boolean>
   /**
    * @client
    * @customName IsSelectionCanvas
    */
-  __weld_IsSelectionCanvas(): unknown
+  __weld_IsSelectionCanvas(): boolean
   /**
    * @client
    * @weldAccessor __weld_IsWorldClicker
@@ -6070,9 +6115,9 @@ export interface Panel {
   /** @client */
   LoadGWENString(str: string): void
   /** @client */
-  LocalCursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LocalCursorPos(): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
-  LocalToScreen(posX: number, posY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  LocalToScreen(posX: number, posY: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   MouseCapture(doCapture: boolean): void
   /** @client */
@@ -6086,7 +6131,7 @@ export interface Panel {
     time: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   MoveLeftOf(panel: Panel, offset?: number): void
@@ -6099,7 +6144,7 @@ export interface Panel {
     time: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): void
   /** @client */
   MoveToAfter(siblingPanel: Panel): boolean
@@ -6114,7 +6159,7 @@ export interface Panel {
     length: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): LuaTable
   /** @client */
   NewObject(objectName: string): void
@@ -6151,7 +6196,19 @@ export interface Panel {
   /** @client */
   RebuildSpawnIconEx(data: LuaTable): void
   /** @client */
-  Receiver(name: string, func: (this: void, ...args: unknown[]) => unknown, menu?: LuaTable): void
+  Receiver(
+    name: string,
+    func: (
+      this: void,
+      panel: Panel,
+      items: Panel[],
+      dropped: boolean,
+      menuIndex: number,
+      x: number,
+      y: number,
+    ) => void,
+    menu?: LuaTable,
+  ): void
   /** @client */
   Refresh(ignoreCache?: boolean): void
   /** @client */
@@ -6161,7 +6218,7 @@ export interface Panel {
   /** @client */
   SaveUndoState(): void
   /** @client */
-  ScreenToLocal(screenX: number, screenY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  ScreenToLocal(screenX: number, screenY: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   SelectAll(): void
   /** @client */
@@ -6301,7 +6358,7 @@ export interface Panel {
     time?: number,
     delay?: number,
     ease?: number,
-    callback?: (this: void, ...args: unknown[]) => unknown,
+    callback?: (this: void, animation: LuaTable, panel: Panel) => void,
   ): LuaTable
   /** @client */
   SizeToChildren(sizeW?: boolean, sizeH?: boolean): void
@@ -6927,7 +6984,7 @@ export interface DListView extends DPanel {
   /** @client */
   AddColumn(column: string, position?: number): Panel
   /** @client */
-  AddLine(...args: unknown[]): Panel
+  AddLine(...args: LuaValue[]): Panel
   /** @client */
   ClearSelection(): void
   /** @client */
@@ -7041,7 +7098,7 @@ export interface DListView extends DPanel {
    */
   __weld_GetSelected(): LuaTable
   /** @client */
-  GetSelectedLine(): [number, Panel] & { readonly __tstlMultiReturn: unknown }
+  GetSelectedLine(): [number, Panel] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetSortable
@@ -7148,9 +7205,9 @@ export interface DScrollPanel extends DPanel {
   /** @client */
   SetPadding(padding?: number): void
 }
-export interface DComboBox extends DButton {
+export interface DComboBox<Data extends LuaValue = LuaValue> extends DButton {
   /** @client */
-  AddChoice(value: string, data?: unknown, select?: boolean, icon?: string): number
+  AddChoice(value: string, data?: Data, select?: boolean, icon?: string): number
   /** @client */
   AddSpacer(): void
   /** @client */
@@ -7164,13 +7221,13 @@ export interface DComboBox extends DButton {
   /** @client */
   CloseMenu(): void
   /** @client */
-  GetOptionData(index: number): unknown
+  GetOptionData(index: number): Data | undefined
   /** @client */
   GetOptionText(index: number): string
   /** @client */
   GetOptionTextByData(data: string): string
   /** @client */
-  GetSelected(): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  GetSelected(): [string | undefined, Data | undefined] & { readonly __tstlMultiReturn: true }
   /**
    * @client
    * @weldAccessor __weld_GetSelectedID
@@ -7204,11 +7261,11 @@ export interface DComboBox extends DButton {
   /** @client */
   OnMenuOpened(menu: Panel): void
   /** @client */
-  OnSelect(index: number, value: string, data: unknown): void
+  OnSelect(index: number, value: string, data: Data | undefined): void
   /** @client */
   OpenMenu(): void
   /** @client */
-  RemoveChoice(index: number): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  RemoveChoice(index: number): [string | undefined, Data | undefined] & { readonly __tstlMultiReturn: true }
   /** @client */
   SetSortItems(sort: boolean): void
   /** @client */
@@ -7348,7 +7405,7 @@ export interface DNumSlider extends Panel {
   /** @client */
   SetValue(val: number): void
   /** @client */
-  TranslateSliderValues(x: number, y: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  TranslateSliderValues(x: number, y: number): [number, number] & { readonly __tstlMultiReturn: true }
   /** @client */
   UpdateNotches(): void
   /** @client */
@@ -7417,7 +7474,7 @@ export interface DPropertySheet extends Panel {
   /** @client */
   SetPadding(padding?: number): void
   /** @client */
-  SetupCloseButton(func: (this: void, ...args: unknown[]) => unknown): void
+  SetupCloseButton(func: (this: void) => void): void
   /** @client */
   SizeToContentWidth(): void
   /** @client */
@@ -7561,7 +7618,7 @@ export interface DModelPanel extends DButton {
 }
 export interface DHTML extends Panel {
   /** @client */
-  AddFunction(library: string, name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  AddFunction<A extends LuaValue[]>(library: string, name: string, callback: (this: void, ...args: A) => void): void
   /** @client */
   Call(js: string): void
   /**

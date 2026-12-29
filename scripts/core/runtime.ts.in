@@ -111,25 +111,26 @@ export namespace Timers {
 
 // TSTL's return-type marker makes this internal bridge return separate Lua
 // values. It stays private to the SDK: users return HookMultiReturn tuples.
-type TstlMultiReturn<T extends unknown[]> = T & { readonly __tstlMultiReturn: unknown }
-declare function unpack(this: void, list: unknown[], i?: number, j?: number): TstlMultiReturn<unknown[]>
-function noValues(): TstlMultiReturn<unknown[]> {
-  return unpack({} as unknown[], 1, 0)
+type TstlMultiReturn<T extends LuaValue[]> = T & { readonly __tstlMultiReturn: true }
+declare function unpack(this: void, list: LuaValue[], i?: number, j?: number): TstlMultiReturn<LuaValue[]>
+function noValues(): TstlMultiReturn<LuaValue[]> {
+  return unpack({} as LuaValue[], 1, 0)
 }
 
-function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
-  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<unknown[]> {
+function wrapHook<F extends HookMap[keyof HookMap]>(fn: F): F
+function wrapHook(fn: (this: void, ...args: any[]) => LuaValue | void) {
+  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<LuaValue[]> {
     const result: any = fn(...args)
     if (result === null || result === undefined) return noValues()
     if (
       typeof result === "object" &&
       (result as { __weldMultiReturn?: number }).__weldMultiReturn !== undefined
     ) {
-      return unpack(result as unknown[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
+      return unpack(result as LuaValue[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
     }
     return result
   }
-  return wrapped as unknown as F
+  return wrapped
 }
 
 export namespace Hooks {

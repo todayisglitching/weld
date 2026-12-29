@@ -1,3 +1,26 @@
+/** Minimal native handles. A NULL navigation handle still needs IsValid(). */
+export interface CNavArea {
+  GetID(): number
+  IsValid(): boolean
+}
+export interface CNavLadder {
+  GetID(): number
+  GetBottomArea(): CNavArea
+  IsValid(): boolean
+}
+export interface CLuaParticle {
+  /** @client */
+  SetVelocity(velocity: Vector): void
+}
+export interface IRestore {
+  ReadInt(): number
+  ReadString(): string
+}
+export interface ISave {
+  WriteInt(value: number): void
+  WriteString(value: string): void
+}
+
 export interface NextBot extends Entity {
   /** @server */
   BecomeRagdoll(info: CTakeDamageInfo): Entity
@@ -14,7 +37,7 @@ export interface NextBot extends Entity {
   /** @server */
   readonly GetFOV: Accessor<number>
   /** @server */
-  readonly GetLastKnownArea: Accessor<unknown>
+  readonly GetLastKnownArea: Accessor<CNavArea>
   /** @server */
   readonly GetMaxVisionRange: Accessor<number>
   /** @server */
@@ -60,7 +83,7 @@ export interface CSoundPatch {
 
 export interface CLuaEmitter {
   /** @client */
-  Add(material: string, position: Vector): unknown
+  Add(material: string, position: Vector): CLuaParticle | undefined
   /** @client */
   Draw(): void
   /** @client */
@@ -103,7 +126,7 @@ export interface CNewParticleEffect {
   /** @client */
   readonly GetOwner: Accessor<Entity>
   /** @client */
-  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   /** @client */
   readonly GetShouldSimulate: Accessor<boolean>
   /** @client */

@@ -162,12 +162,13 @@ test("conflicts, invalid/complex signatures, inherited aliases and namespace col
     e("class", "MaterialHandle", "Same"),
     e("global", "", "Injected", { returns: ["number; declare function Evil(): void"] }),
     e("global", "", "Multi", { returns: ["number", "string"] }),
+    e("global", "", "Unresolved", { returns: ["unknown"] }),
     e("global", "", "UnknownRealm", { realm: "unknown" }),
   ])
   const r = updateSdk({ ...f, previousDocs: undefined })
   assert.equal(r.report.counts.conflict, 3)
   assert.equal(r.report.counts.changed, 1)
-  assert.equal(r.report.counts["manual-review"], 4)
+  assert.equal(r.report.counts["manual-review"], 5)
   assert.equal(r.report.counts.addition, undefined)
   assert.doesNotMatch(r.native, /Injected|Evil|Multi|Collision|Conflict|UnknownRealm/)
   assert.doesNotMatch(r.classes, /Same/)
@@ -374,6 +375,17 @@ test("core accessors match their Lua method names, realms and return types", () 
 test("core generation reproduces the checked-in module and expands only accessor properties", () => {
   const expected = readFileSync("packages/core/index.ts", "utf8").replaceAll("\r\n", "\n")
   assert.equal(generateCore(), expected)
+  for (const file of ["packages/core/index.ts", "packages/core/native.d.ts"]) {
+    const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest)
+    function check(node: ts.Node) {
+      if (node.kind === ts.SyntaxKind.UnknownKeyword) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+        assert.fail(`${file}:${line + 1} needs a reviewed GLua type`)
+      }
+      ts.forEachChild(node, check)
+    }
+    check(source)
+  }
   const text = `export interface Sample {
   /** @server */
   readonly Count: Accessor<number | undefined>
@@ -441,4 +453,67 @@ test("class report counts inherited names and accessor pairs once and explains s
   assert.ok(report.includes("Player:Hidden` — menu only"))
   assert.ok(report.includes("Player:Old` — deprecated"))
   assert.ok(report.includes("Player:Absent` — missing"))
+})
+
+test("core bindings preserve concrete results and narrow dynamic values", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "weld-core-types-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, "consumer.ts")
+  writeFileSync(file, `
+    import type { Angle, DComboBox, Entity, Vector } from "@weld/core"
+    import type { DComboBox as UiCombo } from "@weld/ui"
+    declare const ui: UiCombo<number>
+    ui.onSelect = (index, label, data) => {
+      const selected: number | undefined = data
+      // @ts-expect-error data comes from the same type as AddChoice
+      const text: string = data
+    }
+    declare const ent: Entity
+    const location: Vector = ent.GetNW2Vector("pos")
+    const rotation: Angle = ent.GetNW2Angle("rot")
+    const facing: Angle = ent.GetNWAngle("rot")
+    const target: Entity = ent.GetNW2Entity("owner")
+    const score: number | false = ent.GetNW2Int("score", false)
+    // @ts-expect-error a false sentinel needs narrowing
+    const unsafe: number = ent.GetNW2Int("score", false)
+    ent.SetNW2VarProxy("score", (owner, key, previous, current) => {
+      if (typeof current === "number") owner.SetNW2Int(key, current + 1)
+      // @ts-expect-error previous can be absent or a different network type
+      const old: number = previous
+    })
+    ent.CallOnRemove("cleanup", (owner, id) => owner.SetNWInt("id", id), 42)
+    const keys: ("a" | "b")[] = table.GetKeys({ a: true, b: false })
+    const ids: number[] = table.SortByKey(["x", "y"])
+    const names: string[] = table.MemberValuesFromKey([{ name: "test" }], "name")
+    const removed: "name" | false = table.RemoveByValue({ name: "test" }, "test")
+    const vec: Vector | undefined = util.StringToType("1 2 3", "Vector")
+    const areaID: number = navmesh.GetNearestNavArea(location).GetID()
+    saverestore.AddRestoreHook("load", reader => {
+      const n: number = reader.ReadInt()
+      // @ts-expect-error restore handles cannot be used to write
+      saverestore.WriteVar(n, reader)
+    })
+    declare const combo: DComboBox<number>
+    combo.AddChoice("A", 10)
+    // @ts-expect-error data must match the declared choice type
+    combo.AddChoice("B", "wrong")
+    const choice: number | undefined = combo.GetOptionData(1)
+    // @ts-expect-error missing data needs a check
+    const absent: number = combo.GetSelected()[1]
+  `)
+  const program = ts.createProgram([file], {
+    strict: true,
+    noEmit: true,
+    types: [],
+    lib: ["lib.es2020.d.ts"],
+    target: ts.ScriptTarget.ES2020,
+    paths: {
+      "@weld/core": [join(process.cwd(), "packages/core/index.ts")],
+      "@weld/ui": [join(process.cwd(), "packages/ui/index.ts")],
+    },
+  })
+  assert.deepEqual(
+    ts.getPreEmitDiagnostics(program).map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")),
+    [],
+  )
 })

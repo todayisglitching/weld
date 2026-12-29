@@ -95,8 +95,8 @@ export interface Player extends Entity {
   AddPlayerOption(
     name: string,
     timeout: number,
-    vote_callback: (this: void, ...args: unknown[]) => unknown,
-    draw_callback: (this: void, ...args: unknown[]) => unknown,
+    vote_callback: (this: void, slot: number) => boolean | void,
+    draw_callback?: (this: void) => void,
   ): void
   AddVCDSequenceToGestureSlot(slot: number, sequenceId: number, cycle: number, autokill?: boolean): void
   /** @server */
@@ -171,8 +171,8 @@ export interface Player extends Entity {
   /** @client */
   readonly GetFriendStatus: Accessor<string>
   readonly GetHoveredWidget: Accessor<Entity>
-  GetHull(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
-  GetHullDuck(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHull(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
+  GetHullDuck(): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   readonly GetLadderClimbSpeed: Accessor<number>
   readonly GetLaggedMovementValue: Accessor<number>
   readonly GetNoCollideWithTeammates: Accessor<boolean>
@@ -260,7 +260,7 @@ export interface Player extends Entity {
   RemoveSuit(): void
   ResetHull(): void
   /** @server */
-  RunConsoleCommand(command: string, ...args: unknown[]): void
+  RunConsoleCommand(command: string, ...args: (string | number)[]): void
   /** @server */
   Say(text: string, teamOnly?: boolean): void
   ScreenFade(flags: number, color: GameColor | undefined, fadeTime: number, fadeHold: number): void
@@ -275,7 +275,7 @@ export interface Player extends Entity {
   SetAllowFullRotation(Allowed: boolean): void
   /** @server */
   SetAllowWeaponsInVehicle(allow: boolean): void
-  SetAmmo(ammoCount: number, ammoType: unknown): void
+  SetAmmo(ammoCount: number, ammoType: string | number): void
   SetAvoidPlayers(avoidPlayers: boolean): void
   SetCanWalk(canWalk: boolean): void
   SetCanZoom(canZoom: boolean): void
@@ -362,7 +362,7 @@ export interface Player extends Entity {
   ): Entity
   TranslateWeaponActivity(act: number): number
   UnfreezePhysicsObjects(): void
-  UniqueIDTable(key: unknown): LuaTable
+  UniqueIDTable(key: LuaKey): LuaTable
   /** @server */
   UnLock(): void
   /** @server */

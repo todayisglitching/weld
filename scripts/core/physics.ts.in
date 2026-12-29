@@ -23,7 +23,7 @@ export interface PhysObj {
    * Returns linear and angular damping as two Lua return values.
    * Destructure the result (`const [linear, angular] = phys.GetDamping()`).
    */
-  GetDamping(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetDamping(): [number, number] & { readonly __tstlMultiReturn: true }
   SetDamping(linearDamping: number, angularDamping: number): void
   readonly GetMaterial: Accessor<string>
   SetMaterial(materialName: string): void
@@ -33,17 +33,17 @@ export interface PhysObj {
   CalculateForceOffset(
     impulse: Vector,
     position: Vector,
-  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   CalculateVelocityOffset(
     impulse: Vector,
     position: Vector,
-  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: true }
   ClearGameFlag(flags: number): void
   ComputeShadowControl(shadowparams: LuaTable): void
   EnableCollisions(enable: boolean): void
   EnableDrag(enable: boolean): void
   EnableMotion(enable: boolean): void
-  GetAABB(): [Vector | undefined, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetAABB(): [Vector | undefined, Vector] & { readonly __tstlMultiReturn: true }
   readonly GetBuoyancyRatio: Accessor<number>
   readonly GetContents: Accessor<number>
   readonly GetEntity: Accessor<Entity>
@@ -62,7 +62,7 @@ export interface PhysObj {
   readonly GetShadowPos: Accessor<Vector>
   readonly GetSpeedDamping: Accessor<number>
   /** @server */
-  GetStress(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetStress(): [number, number] & { readonly __tstlMultiReturn: true }
   readonly GetSurfaceArea: Accessor<number | undefined>
   GetVelocityAtPoint(point: Vector): Vector
   readonly GetVolume: Accessor<number | undefined>

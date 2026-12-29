@@ -35,7 +35,14 @@ print("COLOR", color.r)
 net.WriteTable({ score: 7 })
 net.WriteTable([1, 2, 3], true)
 const entity = net.ReadEntity()
-if (entity && IsValid(entity)) net.WriteEntity(entity)
+if (entity && IsValid(entity)) {
+  net.WriteEntity(entity)
+  const score: number = entity.GetNW2Int("score")
+  const missing: number | false = entity.GetNW2Float("missing", false)
+  const ready: boolean = entity.GetNW2Bool("ready")
+  const name: string = entity.GetNW2String("name")
+  print("NW2", score, missing, ready, name)
+}
 cvars.AddChangeCallback("weld_probe", (name, oldValue, newValue) => {
   print("CHANGE", name, oldValue, newValue)
 }, "weld_probe")
@@ -66,6 +73,10 @@ local realm = assert(os.getenv("WELD_REALM"))
 SERVER = realm == "server"
 CLIENT = not SERVER
 local entity = {}
+function entity:GetNW2Int(key) assert(self == entity and key == "score"); return 17 end
+function entity:GetNW2Float(key, fallback) assert(key == "missing"); return fallback end
+function entity:GetNW2Bool(key) assert(key == "ready"); return true end
+function entity:GetNW2String(key) assert(key == "name"); return "weld" end
 function IsValid(value) return value == entity end
 function AccessorFunc(target, key, name, force)
   assert(target.enabled == true and key == "enabled" and name == "Enabled" and force == nil)
@@ -156,6 +167,7 @@ test("public GLua bindings emit native calls, preserve multi-return ABI and run 
   for (const lua of interpreters) for (const realm of ["server", "client"]) {
     const run = spawnSync(lua, [runner], { encoding: "utf8", env: { ...process.env, WELD_REALM: realm, WELD_BUNDLE: paths[realm] } })
     assert.equal(run.status, 0, run.stderr)
+    assert.match(run.stdout, /NW2\s+17\s+false\s+true\s+weld/)
     assert.match(run.stdout, /LERP\s+4/)
     assert.match(run.stdout, /SNAP\s+true\s+90/)
     assert.match(run.stdout, /COLOR\s+255/)
@@ -179,6 +191,10 @@ test("client native APIs are rejected from server-only code", t => {
 
 test("native signatures reject invalid inputs and unsafe nil assumptions", t => {
   for (const source of [
+    'const n: number = Entity(1).GetNW2Int("missing", false)',
+    'const flag: boolean = Entity(1).GetNW2String("name")',
+    'const key: number = table.GetKeys({ name: "value" })[0]',
+    'const n: number = Entity(1).GetVar("dynamic")',
     'Angle().SnapTo("x", 90)',
     'net.WriteTable("not a table")',
     'net.ReadEntity().GetClass()',
