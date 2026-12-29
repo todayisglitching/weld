@@ -2,6 +2,8 @@
 
 > Start with [the networking walkthrough](../website/network.md) for actual snapshot and shop source. This detailed reference covers wire bounds, rate limits and RPC behavior; gameplay authorization remains server-owned.
 
+For this example add `weld-core` and `weld-network` with `weld add`.
+
 Declare each channel once at module scope in a shared module so that both ends agree on the schema. The server calls [util.AddNetworkString](https://wiki.facepunch.com/gmod/util.AddNetworkString) automatically. Weld prefixes the channel with the addon ID, inserts a dot and lowercases the result. The SDK limits the resulting name to 127 bytes. Message names should be short stable ASCII identifiers.
 
 <!-- weld-check -->
@@ -34,7 +36,7 @@ For server replies define a separate channel with `{ direction: "toClient" }`, c
 
 ## Wire format and limits
 
-Fields are sorted by key once when the message is declared. Keep keys ASCII and identical on both ends. A protocol change requires updating both ends together or choosing a fresh name. The wire carries no field names or schema version.
+Fields are sorted by key once when the message is declared. Keep keys ASCII and identical on both ends. A protocol change requires updating both ends together or choosing a fresh name. Field names stay local. An explicit `version` option adds a 16-bit prefix.
 
 | Type | Encoding | Bounds |
 | --- | --- | --- |
@@ -60,12 +62,9 @@ Arrays of arrays, optional fields and dynamic keys are not supported.
 
 Strings are [binary Lua strings](https://wiki.facepunch.com/gmod/binary_string). Embedded zero bytes are preserved. Validate text encoding separately when required. An entire schema must fit 1 through 32768 payload bits. The sender checks all fields before opening a net buffer. The receiver checks fixed widths or the minimum compressed width before each read and accounts for actual consumption, rejects truncated values, oversized lengths and trailing bits, and silently drops malformed packets. A valid purchase above is 80 bits. The SDK applies a per-sender, per-channel, one-second fixed window on the server, defaulting to five attempts. Invalid packets also count. Bursts on both sides of a second boundary remain possible. Weld compiles one- and two-field `uint`/`string` schemas into specialized reader/writer paths; schemas using other field types use the general per-field path. All paths keep the same bounds and validation checks. Keep the aggregate budget of all channels below the [engine networking limits](https://wiki.facepunch.com/gmod/Networking_Usage).
 
-The wire format is schema-derived and carries no field names or version. Adding a new field
-kind does not change the encoding of older schemas: a `uint`/`string` message sent by a
-0.4 addon is read byte-for-byte by 0.5, and old addons keep working. A message whose schema
-uses a new kind needs both ends rebuilt together; there is no negotiation or schema
-version on the wire. Two old one- and two-field purchases, for example, keep the same
-80-bit layout.
+Unversioned messages retain the original layout. Changing a schema requires
+a coordinated deployment or a new channel name. A version mismatch drops
+the packet. There is no automatic negotiation.
 
 ```ts
 const Move = Network.message("move", {
@@ -138,6 +137,30 @@ function cancels the local pending response; it does not undo a server action.
 An invalid request throws before opening a net buffer. Replies can arrive out
 of order; unknown, duplicate or late replies are ignored. The server rejects
 repeated/stale IDs per sender in the live registration, but does not cache or
-retry results. Handlers are synchronous; returning `undefined` declines the
-request. A map reload, disconnect or crash invalidates transport guarantees;
+retry results. With `handle`, return a response immediately or return `undefined` to decline.
+A map reload, disconnect or crash invalidates transport guarantees;
 use durable request IDs, revisions and SQLite/MySQLOO transactions for writes.
+
+## Delayed responses
+
+Use `endpoint.handleAsync((sender, input, reply) => { /* start work */ })`
+for server callbacks. Call `reply(value)` once. It returns false for a late
+or repeated reply, a changed player session or an unloaded addon. Each endpoint
+holds at most `maxPending` slots per session and 1,024 overall. Excess requests
+receive no response and time out. Cancelling a client wait cannot undo a write.
+
+## Replication and diagnostics
+
+Declare `Network.replica(name, stateSchema, patchSchema, version)` in shared
+code. Use `publish(player, revision, state)` for the first snapshot and
+`update(player, revision, patch)` for successive changes. Authorize the recipient
+on the server. On the client, `subscribe(reduce, render, refresh)` returns a
+function that requests a fresh snapshot through your own refresh callback.
+Call it on startup and to retry after a lost refresh. A gap in the 32-bit
+revision sequence or an undefined reducer result triggers a single refresh.
+Patches are suspended until the snapshot arrives. Reducers return a new state.
+
+Enable `Network.monitor()` locally. `Network.traffic()` returns per-channel
+packet counts and bit totals including rejected input. The output measurement
+uses the engine's write buffer before send. `Network.monitor(false)` clears
+counters and disables measurement.

@@ -1,0 +1,92 @@
+export interface PhysObj {
+  GetVelocity(): Vector
+  SetVelocity(velocity: Vector): void
+  AddVelocity(velocity: Vector): void
+  ApplyForceCenter(impulse: Vector): void
+  GetMass(): number
+  GetPos(): Vector
+  SetPos(position: Vector, teleport?: boolean): void
+  IsGravityEnabled(): boolean
+  EnableGravity(enable: boolean): void
+  IsAsleep(): boolean
+  Wake(): void
+  readonly GetAngles: Accessor<Angle>
+  SetAngles(angles: Angle): void
+  readonly GetAngleVelocity: Accessor<Vector>
+  SetAngleVelocity(angularVelocity: Vector): void
+  AddAngleVelocity(angularVelocity: Vector): void
+  readonly GetMassCenter: Accessor<Vector>
+  ApplyForceOffset(impulse: Vector, position: Vector): void
+  ApplyTorqueCenter(angularImpulse: Vector): void
+  readonly GetEnergy: Accessor<number>
+  /**
+   * Returns linear and angular damping as two Lua return values.
+   * Destructure the result (`const [linear, angular] = phys.GetDamping()`).
+   */
+  GetDamping(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  SetDamping(linearDamping: number, angularDamping: number): void
+  readonly GetMaterial: Accessor<string>
+  SetMaterial(materialName: string): void
+  SetMass(mass: number): void
+  AddGameFlag(flags: number): void
+  AlignAngles(from: Angle, to: Angle): Angle
+  CalculateForceOffset(
+    impulse: Vector,
+    position: Vector,
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  CalculateVelocityOffset(
+    impulse: Vector,
+    position: Vector,
+  ): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  ClearGameFlag(flags: number): void
+  ComputeShadowControl(shadowparams: LuaTable): void
+  EnableCollisions(enable: boolean): void
+  EnableDrag(enable: boolean): void
+  EnableMotion(enable: boolean): void
+  GetAABB(): [Vector | undefined, Vector] & { readonly __tstlMultiReturn: unknown }
+  readonly GetBuoyancyRatio: Accessor<number>
+  readonly GetContents: Accessor<number>
+  readonly GetEntity: Accessor<Entity>
+  /** @server */
+  readonly GetFrictionSnapshot: Accessor<LuaTable>
+  readonly GetIndex: Accessor<number>
+  readonly GetInertia: Accessor<Vector>
+  readonly GetInvInertia: Accessor<Vector>
+  readonly GetInvMass: Accessor<number>
+  readonly GetMesh: Accessor<LuaTable>
+  readonly GetMeshConvexes: Accessor<LuaTable>
+  readonly GetName: Accessor<string>
+  readonly GetPositionMatrix: Accessor<VMatrix>
+  readonly GetRotDamping: Accessor<number>
+  readonly GetShadowAngles: Accessor<Angle>
+  readonly GetShadowPos: Accessor<Vector>
+  readonly GetSpeedDamping: Accessor<number>
+  /** @server */
+  GetStress(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  readonly GetSurfaceArea: Accessor<number | undefined>
+  GetVelocityAtPoint(point: Vector): Vector
+  readonly GetVolume: Accessor<number | undefined>
+  HasGameFlag(flags: number): boolean
+  readonly IsCollisionEnabled: Accessor<boolean>
+  readonly IsDragEnabled: Accessor<boolean>
+  readonly IsMotionEnabled: Accessor<boolean>
+  readonly IsMoveable: Accessor<boolean>
+  readonly IsPenetrating: Accessor<boolean>
+  readonly IsValid: Accessor<boolean>
+  LocalToWorld(vecLocal: Vector): Vector
+  LocalToWorldVector(vecLocal: Vector): Vector
+  OutputDebugInfo(): void
+  RecheckCollisionFilter(): void
+  RotateAroundAxis(dir: Vector, ang: number): Angle
+  SetAngleDragCoefficient(coefficient: number): void
+  SetAngleVelocityInstantaneous(angularVelocity: Vector): void
+  SetBuoyancyRatio(buoyancy: number): void
+  SetContents(contents: number): void
+  SetDragCoefficient(drag: number): void
+  SetInertia(angularInertia: Vector): void
+  SetVelocityInstantaneous(velocity: Vector): void
+  Sleep(): void
+  UpdateShadow(targetPosition: Vector, targetAngles: Angle, frameTime: number): void
+  WorldToLocal(vec: Vector): Vector
+  WorldToLocalVector(vec: Vector): Vector
+}

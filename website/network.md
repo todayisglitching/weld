@@ -24,7 +24,7 @@ Keep each schema within 32,768 payload bits. String bounds count bytes. Arrays c
 
 ## Request and reply
 
-`Network.rpc(name, request, response, {version: 1, timeout: 5, maxPending: 16})` returns a client `call(data, callback)` and server `handle(sender, data => reply)` API. The client can cancel and times out; stale replies are ignored. Server handlers receive the engine sender. RPC is not a durable transaction: use revision checks and database constraints for writes.
+`Network.rpc(name, request, response, {version: 1, timeout: 5, maxPending: 16})` returns a client `call(data, callback)` and server `handle((sender, data) => reply)` API. The client can cancel and times out; stale replies are ignored. Server handlers receive the engine sender. RPC is not a durable transaction: use revision checks and database constraints for writes.
 
 ## Delayed responses
 

@@ -2,7 +2,7 @@
 
 > Read the [release notes](release-notes-2.0.md) alongside this policy. Product version, SDK dependency contract and plugin ABI are independent compatibility axes.
 
-Weld 1.0.0 freezes the public surfaces that addon authors, plugin authors and
+Weld 2.0 maintains the public surfaces that addon authors, plugin authors and
 project tooling depend on. The product version, the bundled SDK dependency
 contract and the plugin ABI are versioned independently; this document defines
 which changes are allowed where.
@@ -21,25 +21,25 @@ note and documentation.
 
 ## Frozen public surface
 
-These are covered by SemVer for Weld 1.x:
+These are covered by SemVer for Weld 2.x:
 
 - The decorators and runtime helpers exported by `@weld/core`:
-  `Addon`, `Gamemode`, `Service`, `Hook`, `Command`, `Server`, `Client`,
+  `Addon`, `Gamemode`, `GameMethod`, `Service`, `Hook`, `Command`, `Server`, `Client`,
   `Shared`, `Inject`, `Optional`, `Sent`, `Swep`, `WeldEntity`, `WeldWeapon`,
   `Logger`, `Timers`, `Hooks`, `Signal`, `multi` and the public SDK types and
   GMod bindings.
-- The public APIs of `@weld/network` and `@weld/drawing`, and the built-in
-  types of the GMod SDK.
+- The public APIs of the optional network, drawing, UI, store, config and
+  i18n modules, and the built-in GMod types.
 - The CLI command names and their documented flags and exit codes, including
   `new`, `init`, `add`, `remove`, `update`, `tree`, `install`, `build`,
   `check`, `dev`, `watch`, `test`, `clean`, `doctor`, `inspect`, `map-error`
   and `--version`.
 - The `Weld.toml` tables and keys documented in
   [packages.md](packages.md), including `[package]`, `[dependencies]`,
-  `[build]`, `[addon]` and `[dev]`.
+  `[build]`, `[addon]`, `[gamemode]`, `[workspace]` and `[dev]`.
 - `Weld.lock` format `1` and its deterministic JSON shape.
 - The generated addon layout: the autorun loader, `client.lua`/`server.lua`,
-  gamemode files and `addon.json`.
+  optional split modules and registration files, gamemode files and `addon.json`.
 - The plugin ABI 2 registry fields and lifecycle contract.
 - The static realm rule, strict TypeScript compilation, the 64,000-byte client
   guard and the supported Node.js floor (22.18).
@@ -63,7 +63,7 @@ names.
   without changing the frozen surface.
 - **Minor** releases add backward-compatible decorators, SDK members, CLI
   flags, manifest keys, ABI fields or generated capabilities. Existing projects
-  continue to build without edits. New manifest keys default to the 1.0
+  continue to build without edits. New manifest keys default to backward-compatible
   behavior.
 - **Major** releases may remove or change frozen behavior. Deprecations are
   documented in the release notes and kept for at least one minor release
@@ -74,7 +74,7 @@ names.
   (`weld-core = "0.1"` to the next contract) and ships with a migration note.
   The product version does not force an SDK or ABI bump.
 
-## ABI 2 at 1.0
+## Managed ABI 2
 
 `_G.WELD_ABI_2` has `services`, `stop`, `commands`, `pending`, `sequence`,
 `scheduled` and `shuttingDown`. Additive fields are possible in a minor
@@ -82,10 +82,10 @@ release; existing fields keep their meaning. The ABI is a plugin coordination
 mechanism, not a security boundary or a sandbox. Any Lua addon can inspect or
 mutate the registry.
 
-The supported lifecycle contract is:
+These guarantees apply to managed registrations. Raw engine calls retain their native lifetime.
 
 - each bundle owns one instance per package and realm;
-- hooks and commands use namespaced IDs and are removed on stop;
+- hooks use namespaced IDs. Console commands keep their declared names. Both are removed on stop;
 - re-including an addon file stops the previous instance first;
 - `onStop` runs in reverse registration order when an addon is stopped;
 - pending providers are cancelled on stop/reload;
@@ -96,12 +96,13 @@ The supported lifecycle contract is:
 
 ## Compatibility evidence
 
-The release gate for 1.x is `pnpm check`, `pnpm test`, `pnpm examples` and the
+The release gate for 2.x is `pnpm check`, `pnpm test`, `pnpm examples` and the
 benchmark/public-size record. Engine-touching changes require a server
 acceptance run. Client-only behavior that cannot be automated stays on the
 manual checklist in [limitations.md](limitations.md).
 
-See [migration-1.0.md](migration-1.0.md) for the transition from 0.x and
+See [Weld 2.0 migration](release-notes-2.0.md#migration) for current projects,
+[migration-1.0.md](migration-1.0.md) for the transition from 0.x and
 [release-notes-1.0.md](release-notes-1.0.md) for the 1.0 contents.
 
 ## 2.0: native defaults and optional libraries

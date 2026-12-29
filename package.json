@@ -47,8 +47,8 @@
     "docs:dev": "pnpm --dir website dev",
     "docs:build": "pnpm --dir website build",
     "docs:preview": "pnpm --dir website preview",
-    "prepack": "node scripts/build-package.mjs",
-    "check": "tsc --noEmit && tsc -p tsconfig.sdk.json",
+    "prepack": "node scripts/gmod-core.ts && node scripts/build-package.mjs",
+    "check": "tsc --noEmit && tsc -p tsconfig.sdk.json && pnpm sdk:verify",
     "coverage": "node scripts/gmod-coverage.ts",
     "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "examples": "node bin/weld.mjs build --release",
@@ -56,6 +56,11 @@
     "bench:ui": "node tests/benchmarks/ui.ts",
     "acceptance": "node tests/acceptance/run.ts",
     "bench:large": "node tests/benchmarks/large.ts",
+    "sdk:report": "node scripts/sdk-update/report.ts",
+    "sdk:fetch": "node scripts/sdk-update/wiki.ts",
+    "sdk:generate": "node scripts/gmod-core.ts --write && node scripts/gmod-hooks.ts --write",
+    "sdk:verify": "node scripts/gmod-core.ts && node scripts/gmod-hooks.ts",
+    "sdk:hooks": "node scripts/gmod-core.ts && node scripts/gmod-hooks.ts --write",
     "sdk:update": "node scripts/gmod-sdk-update.ts"
   },
   "dependencies": {

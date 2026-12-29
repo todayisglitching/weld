@@ -2,7 +2,7 @@
 
 > New to Weld? Follow the [quick start](../website/start.md) and [troubleshooting guide](../website/cli.md). Use this page when you need exact flags, behavior or failure semantics.
 
-The `weld` binary is [`bin/weld.mjs`](../bin/weld.mjs). It runs on Node.js
+Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) with `npm install -g weld-gmod`. It runs on Node.js
 22.18+ and resolves commands relative to the current working directory unless
 stated otherwise. Unknown commands, unknown flags and unexpected positional
 arguments are errors.
@@ -19,11 +19,14 @@ terminal. Errors go to stderr as `weld: <message>` and exit with status 1.
 Successful commands exit with status 0. TypeScript diagnostics include the
 source path, line and column.
 
-## Global flags
+## Flags
 
 | Flag | Effect |
 | --- | --- |
+| `--sdk` | Select the managed addon template with `new` or `init` |
 | `--release` | Build the release profile |
+| `--keep-maps` | Archive maps privately with `weld build --release` |
+| `--build-id <hex>` | Select archived maps for `map-error` or generated Lua positions in `inspect` |
 | `--analyze` | Print per-realm file totals, runtime and registration bytes and module sizes on builds and checks |
 | `--locked` | Require the existing `Weld.lock` to match; never change it |
 | `--offline` | Resolve from already cached Git objects and snapshots only |
@@ -44,7 +47,7 @@ allowed unless `--locked` is given.
 
 Creates a new directory, validates the project name, writes `Weld.toml`,
 `src/index.ts` from the selected template, `.gitignore`, `.zed/settings.json`
-and `.zed/tasks.json`, then generates `tsconfig.json`. The default type is
+`.zed/tasks.json` and `.vscode/tasks.json`, then generates `tsconfig.json`. The default type is
 `addon`. The target directory must not already exist.
 
 Names must start with a lowercase ASCII letter and contain 1–63 lowercase
@@ -108,13 +111,14 @@ selected project. It does not delete `Weld.toml`, `src/`, `assets/`, the
 
 ## Dependency commands
 
-### `weld add <path|url> [--git <url>] [--rev <rev>] [--name <name>]`
+### `weld add <path|url|name> [--git <url>] [--rev <rev>] [--name <name>]`
 
 Adds a dependency to the current package. A local path is read to discover the
 package name, and a relative path entry is written. A Git URL (or `--git`)
 writes a Git entry; without `--name`, an explicit Git URL is checked out once
 to discover the package name. `--rev` requires a Git URL or `--git`. The SDK
-names `weld-core`, `weld-network`, `weld-drawing` (and their `@weld/...`
+names `weld-core`, `weld-network`, `weld-drawing`, `weld-ui`, `weld-config`,
+`weld-i18n` and `weld-store` (and their `@weld/...`
 aliases) are added as a version requirement. A bare unknown name that is not a
 path is reported as an unavailable registry package; Weld does not make up
 dependencies. Resolution failures restore the original manifest.
@@ -262,16 +266,15 @@ type: string
 ```
 
 Runtime/bootstrap or generated-wrapper lines are reported as not TypeScript.
-A release build or missing `.weld/{client,server}.json` metadata produces the
-same actionable "build without --release" guidance as `map-error`.
+For a release built with `--keep-maps`, pass `--build-id <hex>` and use the matching source revision.
 
-### `weld map-error <file>:<line>[:<column>]`
+### `weld map-error <file>:<line>[:<column>] [--build-id <hex>]`
 
-Maps a line in a **development** `client.lua`/`server.lua` (or a Lua stack
+Maps a line in a realm bundle or split client module (or a Lua stack
 frame that points at one) back to the TypeScript file, line and column that
 produced it. It uses the source map and `.weld/{client,server}.json` metadata
-written by a non-release build, so run `weld build` (without `--release`)
-first. Lines inside the embedded runtime or the generated registration wrapper
+from a development build by default. Select a private release archive with
+`--build-id`. Lines inside the embedded runtime or the generated registration wrapper
 are reported as runtime/bootstrap code rather than as TypeScript.
 
 ```text
@@ -282,8 +285,8 @@ server: /home/me/my-addon/src/index.ts:13:7
 
 The realm comes from the file name (`client.lua`, `client_N.lua` or `server.lua`). When the
 path contains `weld_<package>/`, that package is selected; otherwise the
-command must run inside a single-package project. Release builds strip source
-maps and cannot be mapped; rebuild in development mode.
+command must run inside a single-package project. Release builds omit distributed maps. Without a matching archive,
+reproduce the failure in a development build.
 
 ## Warnings
 

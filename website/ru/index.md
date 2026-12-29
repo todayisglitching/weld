@@ -14,6 +14,9 @@ hero:
     - theme: alt
       text: Изучить пакеты
       link: /ru/packages
+    - theme: alt
+      text: weld-gmod в npm
+      link: https://www.npmjs.com/package/weld-gmod
 features:
   - title: Нативный код по умолчанию
     details: Без обязательного managed SDK и установки Weld в игру. Только Lua и ресурсы.

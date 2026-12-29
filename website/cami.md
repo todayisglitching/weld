@@ -26,11 +26,11 @@ admin mods decide on named privileges. The probe checks the privilege
    Otherwise copy `libraries/cami/runtime/weld-cami` into `garrysmod/addons/`.
    The included [upstream file](https://github.com/glua/CAMI/blob/e456f3b4911ef049d2d056c39bab9cec4d65a5ca/lua/autorun/sh_cami.lua)
    retains its MIT notice.
-2. Build the probe from the checkout after installing Weld dependencies.
+2. Build the probe from the repository root.
 
 ```sh
 cd libraries/examples/cami-probe
-node ../../../bin/weld.mjs build --release --locked --offline
+weld build --release --locked --offline
 ```
 
 3. Copy `dist/cami-probe` into `garrysmod/addons/`. Start the server and run

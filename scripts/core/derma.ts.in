@@ -1,0 +1,608 @@
+export interface DFrame extends Panel {
+  /** @client */
+  SetTitle(title: string): void
+  /** @client */
+  Center(): void
+  /** @client */
+  SetDraggable(draggable: boolean): void
+  /** @client */
+  SetSizable(sizable: boolean): void
+  /** @client */
+  Close(): void
+  /** @client */
+  readonly GetBackgroundBlur: Accessor<boolean>
+  /** @client */
+  readonly GetDeleteOnClose: Accessor<boolean>
+  /** @client */
+  readonly GetDraggable: Accessor<boolean>
+  /** @client */
+  readonly GetIsMenu: Accessor<boolean>
+  /** @client */
+  readonly GetMinHeight: Accessor<number>
+  /** @client */
+  readonly GetMinWidth: Accessor<number>
+  /** @client */
+  readonly GetPaintShadow: Accessor<boolean>
+  /** @client */
+  readonly GetScreenLock: Accessor<boolean>
+  /** @client */
+  readonly GetSizable: Accessor<boolean>
+  /** @client */
+  readonly GetTitle: Accessor<string>
+  /** @client */
+  readonly IsActive: Accessor<boolean>
+  /** @client */
+  OnClose(): void
+  /** @client */
+  SetBackgroundBlur(blur: boolean): void
+  /** @client */
+  SetDeleteOnClose(shouldDelete: boolean): void
+  /** @client */
+  SetIcon(path: string): void
+  /** @client */
+  SetIsMenu(isMenu: boolean): void
+  /** @client */
+  SetMinHeight(minH: number): void
+  /** @client */
+  SetMinWidth(minW: number): void
+  /** @client */
+  SetPaintShadow(shouldPaint: boolean): void
+  /** @client */
+  SetScreenLock(lock: boolean): void
+  /** @client */
+  ShowCloseButton(show: boolean): void
+}
+export interface DLabel extends Panel {
+  /** @client */
+  DoClick(): void
+  /** @client */
+  DoClickInternal(): void
+  /** @client */
+  DoDoubleClick(): void
+  /** @client */
+  DoDoubleClickInternal(): void
+  /** @client */
+  DoMiddleClick(): void
+  /** @client */
+  DoRightClick(): void
+  /** @client */
+  readonly GetAutoStretchVertical: Accessor<boolean>
+  /** @client */
+  readonly GetBright: Accessor<boolean>
+  /** @client */
+  readonly GetColor: Accessor<GameColor>
+  /** @client */
+  readonly GetDark: Accessor<boolean>
+  /** @client */
+  readonly GetDoubleClickingEnabled: Accessor<boolean>
+  /** @client */
+  readonly GetFont: Accessor<string>
+  /** @client */
+  readonly GetHighlight: Accessor<boolean>
+  /** @client */
+  readonly GetIsMenu: Accessor<boolean>
+  /** @client */
+  readonly GetIsToggle: Accessor<boolean>
+  /** @client */
+  readonly GetPaintBackground: Accessor<boolean>
+  /** @client */
+  readonly GetTextColor: Accessor<GameColor>
+  /** @client */
+  readonly GetTextStyleColor: Accessor<GameColor>
+  /** @client */
+  readonly GetToggle: Accessor<boolean>
+  /** @client */
+  OnDepressed(): void
+  /** @client */
+  OnReleased(): void
+  /** @client */
+  OnToggled(toggleState: boolean): void
+  /** @client */
+  SetAutoStretchVertical(stretch: boolean): void
+  /** @client */
+  SetBright(bright: boolean): void
+  /** @client */
+  SetColor(color: GameColor): void
+  /** @client */
+  SetDark(dark: boolean): void
+  /** @client */
+  SetDoubleClickingEnabled(enable: boolean): void
+  /** @client */
+  SetFont(fontName: string): void
+  /** @client */
+  SetHighlight(highlight: boolean): void
+  /** @client */
+  SetIsMenu(isMenu: boolean): void
+  /** @client */
+  SetIsToggle(allowToggle: boolean): void
+  /** @client */
+  SetPaintBackground(paint: boolean): void
+  /** @client */
+  SetTextColor(color: GameColor): void
+  /** @client */
+  SetTextStyleColor(color: GameColor): void
+  /** @client */
+  SetToggle(toggleState: boolean): void
+  /** @client */
+  Toggle(): void
+  /** @client */
+  UpdateColours(skin: LuaTable): void
+  /** @client */
+  UpdateFGColor(): void
+}
+export interface DButton extends Panel, DLabel {
+  /** @client */
+  DoClick(): void
+  /** @client */
+  SetIcon(icon: string): void
+  /** @client */
+  readonly IsDown: Accessor<boolean>
+  /** @client */
+  SetConsoleCommand(command: string, args?: string): void
+  /** @client */
+  SetImage(img?: string): void
+  /** @client */
+  SetMaterial(img?: IMaterial): void
+  /** @client */
+  UpdateColours(skin: LuaTable): void
+}
+export interface DPanel extends Panel {
+  /** @client */
+  readonly GetBackgroundColor: Accessor<GameColor>
+  /** @client */
+  readonly GetIsMenu: Accessor<boolean>
+  /** @client */
+  readonly GetPaintBackground: Accessor<boolean>
+  /** @client */
+  SetBackgroundColor(color: GameColor): void
+  /** @client */
+  SetIsMenu(isMenu: boolean): void
+  /** @client */
+  SetPaintBackground(paint: boolean): void
+}
+export interface DTextEntry extends Panel {
+  /** @client */
+  AddHistory(text: string): void
+  /** @client */
+  AllowInput(char: string): boolean
+  /** @client */
+  CheckNumeric(strValue: string): boolean
+  /** @client */
+  GetAutoComplete(inputText: string): LuaTable
+  /** @client */
+  readonly GetCursorColor: Accessor<GameColor>
+  /** @client */
+  readonly GetEnterAllowed: Accessor<boolean>
+  /** @client */
+  readonly GetFloat: Accessor<number>
+  /** @client */
+  readonly GetHighlightColor: Accessor<GameColor>
+  /** @client */
+  readonly GetHistoryEnabled: Accessor<boolean>
+  /** @client */
+  readonly GetInt: Accessor<number>
+  /** @client */
+  readonly GetNumeric: Accessor<boolean>
+  /** @client */
+  readonly GetPaintBackground: Accessor<boolean>
+  /** @client */
+  readonly GetPlaceholderColor: Accessor<GameColor>
+  /** @client */
+  readonly GetPlaceholderText: Accessor<string>
+  /** @client */
+  readonly GetTabbingDisabled: Accessor<boolean>
+  /** @client */
+  readonly GetTextColor: Accessor<GameColor>
+  /** @client */
+  readonly GetUpdateOnType: Accessor<boolean>
+  /** @client */
+  readonly IsEditing: Accessor<boolean>
+  /** @client */
+  OnChange(): void
+  /** @client */
+  OnEnter(value: string): void
+  /** @client */
+  OnGetFocus(): void
+  /** @client */
+  OnKeyCode(keyCode: number): void
+  /** @client */
+  OnLoseFocus(): void
+  /** @client */
+  OnTextChanged(noMenuRemoval: boolean): void
+  /** @client */
+  OnValueChange(value: string): void
+  /** @client */
+  OpenAutoComplete(tab: LuaTable): void
+  /** @client */
+  SetCursorColor(color: GameColor): void
+  /** @client */
+  SetEditable(enabled: boolean): void
+  /** @client */
+  SetEnterAllowed(allowEnter: boolean): void
+  /** @client */
+  SetFont(font: string): void
+  /** @client */
+  SetHighlightColor(color: GameColor): void
+  /** @client */
+  SetHistoryEnabled(enable: boolean): void
+  /** @client */
+  SetNumeric(numericOnly: boolean): void
+  /** @client */
+  SetPaintBackground(show: boolean): void
+  /** @client */
+  SetPlaceholderColor(color?: GameColor): void
+  /** @client */
+  SetPlaceholderText(text?: string): void
+  /** @client */
+  SetTabbingDisabled(enabled: boolean): void
+  /** @client */
+  SetTextColor(color: GameColor): void
+  /** @client */
+  SetUpdateOnType(updateOnType: boolean): void
+  /** @client */
+  SetValue(text: string): void
+  /** @client */
+  UpdateConvarValue(): void
+  /** @client */
+  UpdateFromHistory(): void
+  /** @client */
+  UpdateFromMenu(): void
+}
+export interface DListView extends DPanel {
+  /** @client */
+  AddColumn(column: string, position?: number): Panel
+  /** @client */
+  AddLine(...args: unknown[]): Panel
+  /** @client */
+  ClearSelection(): void
+  /** @client */
+  ColumnWidth(column: number): number
+  /** @client */
+  readonly DataLayout: Accessor<number>
+  /** @client */
+  DisableScrollbar(): void
+  /** @client */
+  DoDoubleClick(lineID: number, line: Panel): void
+  /** @client */
+  FixColumnsLayout(): void
+  /** @client */
+  readonly GetCanvas: Accessor<Panel>
+  /** @client */
+  readonly GetDataHeight: Accessor<number>
+  /** @client */
+  readonly GetDirty: Accessor<boolean>
+  /** @client */
+  readonly GetHeaderHeight: Accessor<number>
+  /** @client */
+  readonly GetHideHeaders: Accessor<boolean>
+  /** @client */
+  readonly GetInnerTall: Accessor<number>
+  /** @client */
+  GetLine(id: number): Panel
+  /** @client */
+  readonly GetLines: Accessor<LuaTable>
+  /** @client */
+  readonly GetMultiSelect: Accessor<boolean>
+  /** @client */
+  readonly GetSelected: Accessor<LuaTable>
+  /** @client */
+  GetSelectedLine(): [number, Panel] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetSortable: Accessor<boolean>
+  /** @client */
+  GetSortedID(lineId: number): number
+  /** @client */
+  OnClickLine(line: Panel, isSelected: boolean): void
+  /** @client */
+  OnRequestResize(column: Panel, size: number): void
+  /** @client */
+  OnRowRightClick(lineID: number, line: Panel): void
+  /** @client */
+  OnRowSelected(rowIndex: number, row: Panel): void
+  /** @client */
+  RemoveLine(line: number): void
+  /** @client */
+  SelectFirstItem(): void
+  /** @client */
+  SelectItem(Line: Panel): void
+  /** @client */
+  SetDataHeight(height: number): void
+  /** @client */
+  SetDirty(isDirty: boolean): void
+  /** @client */
+  SetHeaderHeight(height: number): void
+  /** @client */
+  SetHideHeaders(hide: boolean): void
+  /** @client */
+  SetMultiSelect(allowMultiSelect: boolean): void
+  /** @client */
+  SetSortable(isSortable: boolean): void
+  /** @client */
+  SortByColumn(columnIndex: number, descending?: boolean): void
+  /** @client */
+  SortByColumns(
+    column1?: number,
+    descrending1?: boolean,
+    column2?: number,
+    descrending2?: boolean,
+    column3?: number,
+    descrending3?: boolean,
+    column4?: number,
+    descrending4?: boolean,
+  ): void
+}
+export interface DScrollPanel extends DPanel {
+  /** @client */
+  AddItem(pnl: Panel): void
+  /** @client */
+  readonly GetCanvas: Accessor<Panel>
+  /** @client */
+  readonly GetVBar: Accessor<Panel>
+  /** @client */
+  readonly InnerWidth: Accessor<number>
+  /** @client */
+  PerformLayoutInternal(): void
+  /** @client */
+  Rebuild(): void
+  /** @client */
+  ScrollToChild(panel: Panel): void
+  /** @client */
+  SetCanvas(canvas: Panel): void
+  /** @client */
+  readonly GetPadding: Accessor<number>
+  /** @client */
+  SetPadding(padding?: number): void
+}
+export interface DComboBox extends DButton {
+  /** @client */
+  AddChoice(value: string, data?: unknown, select?: boolean, icon?: string): number
+  /** @client */
+  AddSpacer(): void
+  /** @client */
+  CheckConVarChanges(): void
+  /** @client */
+  ChooseOption(value: string, index: number): void
+  /** @client */
+  ChooseOptionID(index: number): void
+  /** @client */
+  Clear(): void
+  /** @client */
+  CloseMenu(): void
+  /** @client */
+  GetOptionData(index: number): unknown
+  /** @client */
+  GetOptionText(index: number): string
+  /** @client */
+  GetOptionTextByData(data: string): string
+  /** @client */
+  GetSelected(): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetSelectedID: Accessor<number>
+  /** @client */
+  readonly GetSortItems: Accessor<boolean>
+  /** @client */
+  readonly IsMenuOpen: Accessor<boolean>
+  /** @client */
+  OnMenuOpened(menu: Panel): void
+  /** @client */
+  OnSelect(index: number, value: string, data: unknown): void
+  /** @client */
+  OpenMenu(): void
+  /** @client */
+  RemoveChoice(index: number): [string, unknown] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  SetSortItems(sort: boolean): void
+  /** @client */
+  SetValue(value: string): void
+}
+export interface DCheckBox extends DButton {
+  /** @client */
+  DoClick(): void
+  /** @client */
+  readonly GetChecked: Accessor<boolean>
+  /** @client */
+  readonly IsEditing: Accessor<boolean>
+  /** @client */
+  OnChange(bVal: boolean): void
+  /** @client */
+  SetChecked(checked: boolean): void
+  /** @client */
+  SetValue(checked: boolean): void
+  /** @client */
+  Toggle(): void
+}
+export interface DNumSlider extends Panel {
+  /** @client */
+  readonly GetDecimals: Accessor<number>
+  /** @client */
+  readonly GetDefaultValue: Accessor<number>
+  /** @client */
+  readonly GetMax: Accessor<number>
+  /** @client */
+  readonly GetMin: Accessor<number>
+  /** @client */
+  readonly GetRange: Accessor<number>
+  /** @client */
+  readonly GetTextArea: Accessor<DTextEntry>
+  /** @client */
+  readonly GetValue: Accessor<number>
+  /** @client */
+  readonly IsEditing: Accessor<boolean>
+  /** @client */
+  OnValueChanged(value: number): void
+  /** @client */
+  ResetToDefaultValue(): void
+  /** @client */
+  SetConVar(cvar: string): void
+  /** @client */
+  SetDark(dark: boolean): void
+  /** @client */
+  SetDecimals(decimals: number): void
+  /** @client */
+  SetDefaultValue(default_: number): void
+  /** @client */
+  SetMax(max: number): void
+  /** @client */
+  SetMin(min: number): void
+  /** @client */
+  SetMinMax(min: number, max: number): void
+  /** @client */
+  SetValue(val: number): void
+  /** @client */
+  TranslateSliderValues(x: number, y: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  UpdateNotches(): void
+  /** @client */
+  ValueChanged(value: number): void
+}
+export interface DPropertySheet extends Panel {
+  /** @client */
+  AddSheet(
+    name: string,
+    pnl: Panel,
+    icon?: string,
+    noStretchX?: boolean,
+    noStretchY?: boolean,
+    tooltip?: string,
+  ): LuaTable
+  /** @client */
+  CloseTab(tab: Panel, removePanel: boolean): Panel
+  /** @client */
+  CrossFade(anim: LuaTable, delta: number, data: LuaTable): void
+  /** @client */
+  readonly GetActiveTab: Accessor<Panel>
+  /** @client */
+  readonly GetFadeTime: Accessor<number>
+  /** @client */
+  readonly GetItems: Accessor<LuaTable>
+  /** @client */
+  readonly GetPadding: Accessor<number>
+  /** @client */
+  OnActiveTabChanged(old: Panel, new_: Panel): void
+  /** @client */
+  SetActiveTab(tab: Panel): void
+  /** @client */
+  SetFadeTime(time?: number): void
+  /** @client */
+  SetPadding(padding?: number): void
+  /** @client */
+  SetupCloseButton(func: (this: void, ...args: unknown[]) => unknown): void
+  /** @client */
+  SizeToContentWidth(): void
+  /** @client */
+  SwitchToName(name: string): void
+}
+export interface DModelPanel extends DButton {
+  /** @client */
+  DrawModel(): void
+  /** @client */
+  readonly GetAmbientLight: Accessor<GameColor>
+  /** @client */
+  readonly GetAnimSpeed: Accessor<number>
+  /** @client */
+  readonly GetAnimated: Accessor<boolean>
+  /** @client */
+  readonly GetCamPos: Accessor<Vector>
+  /** @client */
+  readonly GetColor: Accessor<GameColor>
+  /** @client */
+  readonly GetEntity: Accessor<Entity>
+  /** @client */
+  readonly GetFOV: Accessor<number>
+  /** @client */
+  readonly GetLookAng: Accessor<Angle>
+  /** @client */
+  readonly GetLookAt: Accessor<Vector>
+  /** @client */
+  readonly GetModel: Accessor<string>
+  /** @client */
+  LayoutEntity(entity: Entity): void
+  /** @client */
+  PostDrawModel(ent: Entity): void
+  /** @client */
+  PreDrawModel(ent: Entity): boolean
+  /** @client */
+  RunAnimation(): void
+  /** @client */
+  SetAmbientLight(color: GameColor): void
+  /** @client */
+  SetAnimSpeed(animSpeed: number): void
+  /** @client */
+  SetAnimated(animated: boolean): void
+  /** @client */
+  SetCamPos(pos: Vector): void
+  /** @client */
+  SetColor(color: GameColor): void
+  /** @client */
+  SetDirectionalLight(direction: number, color: GameColor): void
+  /** @client */
+  SetEntity(ent: Entity): void
+  /** @client */
+  SetFOV(fov: number): void
+  /** @client */
+  SetLookAng(ang: Angle): void
+  /** @client */
+  SetLookAt(pos: Vector): void
+  /** @client */
+  SetModel(model: string): void
+  /** @client */
+  StartScene(path: string): void
+}
+export interface DHTML extends Panel {
+  /** @client */
+  AddFunction(library: string, name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  /** @client */
+  Call(js: string): void
+  /** @client */
+  readonly GetAllowLua: Accessor<boolean>
+  /** @client */
+  QueueJavascript(js: string): void
+  /** @client */
+  SetAllowLua(allow?: boolean): void
+}
+
+export interface DImage extends DPanel {
+  /** @client */
+  DoLoadMaterial(): void
+  /** @client */
+  FixVertexLitMaterial(): void
+  /** @client */
+  GetFailsafeMatName(): string
+  /** @client */
+  GetImage(): string
+  /** @client */
+  GetImageColor(): GameColor
+  /** @client */
+  GetKeepAspect(): boolean
+  /** @client */
+  GetMaterial(): IMaterial
+  /** @client */
+  GetMatName(): string
+  /** @client */
+  LoadMaterial(): void
+  /** @client */
+  PaintAt(posX: number, posY: number, width?: number, height?: number): void
+  /** @client */
+  SetFailsafeMatName(backupMat: string): void
+  /** @client */
+  SetImage(strImage: string, strBackup?: string): void
+  /** @client */
+  SetImageColor(col: GameColor): void
+  /** @client */
+  SetKeepAspect(keep: boolean): void
+  /** @client */
+  SetMaterial(mat: IMaterial): void
+  /** @client */
+  SetMatName(mat: string): void
+  /** @client */
+  SetOnViewMaterial(mat: string, backupMat: string): void
+  /** @client */
+  Unloaded(): boolean
+}
+
+export interface DProgress extends Panel {
+  /** @client */
+  GetFraction(): number
+  /** @client */
+  SetFraction(fraction: number): void
+}

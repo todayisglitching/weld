@@ -2,8 +2,8 @@
 
 > The [Arena source](../examples/arena/src/index.ts) is a concrete independent gamemode consumer of Weld APIs. This is a historical dogfooding report, not a mandatory component of the toolchain.
 
-Weld 0.8 asks for real addons or a small gamemode built with Weld as an outside
-user would. [`examples/arena`](../examples/arena) is that gamemode. It is
+Weld 2.0 includes [`examples/arena`](../examples/arena) as a standalone
+gamemode example. It is
 deliberately small, but it is a complete round loop rather than a scaffold:
 server-authoritative state, replicated configuration, typed client/server
 messages, a HUD and a Derma panel.
@@ -133,8 +133,8 @@ example, including `arena`, every template and marked documentation snippets.
 Run from `examples/arena`:
 
 ```
-node ../../bin/weld.mjs check
-node ../../bin/weld.mjs build --release
+weld check
+weld build --release
 ```
 
 Result: check succeeds; release build writes `dist/arena`. The client bundle is

@@ -201,8 +201,8 @@ declare module "@weld/core" {
 TypeScript.) The same literal-event check applies to direct
 `Hooks.add("Event", id, fn)` and native `hook.Add("Event", id, fn)` calls in
 explicitly client/server code. A computed event variable is not checked
-statically. Hook IDs are namespaced per addon and class/method; Weld removes
-the hook during disposal.
+statically. Managed hook IDs are namespaced and cleaned up on disposal. Native
+`hook.Add` callers own their IDs and cleanup.
 
 Hook handler returns follow the GMod chain. A handler that returns `undefined`
 (or has no return) continues the chain; returning a boolean, string, entity or
@@ -231,7 +231,10 @@ dist/<addon>/
   lua/weld_<addon>/client.lua
 ```
 
-The loader is:
+This simplified loader shows the two entry points. The emitted loader also
+sends every split `client_N.lua` and `client_reg_N.lua` part. Both realms can
+load their own `*_reg_N.lua` blocks. A transition to a bare addon can stop
+an existing managed instance through the loader.
 
 ```lua
 if SERVER then

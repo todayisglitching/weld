@@ -25,7 +25,7 @@ Release builds remove mapping metadata by default; use `--keep-maps` to preserve
 
 ## Check size
 
-The client guard is 64,000 bytes per file. Weld splits at module boundaries. Break up a single oversized module. When runtime and registration dominate, review the number of registered classes. Use `--locked --offline` in CI after caching dependencies.
+The client guard is 64,000 bytes per file. Weld splits at module boundaries and can move generated registrations into `client_reg_N.lua` files. Break up a single oversized module. When runtime and registration dominate, review the number of registered classes. Use `--locked --offline` in CI after caching dependencies.
 
 ## A repeatable release build
 
@@ -39,7 +39,7 @@ This works when the lockfile and cached Git data are present. Save the build ID 
 
 | Symptom | Next step |
 | --- | --- |
-| `weld: command not found` | Verify the global pnpm bin directory is on `PATH`, or use the checkout's `node …/bin/weld.mjs`. |
+| `weld: command not found` | Run `npm install -g weld-gmod` and check that the global npm bin directory is on `PATH`. |
 | TypeScript cannot find `@weld/network` | Run `weld add weld-network` in the consumer, then rebuild. |
 | `--offline` cannot resolve a Git dependency | Populate the dependency cache first, then repeat with `--locked --offline`. |
 | Addon already exists / was modified | Choose an isolated test addon directory; do not overwrite unmanaged output. |

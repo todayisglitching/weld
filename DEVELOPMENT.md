@@ -1,7 +1,55 @@
 # Weld development state
 
-Last updated: 2026-12-28 (Asia/Yakutsk). This file exists so work can resume
-without reconstructing the state of the Weld release.
+Updated 2026-12-29. Start with the [2.0 release record](docs/release-notes-2.0.md)
+for compatibility and engine checks. See [SDK maintenance](docs/bindings.md#maintaining-the-sdk)
+for adding bindings, regenerating hook documentation and validating changes.
+
+## Local development
+
+Use Node.js 22.18 or later, pnpm 10, Lua 5.1 and LuaJIT. Run these commands
+from the repository root. The CLI runs directly from the checkout.
+
+```sh
+pnpm install --frozen-lockfile
+node bin/weld.mjs --version
+pnpm check
+pnpm coverage
+pnpm test
+pnpm examples
+```
+
+For SDK changes, edit `scripts/core/*.ts.in` and run `pnpm sdk:generate` before checking.
+For a single suite, run `node --test tests/sdk-update.test.ts` or substitute
+the relevant test file. For the bilingual site, run
+`pnpm --dir website install --frozen-lockfile` followed by `pnpm docs:build`.
+
+The [architecture guide](docs/architecture.md) explains the pipeline.
+The [module map](docs/agent-graph.md) lists entry points and regression tests.
+Check [limitations](docs/limitations.md) and the [roadmap](docs/roadmap.md)
+before picking a task. Run `pnpm acceptance` only on a designated test
+server. It deploys temporary addons and restarts the server.
+
+## Publishing weld-gmod
+
+Install the released compiler with `npm install -g weld-gmod`. For release
+automation, configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers/)
+in the npm settings for `weld-gmod`. Choose GitHub Actions, owner
+`todayisglitching`, repository `weld`, workflow `publish.yml`, environment
+`npm` and permission to publish. Restrict the GitHub environment to the
+`stable` branch. No npm token is required.
+
+Each push to `stable` queues one release for the tip commit. After Linux
+and Windows CI, `scripts/npm-release.ts` reads the registry and increments
+the highest stable patch. Set a higher stable version in `package.json`
+to start a new release line. The selected version and `weldCommit` are
+written only in the runner checkout. The workflow installs the packed
+archive and checks `weld --version` before passing that archive to the
+OIDC publish job. Only this job can request an identity token.
+
+For a failed release, rerun the entire workflow to refresh the registry
+check. Already published commits and ancestors of the latest release
+are skipped. Run `node --test tests/npm-release.test.ts` to check version
+selection locally without network access.
 
 ## Current state
 
@@ -32,15 +80,14 @@ server bundle against mock driver events. Native driver and real database
 verification remain pending. The 16-member example workspace stays independent.
 
 
-The current working tree builds 16 examples and all five project
+The workspace builds 16 examples and all five project
 templates. The bundled SDK dependency contract remains `weld-core = "0.1"`
 (version 0.1.0), so existing manifests keep resolving. Plugin ABI 1 was
 removed in 0.3. Current builds emit only ABI 2. ABI 2 now also carries
 optional-dependency metadata; required-dependency semantics and diagnostics are
 unchanged, and 0.3 ABI 2 plugin bundles keep the same ABI but have no optional
 metadata and retain legacy optional scheduling. Plugins compiled by 0.2 must be
-rebuilt to share services with current addons. The roadmap 1.1 GMod API coverage
-pass and the 1.2 UI pass are implemented in this checkout (unreleased): full
+rebuilt to share services with current addons. Weld 2.0 includes the 1.1 bindings and 1.2 UI work, covering
 library/class/object, UI/Derma and sandbox declarations, a pinned wiki snapshot
 with an offline coverage report, a typed `File` handle, split-aware
 `weld inspect`, and HUD/Derma/class-level 3D2D support (`Ui`, `@Font`,
@@ -73,23 +120,17 @@ flows work end to end in this checkout:
 - examples `hello-world`, `welcome`, `modern-hud`, `shared-library`, `economy`,
   `shop`, `minimal-gamemode`, `hook-showcase`, `sent`, `swep`, `config`,
   `net-v2`, `derma-panel`, `arena`, `toolbox`, `inventory`;
-- templates `addon`, `gamemode`, `library`, `plugin`;
-- Zed/VS Code-compatible generated `tsconfig.json` and Zed settings/tasks;
-- docs and README files, Rust-style English docs and a Russian quick start.
+- templates `bare`, `addon`, `gamemode`, `library`, `plugin`;
+- generated TypeScript configuration and tasks for Zed and VS Code;
+- English and Russian guides built with VitePress.
 
-`pnpm add -g .` has been run in this environment; `/home/alex/.local/share/pnpm/bin/weld`
-points at this checkout. Dependencies are installed in `node_modules` from
-`pnpm-lock.yaml` (TypeScript 5.9.3, TypeScriptToLua 1.34.0, smol-toml 1.9.1,
-semver 7.8.6, Node type packages).
+## Verification history
 
-The project is under Git. `git init` succeeded in this workspace; the baseline
-commit is `Weld 0.4` (3dc96fa), followed by logical commits for the acceptance
-stand and later stages. `.gitignore` excludes `node_modules`, build output,
-the generated example tsconfigs and environment metadata directories.
+On 2026-12-29, all 238 tests passed on Linux. Both TypeScript projects,
+the hook reference, API inventory, 16 locked offline example builds and
+the bilingual documentation build passed. The engine results below apply
+to the versions named in each entry.
 
-## Verification completed
-
-- `pnpm check` — TypeScript no-emit check: passes.
 - `pnpm coverage` — pinned wiki snapshot coverage: 2,719 members, 0 missing,
   106 deprecated and 4 menu-only exclusions.
 - `pnpm test` — the previous 194-test checkpoint passed on Linux (2026-12-28; 0 failures, 0 skips) with Node 26.13.1, Lua 5.1.5 and
@@ -149,7 +190,7 @@ the generated example tsconfigs and environment metadata directories.
 - Minimum Node.js 22.18.0 was downloaded from nodejs.org and used to run
   `weld --version`, `weld check` on the workspace and a fresh project
   creation plus release build; all succeeded.
-- **Live server validation** via `/home/alex/Servers/gmod` Docker Compose
+- **Live server validation** via Docker Compose
   (LinuxGSM image, `gm_construct`, sandbox, port 27015, healthy). The Weld
   0.4.1 run is the documented `pnpm acceptance` stand. It builds a temporary
   workspace with three independently built providers deployed in reverse load
@@ -160,9 +201,8 @@ the generated example tsconfigs and environment metadata directories.
   fired, a bot triggered `PlayerInitialSpawn`, `PlayerSay` and `CheckPassword`
   ran through the engine dispatcher (the latter returned two separate values),
   and the network string was registered. No Lua errors appeared. The stand
-  removed its addons and restarted the server clean. The owner's `test-addon`
-  and `modern-hud` were backed up under
-  `$HOME/Servers/gmod/backup-weld/2026-12-25/`, rebuilt from source with
+  removed its addons and restarted the server clean. Two existing addons, `test-addon`
+  and `modern-hud`, were backed up, rebuilt with
   Weld 0.4 and redeployed; a clean boot logged `[test-addon] test-addon ready`
   and no Lua errors. Bots cannot send network payloads, so real network
   traffic and client rendering remain manual checks.
@@ -197,10 +237,10 @@ keep this file free of top-level imports.
 
 ## Weld 0.2 additions
 
-- At 0.2, `HookMap` covered generated single-return GMod hooks from the GMod
-  Wiki (see `/tmp/gmod-hooks.json` during the session and the committed
-  `docs/hooks.md` reference). The multi-return hooks were completed in 0.4,
-  bringing the total to 267.
+- The first `HookMap` covered single-return hooks from the GMod Wiki.
+  Weld 0.4 added multi-return hooks. The [reference](docs/hooks.md)
+  is now built from the SDK declarations.
+
 - Hook realm classification is now read from `@client`/`@server` JSDoc tags on
   the merged `HookMap`, so custom hooks added through module augmentation are
   checked too. The old hardcoded hook sets were removed from the compiler.
@@ -243,9 +283,8 @@ keep this file free of top-level imports.
   methods use the TSTL `__tstlMultiReturn` tuple marker.
 - At 0.3 the version was 0.3.0, the generated tsconfig header was
   `// Generated by Weld 0.3`, and the test count was 50. Examples were rebuilt
-  with ABI 2. The user's local addon `/home/alex/Projects/test-addon` was
-  rebuilt too; deployed copies of `test-addon`/`modern-hud` on the compose
-  server are still 0.2 builds.
+  with ABI 2. The local `test-addon` was rebuilt too. The deployed addons
+  remained on 0.2 until the later server checks.
 - `docs/bindings.md` and the updated hooks/DI/architecture/limitations docs
   described the 0.3 surface. The roadmap now covers 0.5–1.0.
 
@@ -265,17 +304,8 @@ keep this file free of top-level imports.
 - **0.4 server run**: the stand validated 0.4.1 (0.4 features) on the real
   server, including reverse-order ABI 2 chain, DI, commands, timers, hooks,
   multi-return hooks and bot-driven events. No 0.4 compiler/runtime bug was
-  found, so no product code changed in 0.4.1 beyond the version bump. The
-  owner's `test-addon` and `modern-hud` were rebuilt from source with Weld 0.4
-  and redeployed after a backup under
-  `$HOME/Servers/gmod/backup-weld/2026-12-25/`.
-- **CI**: added a `windows-check` job running `pnpm check`; it has not been
-  executed in this environment (no Windows runner). Full Windows work remains
-  for 0.6.
-- **Docs**: README, limitations, DEVELOPMENT and this file's verification
-  status now distinguish the 0.4.1 server run from mock tests and from the
-  still-manual client checklist. Product version is 0.4.1; the generated
-  tsconfig header remains `// Generated by Weld 0.4`.
+  found, so no product code changed in 0.4.1 beyond the version bump.
+- **CI** added a Windows job for `pnpm check`.
 
 ## Weld 0.4 additions
 
@@ -424,7 +454,6 @@ the compiler's `@weldAccessor` rewrite sends both `player.Nick` and
 Regression test: `tests/accessors.test.ts` builds an addon with property and
 call forms and executes it under Lua 5.1/LuaJIT against a mock player; the
 generated code is asserted to contain `player:Nick()` and `player:Health()`.
-The user's addon at `/home/alex/Projects/test-addon` was rebuilt with the fix.
 
 ## Independent audit
 
@@ -459,80 +488,6 @@ pass. All reported issues were addressed:
 
 The auditor found no critical byte-separation, loading-layout, bootstrap,
 network or ABI defects beyond these; its live-GMod coverage was also absent.
-## Key files and interfaces
-
-- `packages/compiler/graph.ts` — TypeScript program, diagnostics, file/class
-  realm classification, import rewriting, type-only `.d.ts` generation,
-  indirect-access checks, hook event checks, warnings, `inspectType`, and
-  call/command/DI discovery.
-- `packages/compiler/registration.ts` — generated constructor injection,
-  provider publication, hooks/commands, `onStart`/`onStop`, required/provided/
-  optional token metadata, multi-return hook wrappers and ABI version
-  predicates.
-- `packages/compiler/index.ts` — TSTL invocation, runtime wrapping, loader,
-  assets, addon/gamemode output, cache, luac verification, atomic output.
-- `packages/compiler/graph.ts:config/configure` — generated `tsconfig.json`
-  for the compiler and LSP.
-- `packages/runtime/bootstrap.lua` — embedded per-realm runtime; local state,
-  cleanup stack, hooks/commands/net receiver cleanup, ABI 2 registry and
-  scheduler, deferred launch.
-- `packages/core/index.ts` + `packages/core/native.d.ts` — decorators, Logger,
-  timers/hooks, Signal, SDK types and GMod ambient bindings.
-- `packages/network/index.ts`, `packages/drawing/index.ts` — typed network and
-  drawing SDKs.
-- `packages/package-manager/{manifest,index,git}.ts` — manifest validation,
-  resolver/lockfile/workspaces, Git snapshot cache.
-- `packages/cli/{index,scaffold,deploy,watch}.ts` — commands, templates,
-  deployment, polling watcher.
-- `bin/weld.mjs` — CLI entry; imports `packages/cli/index.ts` (Node 22.18+
-  type stripping).
-- Generated project layout: `lua/autorun/weld_<name>.lua`,
-  `lua/weld_<name>/{server,client}.lua`, `addon.json` with type
-  `ServerContent` (or `gamemode` for gamemode projects).
-- Plugin ABI global: `_G.WELD_ABI_2` with `services`, `stop`, `commands`,
-  `pending`, `sequence` and `scheduled`. Only this narrow table is global.
-
-## Known limitations and follow-up work
-
-The authoritative list is `docs/limitations.md`; follow-up items are in
-`docs/roadmap.md`. Highest-value next work:
-
-1. Finish the remaining typed GMod surface: scripted-entity/SWEP helpers and
-   the remaining Player/Entity/Weapon/Vehicle/NPC/Panel/utility methods. All
-   hook signatures are already typed; see the 0.4 section above.
-2. Automate the client/engine checks the project owner performed manually:
-   HUD rendering, AddCSLuaFile delivery without a local addon, real network
-   traffic, Auto Refresh and gamemode selection. Keep the server-side chain/
-   bot checks repeatable.
-3. Re-run and act on the performance benchmarks: drawing hot paths, in-engine
-   HUD timing and per-file incremental TSTL only with correctness checks. The
-   0.4 Signal fast path and network specialization improved the standalone
-   numbers; any further work must preserve their semantics and watch generated
-   Lua size.
-4. Packaging/platform: client bundle splitting instead of only the 64 KB guard,
-   safe metadata fields, Windows CI and a real graphical Zed check.
-5. ABI 2 follow-ups: contract introspection, provider identity in diagnostics
-   and controlled reload/unload. Optional ordering is deterministic as of 0.4.
-   Do not reintroduce ABI 1.
-
-## Quick commands for resuming
-
-```sh
-cd /home/alex/Projects/weld
-pnpm install                 # only if node_modules is missing
-pnpm check
-pnpm test
-pnpm acceptance              # Docker engine stand; restarts the local server
-pnpm examples                # weld build --release for the workspace
-pnpm bench                   # standalone Lua 5.1/LuaJIT benchmarks
-weld --version
-weld doctor
-
-# Real project smoke test in a scratch directory
-weld new probe
-cd probe
-weld build --release
-```
 
 ## Weld 1.0 additions
 
@@ -614,19 +569,11 @@ test/example leakage (covered by `tests/package.test.ts`). A real tarball instal
 verified: the compiled CLI printed `1.0.0`, created a project, and built it in
 release mode.
 
-`pnpm acceptance` was attempted in this session. It failed before deploying
-because this sandbox mounts the Docker server's addons directory read-only
-(`EROFS: read-only file system, mkdtemp .../garrysmod/addons/.weld-XXXXXX`).
-The stand's cleanup phase still ran and reported success: no `weld-acc-*`
-addons remain, the pre-existing addons are intact, and the restarted server
-booted with no Lua errors. So the 1.0 engine evidence is **not** a completed
-acceptance run; it is the 0.5 run recorded above plus this session's clean
-cleanup. For the later successful Docker run, see Current state above.
+The 1.0 acceptance run stopped before deployment because the Docker addons
+directory was read-only. Cleanup succeeded. See the later engine checks
+in the [release record](docs/release-notes-2.0.md).
 
-The client side remains the owner's manual checklist. No commit was made in
-this session because `AGENTS.md` forbids committing unless asked.
-
-## Roadmap 1.1 — GMod API coverage (implemented, unreleased)
+## Roadmap 1.1 — GMod API coverage
 
 - **Step 1:** `scripts/gmod-api-snapshot.json` (pinned wiki listing, fetched
   2026-12-26) and `scripts/gmod-coverage.ts`; `pnpm coverage` prints missing
@@ -657,7 +604,7 @@ Tests: `tests/coverage.test.ts`, `tests/bindings-1-1.test.ts`,
 `pnpm examples` (15 examples) and `pnpm coverage` all pass. The later server run covered selected
 bindings. The full 1.1 surface has no exhaustive in-engine test.
 
-## Roadmap 1.2 — UI, HUD, Derma and 3D2D (implemented, unreleased)
+## Roadmap 1.2 — UI, HUD, Derma and 3D2D
 
 - **Step 1 (design):** [design-ui.md](docs/design-ui.md) approved on
   2026-12-26; §15 fixes panel emit-and-copy, field decorators, explicit `Ui`,

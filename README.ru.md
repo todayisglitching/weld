@@ -7,7 +7,7 @@
 <p align="center"><strong>Пишите на TypeScript. Выпускайте аддоны Garry's Mod.</strong></p>
 <p align="center">Компилятор TypeScript → GLua и CLI в духе Cargo.<br>Готовые Lua-аддоны. Библиотеки подключаются по необходимости.</p>
 
-<p align="center"><code>2.0.0</code> · <code>Node.js 22.18+</code> · <code>Без обязательного рантайма в игре</code></p>
+<p align="center"><a href="https://www.npmjs.com/package/weld-gmod">weld-gmod · npm</a> · <code>Node.js 22.18+</code> · <code>Без обязательного рантайма в игре</code></p>
 <p align="center"><a href="docs/getting-started.md">Начать разработку</a> · <a href="website/ru/index.md">Документация</a> · <a href="website/ru/cli.md">Команды CLI</a> · <a href="README.md">English</a></p>
 
 ## Зачем Weld?
@@ -21,17 +21,12 @@
 | **Удобные зависимости** | Локальные и Git-библиотеки, рабочие пространства, `Weld.toml`, `Weld.lock` и офлайн-сборка по lock-файлу. |
 | **Инструменты для редактора** | Задачи Zed и VS Code, диагностика типов, сопоставление ошибок Lua с TypeScript, отслеживание изменений и установка. |
 
-<a id="install-from-a-checkout"></a>
-
 ## Быстрый старт
 
-**Компьютер разработчика:** Node.js 22.18+, pnpm и Git. Установите `luac5.1` или `luajit` для релизных сборок и проверок. Garry's Mod понадобится только для проверки результата в игре.
-
-В каталоге исходников Weld:
+Нужны Node.js 22.18+ с npm и `luac5.1` или LuaJIT для проверок и релизных сборок. Для зависимостей из Git понадобится Git. Установите [weld-gmod](https://www.npmjs.com/package/weld-gmod), чтобы получить команду `weld`.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm add -g .
+npm install -g weld-gmod
 weld --version
 ```
 
@@ -69,20 +64,6 @@ weld dev --addons-dir /path/to/garrysmod/addons
 ```
 
 Эта команда подходит и для смонтированной папки `addons` в Docker. При ошибке сборки Weld сохраняет последнюю успешную версию и не перезаписывает чужие или вручную изменённые папки. У Auto Refresh есть ограничения: успешная пересборка не гарантирует обновления кода на уже подключённом клиенте.
-
-<details>
-<summary>Установка из локального npm-архива</summary>
-
-В каталоге исходников Weld после установки зависимостей:
-
-```sh
-npm pack
-npm install -g weld-gmod-2.0.0.tgz
-weld --version
-```
-
-Установка из архива проверена офлайн. Это не означает публикацию в открытом реестре.
-</details>
 
 ## Подключайте только нужные возможности
 
@@ -152,13 +133,13 @@ export class Main {
 | [Minimal gamemode](examples/minimal-gamemode/src/index.ts) | Игровой режим на основе Sandbox |
 | [Shared library](examples/shared-library/src/index.ts) | Повторное использование TypeScript между пакетами |
 
-В репозитории 16 проектов рабочего пространства. Соберите их все командой `pnpm examples` из корня репозитория.
+В репозитории 16 проектов рабочего пространства. Соберите их все командой `weld build --release --offline --locked` из корня репозитория.
 
 ## Состояние версии 2.0
 
-**Проверено локально:** в 2.0.0 компилятор независим от обязательного SDK. В актуальных отчётах зафиксированы 212 успешных тестов и сборка 16 релизных проектов с `--locked --offline`. В более ранней приёмке 2.0 чистый клиент Garry's Mod загрузил и выполнил бандлы до 5,07 МБ; проверка повторилась после смены карты. В тесте участвовал один человек и ни одного бота; проверялись нативные и managed-команды, Derma и клиент-серверный RPC.
+**Проверено локально:** в 2.0.0 компилятор независим от обязательного SDK. В более ранней приёмке 2.0 чистый клиент Garry's Mod загрузил и выполнил бандлы до 5,07 МБ; проверка повторилась после смены карты. В тесте участвовал один человек и ни одного бота; проверялись нативные и managed-команды, Derma и клиент-серверный RPC.
 
-Это проверки сборки, пакетов и отдельных сценариев движка, не тест нагрузки на 64/128 игроков и не обещание бесшовного hot reload. Weld не предоставляет публичного реестра пакетов, полного tree shaking или изоляции Lua-кода во время выполнения. Точные условия см. в [заметках о версии 2.0](docs/release-notes-2.0.md), [отчёте о проверке](tests/acceptance/universal/live-result.md) и [ограничениях](docs/limitations.md).
+Это проверки сборки, пакетов и отдельных сценариев движка, не тест нагрузки на 64/128 игроков и не обещание бесшовного hot reload. Weld не предоставляет публичного реестра зависимостей аддонов, полного tree shaking или изоляции Lua-кода во время выполнения. Точные условия см. в [заметках о версии 2.0](docs/release-notes-2.0.md), [отчёте о проверке](tests/acceptance/universal/live-result.md) и [ограничениях](docs/limitations.md).
 
 ## Документация
 
@@ -167,7 +148,7 @@ export class Main {
 - **Справочник:** [Безопасность и доверие](docs/security.md) · [Стабильность](docs/stability.md) · [Дорожная карта](docs/roadmap.md)
 - **Язык:** [English guides](website/index.md) · [Руководства на русском](website/ru/index.md)
 
-Для разработки самого Weld используйте `pnpm check` и `pnpm test`. Сборка парных EN/RU-руководств: `pnpm --dir website install --frozen-lockfile` и `pnpm docs:build`. Для редактирования на лету используйте `pnpm docs:dev`.
+[Как участвовать в разработке Weld](https://github.com/todayisglitching/weld/blob/dev/DEVELOPMENT.md)
 
 ## Лицензия
 

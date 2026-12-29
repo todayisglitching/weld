@@ -14,7 +14,7 @@ The time shortcut and badges belong to this local browser demo. In game the serv
 
 ## Run in Garry’s Mod
 
-Run `pnpm examples` at the repository root. Copy
+Run `weld build --release --offline --locked` at the repository root. Copy
 `examples/inventory/dist/inventory` to the server's `garrysmod/addons/`.
 Start the server, join and run `weld_inventory` in the client console.
 Close and reopen the window. The server stores the layout in SQLite under your

@@ -1,0 +1,622 @@
+// Client panels and Derma controls.
+
+export interface Panel {
+  IsValid(): boolean
+  Remove(): void
+  GetParent(): Panel | undefined
+  GetName(): string
+  /** @client */
+  SetParent(parent: Panel): void
+  /** @client */
+  SetVisible(visible: boolean): void
+  /** @client */
+  readonly IsVisible: Accessor<boolean>
+  /** @client */
+  SetEnabled(enable: boolean): void
+  /** @client */
+  readonly IsEnabled: Accessor<boolean>
+  /** @client */
+  SetText(text: string): void
+  /** @client */
+  readonly GetText: Accessor<string>
+  /** @client */
+  readonly GetFont: Accessor<string>
+  /** @client */
+  SetSize(width: number, height: number): void
+  /**
+   * @client
+   * Returns width and height as two Lua return values.
+   * Destructure the result (`const [width, height] = panel.GetSize()`).
+   */
+  GetSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  SetPos(posX: number, posY: number): void
+  /**
+   * @client
+   * Returns x and y relative to the parent as two Lua return values.
+   * Destructure the result (`const [x, y] = panel.GetPos()`).
+   */
+  GetPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  SetZPos(zIndex: number): void
+  /** @client */
+  readonly GetZPos: Accessor<number>
+  /** @client */
+  SetTooltip(str?: string): void
+  /** @client */
+  readonly GetTooltip: Accessor<string | undefined>
+  /** @client */
+  SetMouseInputEnabled(mouseInput: boolean): void
+  /** @client */
+  readonly IsMouseInputEnabled: Accessor<boolean>
+  /** @client */
+  RequestFocus(): void
+  /** @client */
+  readonly HasFocus: Accessor<boolean>
+  /** @client */
+  MakePopup(): void
+  /** @client */
+  SizeToContents(): void
+  /** @client */
+  Dock(dock: number): void
+  /** @client */
+  DockMargin(left: number, top: number, right: number, bottom: number): void
+  /** @client */
+  DockPadding(left: number, top: number, right: number, bottom: number): void
+  /** @client */
+  InvalidateLayout(): void
+  /** @client */
+  SetBackgroundColor(color: GameColor): void
+  /** @client */
+  SetTextColor(color: GameColor): void
+  /** @client */
+  SetFont(font: string): void
+  /** @client */
+  SetCursor(cursor: string): void
+  /** @client */
+  SetAlpha(alpha: number): void
+  /** @client */
+  SetPaintBackgroundEnabled(enabled: boolean): void
+  /** @client */
+  SetKeyboardInputEnabled(enabled: boolean): void
+  /** @client */
+  Add(object_: Panel): Panel
+  /** @client */
+  Add(class_: string): Panel
+  /** @client */
+  Add(table: LuaTable): Panel
+  /** @client */
+  AlignBottom(offset?: number): void
+  /** @client */
+  AlignLeft(offset?: number): void
+  /** @client */
+  AlignRight(offset?: number): void
+  /** @client */
+  AlignTop(offset?: number): void
+  /** @client */
+  AlphaTo(
+    alpha: number,
+    duration: number,
+    delay?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  /** @client */
+  readonly AnimTail: Accessor<number>
+  /** @client */
+  AnimationThinkInternal(): void
+  /** @client */
+  AppendText(txt: string): void
+  /** @client */
+  AppendTextWithURLs(txt: string): void
+  /** @client */
+  ApplyGWEN(GWENTable: LuaTable): void
+  /** @client */
+  Center(): void
+  /** @client */
+  CenterHorizontal(fraction?: number): void
+  /** @client */
+  CenterVertical(fraction?: number): void
+  /** @client */
+  readonly ChildCount: Accessor<number>
+  /** @client */
+  ChildrenSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  Clear(): void
+  /** @client */
+  ColorTo(
+    color: GameColor,
+    length: number,
+    delay?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  /** @client */
+  ConVarChanged(newValue: string): void
+  /** @client */
+  ConVarNumberThink(): void
+  /** @client */
+  ConVarStringThink(): void
+  /** @client */
+  CopyBase(srcPanel: Panel): void
+  /** @client */
+  CopyBounds(base: Panel): void
+  /** @client */
+  CopyHeight(base: Panel): void
+  /** @client */
+  CopyPos(base: Panel): void
+  /** @client */
+  CopySelected(): void
+  /** @client */
+  CopyWidth(base: Panel): void
+  /** @client */
+  CursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  CutSelected(): void
+  /** @client */
+  DeleteCookie(cookieName: string): void
+  /** @client */
+  DisableLerp(): void
+  /** @client */
+  Distance(tgtPanel: Panel): number
+  /** @client */
+  DistanceFrom(posX: number, posY: number): number
+  /** @client */
+  DoModal(): void
+  /** @client */
+  DragClick(mcode: number): boolean
+  /** @client */
+  DragHover(HoverTime: number): void
+  /** @client */
+  DragHoverEnd(): void
+  /** @client */
+  DragMousePress(mouseCode: number): void
+  /** @client */
+  DragMouseRelease(mouseCode: number): boolean
+  /** @client */
+  DrawDragHover(x: number, y: number, width: number, height: number): void
+  /** @client */
+  DrawFilledRect(): void
+  /** @client */
+  DrawOutlinedRect(): void
+  /** @client */
+  DrawSelections(): void
+  /** @client */
+  DrawTextEntryText(textCol: LuaTable, highlightCol: LuaTable, cursorCol: LuaTable): void
+  /** @client */
+  DrawTexturedRect(): void
+  /** @client */
+  Droppable(name: string): LuaTable
+  /** @client */
+  readonly EndBoxSelection: Accessor<boolean>
+  /** @client */
+  Exec(cmd: string): void
+  /** @client */
+  Find(panelName: string): Panel
+  /** @client */
+  FocusNext(): void
+  /** @client */
+  FocusPrevious(): void
+  /** @client */
+  GWEN_SetCheckboxText(txt: string): void
+  /** @client */
+  GWEN_SetControlName(name: string): void
+  /** @client */
+  GWEN_SetDock(dockState: string): void
+  /** @client */
+  GWEN_SetHorizontalAlign(hAlign: string): void
+  /** @client */
+  GWEN_SetMargin(margins: LuaTable): void
+  /** @client */
+  GWEN_SetMax(maxValue: number): void
+  /** @client */
+  GWEN_SetMin(minValue: number): void
+  /** @client */
+  GWEN_SetPosition(pos: LuaTable): void
+  /** @client */
+  GWEN_SetSize(size: LuaTable): void
+  /** @client */
+  GWEN_SetText(txt: string): void
+  /** @client */
+  readonly GetAlpha: Accessor<number>
+  /** @client */
+  readonly GetBGColor: Accessor<GameColor>
+  /** @client */
+  GetBounds(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetCaretPos: Accessor<number>
+  /** @client */
+  GetChild(childIndex: number): Panel
+  /** @client */
+  GetChildPosition(pnl: Panel): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetChildren: Accessor<LuaTable>
+  /** @client */
+  GetChildrenInRect(x: number, y: number, w: number, h: number): LuaTable
+  /** @client */
+  readonly GetClassName: Accessor<string>
+  /** @client */
+  GetClosestChild(x: number, y: number): [Panel, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetContentAlignment: Accessor<number>
+  /** @client */
+  GetContentSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  GetCookie(cookieName: string, default_: string): string
+  /** @client */
+  readonly GetCookieName: Accessor<string>
+  /** @client */
+  GetCookieNumber(cookieName: string, default_: number): number
+  /** @client */
+  readonly GetDock: Accessor<number>
+  /** @client */
+  GetDockMargin(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  GetDockPadding(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetFGColor: Accessor<GameColor>
+  /** @client */
+  readonly GetHTMLMaterial: Accessor<IMaterial>
+  /** @client */
+  readonly GetLineHeight: Accessor<number>
+  /** @client */
+  readonly GetMaximumCharCount: Accessor<number>
+  /** @client */
+  readonly GetNumLines: Accessor<number>
+  /** @client */
+  GetScrollStartIndexes(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetSelectedChildren: Accessor<LuaTable>
+  /** @client */
+  GetSelectedTextRange(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetSelectionCanvas: Accessor<Panel>
+  /** @client */
+  readonly GetSkin: Accessor<LuaTable>
+  /** @client */
+  readonly GetTable: Accessor<LuaTable>
+  /** @client */
+  readonly GetTall: Accessor<number>
+  /** @client */
+  GetTextInset(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  GetTextSize(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetTooltipDelay: Accessor<number>
+  /** @client */
+  readonly GetTooltipPanel: Accessor<Panel>
+  /** @client */
+  GetValidReceiverSlot(): [Panel, LuaTable] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetValue: Accessor<unknown>
+  /** @client */
+  readonly GetWide: Accessor<number>
+  /** @client */
+  readonly GetX: Accessor<number>
+  /** @client */
+  readonly GetY: Accessor<number>
+  /** @client */
+  GoBack(): void
+  /** @client */
+  GoForward(): void
+  /** @client */
+  GoToHistoryOffset(offset: number): void
+  /** @client */
+  GotoTextEnd(): void
+  /** @client */
+  GotoTextStart(): void
+  /** @client */
+  readonly HasChildren: Accessor<boolean>
+  /** @client */
+  readonly HasHierarchicalFocus: Accessor<boolean>
+  /** @client */
+  HasParent(parentPanel: Panel): boolean
+  /** @client */
+  Hide(): void
+  /** @client */
+  InsertClickableTextEnd(): void
+  /** @client */
+  InsertClickableTextStart(signalValue: string): void
+  /** @client */
+  InsertColorChange(r: number, g: number, b: number, a: number): void
+  /** @client */
+  InsertFade(sustain: number, length: number): void
+  /** @client */
+  InvalidateChildren(recursive?: boolean): void
+  /** @client */
+  InvalidateParent(layoutNow?: boolean): void
+  /** @client */
+  IsChildHovered(immediate?: boolean): boolean
+  /** @client */
+  readonly IsDraggable: Accessor<boolean>
+  /** @client */
+  readonly IsDragging: Accessor<boolean>
+  /** @client */
+  readonly IsHovered: Accessor<boolean>
+  /** @client */
+  readonly IsKeyboardInputEnabled: Accessor<boolean>
+  /** @client */
+  readonly IsLoading: Accessor<boolean>
+  /** @client */
+  readonly IsMarkedForDeletion: Accessor<boolean>
+  /** @client */
+  readonly IsModal: Accessor<boolean>
+  /** @client */
+  readonly IsMultiline: Accessor<boolean>
+  /** @client */
+  IsOurChild(childPanel: Panel): boolean
+  /** @client */
+  readonly IsPopup: Accessor<boolean>
+  /** @client */
+  readonly IsSelectable: Accessor<boolean>
+  /** @client */
+  readonly IsSelected: Accessor<boolean>
+  /** @client */
+  readonly IsSelectionCanvas: Accessor<unknown>
+  /** @client */
+  readonly IsWorldClicker: Accessor<boolean>
+  /** @client */
+  KillFocus(): void
+  /** @client */
+  LerpPositions(speed: number, easeOut: boolean): void
+  /** @client */
+  LoadGWENFile(filename: string, path?: string): void
+  /** @client */
+  LoadGWENString(str: string): void
+  /** @client */
+  LocalCursorPos(): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  LocalToScreen(posX: number, posY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  MouseCapture(doCapture: boolean): void
+  /** @client */
+  MoveAbove(panel: Panel, offset?: number): void
+  /** @client */
+  MoveBelow(panel: Panel, offset?: number): void
+  /** @client */
+  MoveBy(
+    moveX: number,
+    moveY: number,
+    time: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  /** @client */
+  MoveLeftOf(panel: Panel, offset?: number): void
+  /** @client */
+  MoveRightOf(panel: Panel, offset?: number): void
+  /** @client */
+  MoveTo(
+    posX: number,
+    posY: number,
+    time: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  /** @client */
+  MoveToAfter(siblingPanel: Panel): boolean
+  /** @client */
+  MoveToBack(): void
+  /** @client */
+  MoveToBefore(siblingPanel: Panel): boolean
+  /** @client */
+  MoveToFront(): void
+  /** @client */
+  NewAnimation(
+    length: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): LuaTable
+  /** @client */
+  NewObject(objectName: string): void
+  /** @client */
+  NewObjectCallback(objectName: string, callbackName: string): void
+  /** @client */
+  NoClipping(disableClipping: boolean): void
+  /** @client */
+  readonly NumSelectedChildren: Accessor<number>
+  /** @client */
+  OpenURL(URL: string): void
+  /** @client */
+  PaintAt(posX: number, posY: number): void
+  /** @client */
+  PaintManual(unclamp?: boolean): void
+  /** @client */
+  ParentToHUD(): void
+  /** @client */
+  PositionLabel(lblWidth: number, x: number, y: number, lbl: Panel, panelObj: Panel): number
+  /** @client */
+  Prepare(): void
+  /** @client */
+  Queue(): void
+  /** @client */
+  RebuildSpawnIcon(): void
+  /** @client */
+  RebuildSpawnIconEx(data: LuaTable): void
+  /** @client */
+  Receiver(name: string, func: (this: void, ...args: unknown[]) => unknown, menu?: LuaTable): void
+  /** @client */
+  Refresh(ignoreCache?: boolean): void
+  /** @client */
+  ResetAllFades(hold: boolean, expiredOnly: boolean, newSustain: number): void
+  /** @client */
+  RunJavascript(js: string): void
+  /** @client */
+  SaveUndoState(): void
+  /** @client */
+  ScreenToLocal(screenX: number, screenY: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  SelectAll(): void
+  /** @client */
+  SelectAllOnFocus(): void
+  /** @client */
+  SelectNone(): void
+  /** @client */
+  SetAchievement(id: number): void
+  /** @client */
+  SetAllowNonAsciiCharacters(allowed: boolean): void
+  /** @client */
+  SetAnimationEnabled(enable: boolean): void
+  /** @client */
+  SetAutoDelete(autoDelete: boolean): void
+  /** @client */
+  SetBGColor(r: number, g: number, b: number, a: number): void
+  /** @client */
+  SetBGColor(color: GameColor): void
+  /** @client */
+  SetBGColorEx(r: number, g: number, b: number, a: number): void
+  /** @client */
+  SetCaretPos(offset: number): void
+  /** @client */
+  SetConVar(convar: string): void
+  /** @client */
+  SetContentAlignment(alignment: number): void
+  /** @client */
+  SetCookie(cookieName: string, value: string): void
+  /** @client */
+  SetCookieName(name: string): void
+  /** @client */
+  SetDragParent(parent: Panel): void
+  /** @client */
+  SetDrawLanguageID(visible: boolean): void
+  /** @client */
+  SetDrawLanguageIDAtLeft(left: boolean): void
+  /** @client */
+  SetDrawOnTop(drawOnTop?: boolean): void
+  /** @client */
+  SetDropTarget(x: number, y: number, width: number, height: number): void
+  /** @client */
+  SetExpensiveShadow(distance: number, Color: GameColor): void
+  /** @client */
+  SetFGColor(r: number, g: number, b: number, a: number): void
+  /** @client */
+  SetFGColor(color: GameColor): void
+  /** @client */
+  SetFGColorEx(r: number, g: number, b: number, a: number): void
+  /** @client */
+  SetFocusTopLevel(state: boolean): void
+  /** @client */
+  SetFontInternal(fontName: string): void
+  /** @client */
+  SetHTML(HTML: string): void
+  /** @client */
+  SetHeight(height: number): void
+  /** @client */
+  SetLineHeight(height: number): void
+  /** @client */
+  SetMaximumCharCount(maxChar: number): void
+  /** @client */
+  SetMinimumSize(minW?: number, minH?: number): void
+  /** @client */
+  SetModel(ModelPath: string, skin?: number, bodygroups?: string): void
+  /** @client */
+  SetMultiline(multiline: boolean): void
+  /** @client */
+  SetName(name: string): void
+  /** @client */
+  SetOpenLinksExternally(openExternally: boolean): void
+  /** @client */
+  SetPaintBorderEnabled(paintBorder: boolean): void
+  /** @client */
+  SetPaintedManually(paintedManually: boolean): void
+  /** @client */
+  SetPlayer(player: Player, size?: number): void
+  /** @client */
+  SetPopupStayAtBack(stayAtBack: boolean): void
+  /** @client */
+  SetRenderInScreenshots(renderInScreenshot: boolean): void
+  /** @client */
+  SetSelectable(selectable: boolean): void
+  /** @client */
+  SetSelected(selected?: boolean): void
+  /** @client */
+  SetSelectionCanvas(set_: boolean): void
+  /** @client */
+  SetSkin(skinName: string): void
+  /** @client */
+  SetSpawnIcon(icon: string): void
+  /** @client */
+  SetSteamID(steamid: string, size: number): void
+  /** @client */
+  SetTabPosition(position: number): void
+  /** @client */
+  SetTall(height: number): void
+  /** @client */
+  SetTerm(delay: number): void
+  /** @client */
+  SetTextHidden(arg0: boolean): void
+  /** @client */
+  SetTextInset(insetX: number, insetY: number): void
+  /** @client */
+  SetTextSelectionColors(textColor: GameColor, backgroundColor: GameColor): void
+  /** @client */
+  SetToFullHeight(): void
+  /** @client */
+  SetTooltipDelay(tooltip: number): void
+  /** @client */
+  SetTooltipPanel(tooltipPanel?: Panel): void
+  /** @client */
+  SetTooltipPanelOverride(override: string): void
+  /** @client */
+  SetURL(url: string): void
+  /** @client */
+  SetUnderlineFont(fontName: string): void
+  /** @client */
+  SetVerticalScrollbarEnabled(display?: boolean): void
+  /** @client */
+  SetWide(width: number): void
+  /** @client */
+  SetWidth(width: number): void
+  /** @client */
+  SetWorldClicker(enable: boolean): void
+  /** @client */
+  SetWrap(wrap: boolean): void
+  /** @client */
+  SetX(x: number): void
+  /** @client */
+  SetY(y: number): void
+  /** @client */
+  Show(): void
+  /** @client */
+  SizeTo(
+    sizeW?: number,
+    sizeH?: number,
+    time?: number,
+    delay?: number,
+    ease?: number,
+    callback?: (this: void, ...args: unknown[]) => unknown,
+  ): LuaTable
+  /** @client */
+  SizeToChildren(sizeW?: boolean, sizeH?: boolean): void
+  /** @client */
+  SizeToContentsX(addVal?: number): void
+  /** @client */
+  SizeToContentsY(addVal?: number): void
+  /** @client */
+  SlideDown(Length: number): void
+  /** @client */
+  SlideUp(Length: number): void
+  /** @client */
+  StartBoxSelection(): void
+  /** @client */
+  Stop(): void
+  /** @client */
+  StopLoading(): void
+  /** @client */
+  StretchBottomTo(tgtPanel: Panel, offset?: number): void
+  /** @client */
+  StretchRightTo(tgtPanel: Panel, offset?: number): void
+  /** @client */
+  StretchToParent(offsetLeft?: number, offsetTop?: number, offsetRight?: number, offsetBottom?: number): void
+  /** @client */
+  ToggleSelection(): void
+  /** @client */
+  ToggleVisible(): void
+  /** @client */
+  Undo(): void
+  /** @client */
+  UnselectAll(): void
+  /** @client */
+  UpdateHTMLTexture(): void
+}

@@ -1,0 +1,167 @@
+export type CommandHandler = (
+  this: void,
+  player: Player,
+  command: string,
+  args: string[],
+  text: string,
+) => void
+type Method<F> = <T extends F>(target: object, key: string, descriptor: TypedPropertyDescriptor<T>) => void
+type Metadata = { name: string; version?: string }
+
+/** Options for a scripted entity (SENT). */
+export interface SentOptions {
+  /** Required global engine class name, for example `myaddon_crate`. */
+  name: string
+  /** Engine base class, for example `base_gmodentity`. Defaults to it. */
+  base?: string
+  /** SENT type, one of `anim`, `point`, `brush`. Defaults to `anim`. */
+  type?: string
+}
+
+/** Options for a weapon (SWEP). `name` must start with `weapon_`. */
+export interface SwepOptions {
+  /** Required global engine class name, must start with `weapon_`. */
+  name: string
+  /** Engine base class, for example `weapon_base`. Defaults to it. */
+  base?: string
+}
+
+/** Engine base class table; methods take the instance explicitly (Lua `.` call). */
+export interface EngineBase {
+  [method: string]: (this: void, self: any, ...args: any[]) => any
+}
+
+/**
+ * Empty runtime base class for a scripted entity. Extend it so `this` inside
+ * the class methods is typed as a GMod entity. It is a compile-time-empty
+ * class: the engine, not Weld, creates the real entity from the registered
+ * table.
+ */
+export class WeldEntity {}
+export interface WeldEntity extends Entity {
+  /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
+  BaseClass: EngineBase
+}
+
+/**
+ * Empty runtime base class for a weapon (SWEP). Extend it so `this` inside the
+ * class methods is typed as a GMod weapon. It is a compile-time-empty class;
+ * the engine creates the real weapon from the registered table.
+ */
+export class WeldWeapon {}
+export interface WeldWeapon extends Weapon {
+  /** The engine base class table (`Base` option). Call as `this.BaseClass.Initialize(this)`. */
+  BaseClass: EngineBase
+}
+
+export declare function Sent(options: SentOptions): ClassDecorator
+export declare function Swep(options: SwepOptions): ClassDecorator
+
+export declare function Addon(info: Metadata): ClassDecorator
+export declare function Gamemode(info: Metadata): ClassDecorator
+export declare function Service(info?: { provide: string; version: string }): ClassDecorator
+export declare function Hook<K extends keyof HookMap>(name: K): Method<HookMap[K]>
+/** GameMethod overrides the GM table, unlike Hook which adds an independent
+ * listener. Multi-return engine hooks are excluded until their base-call ABI
+ * has an explicit typed lowering. */
+export type GameMethodKey = {
+  [K in keyof HookMap]: Extract<ReturnType<HookMap[K]>, { readonly __weldMultiReturn: number }> extends never
+    ? K
+    : never
+}[keyof HookMap]
+export type GameBase<K extends GameMethodKey> = (
+  this: void,
+  ...args: Parameters<HookMap[K]>
+) => ReturnType<HookMap[K]> | undefined
+export declare function GameMethod<K extends GameMethodKey>(
+  name: K,
+): Method<(this: void, base: GameBase<K>, ...args: Parameters<HookMap[K]>) => ReturnType<HookMap[K]>>
+export declare function Command(name: string): Method<CommandHandler>
+export declare function Server(): MethodDecorator & ClassDecorator
+export declare function Client(): MethodDecorator & ClassDecorator
+export declare function Shared(): MethodDecorator & ClassDecorator
+export declare function Inject(
+  token: string,
+  version: string,
+  realm?: "server" | "client" | "shared",
+): ParameterDecorator
+export declare function Optional(): ParameterDecorator
+
+export namespace Logger {
+  export function info(message: string) {
+    print("[" + __weldId + "] " + message)
+  }
+  export function warn(message: string) {
+    print("[" + __weldId + "] WARNING: " + message)
+  }
+  export function error(message: string) {
+    ErrorNoHalt("[" + __weldId + "] " + message + "\n")
+  }
+}
+
+export namespace Timers {
+  export function create(id: string, seconds: number, repetitions: number, fn: (this: void) => void) {
+    const key = __weldId + "." + id
+    timer.Create(key, seconds, repetitions, fn)
+    const stop = () => timer.Remove(key)
+    __weldCleanup(stop)
+    return stop
+  }
+}
+
+// TSTL's return-type marker makes this internal bridge return separate Lua
+// values. It stays private to the SDK: users return HookMultiReturn tuples.
+type TstlMultiReturn<T extends unknown[]> = T & { readonly __tstlMultiReturn: unknown }
+declare function unpack(this: void, list: unknown[], i?: number, j?: number): TstlMultiReturn<unknown[]>
+function noValues(): TstlMultiReturn<unknown[]> {
+  return unpack({} as unknown[], 1, 0)
+}
+
+function wrapHook<F extends (this: void, ...args: any[]) => unknown>(fn: F): F {
+  const wrapped = function (this: void, ...args: any[]): TstlMultiReturn<unknown[]> {
+    const result: any = fn(...args)
+    if (result === null || result === undefined) return noValues()
+    if (
+      typeof result === "object" &&
+      (result as { __weldMultiReturn?: number }).__weldMultiReturn !== undefined
+    ) {
+      return unpack(result as unknown[], 1, (result as { __weldMultiReturn: number }).__weldMultiReturn)
+    }
+    return result
+  }
+  return wrapped as unknown as F
+}
+
+export namespace Hooks {
+  export function add<K extends keyof HookMap>(name: K, id: string, fn: HookMap[K]) {
+    const key = __weldId + "." + id
+    hook.Add(name, key, wrapHook(fn))
+    const stop = () => hook.Remove(name, key)
+    __weldCleanup(stop)
+    return stop
+  }
+}
+
+type Listener<T> = (this: void, data: T) => void
+
+/** Subscription changes take effect on the next emit. */
+export class Signal<T> {
+  private listeners: Listener<T>[] = []
+  private depth = 0
+  on(fn: Listener<T>) {
+    if (this.depth === 0) {
+      this.listeners.push(fn)
+    } else {
+      this.listeners = [...this.listeners, fn]
+    }
+    return () => {
+      this.listeners = this.listeners.filter((f) => f !== fn)
+    }
+  }
+  emit(data: T) {
+    this.depth++
+    const listeners = this.listeners
+    for (let i = 0; i < listeners.length; i++) listeners[i](data)
+    this.depth--
+  }
+}

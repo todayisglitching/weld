@@ -839,9 +839,8 @@ declare namespace cookie {
   function Delete(this: void, key: string): void
 }
 
-// Roadmap 1.1 steps 2-4: remaining GMod library functions. Declaration-merging
-// blocks only; realm tags follow the wiki. Menu-only and internal/deprecated
-// functions are intentionally omitted (see steps2-4-report.md).
+// Additional library declarations. Keep overloads in their original blocks
+// because TypeScript gives later overload groups precedence.
 
 declare namespace game {
   function AddAmmoType(this: void, ammoData: import("./index").LuaTable): void
@@ -1269,7 +1268,7 @@ declare namespace file {
   ): import("./index").File | undefined
 }
 
-// Roadmap 1.1: client rendering/UI and sandbox libraries.
+// Client rendering, UI and sandbox libraries.
 // Appended as declaration-merging namespace blocks to packages/core/native.d.ts.
 
 declare namespace cam {

@@ -1,6 +1,7 @@
-# Architecture and decisions
+# Weld 2.0 architecture
 
-This document records the design decisions from Weld 1.0 and the independent compiler boundary established in 2.0. Historical measurements are labeled by their version; the current local release is described in the [2.0 release notes](release-notes-2.0.md).
+Follow a build from [manifest resolution](packages.md) through realm analysis,
+registration and Lua emission. For compatibility rules, see [stability](stability.md).
 
 ## Product boundary
 
@@ -67,82 +68,25 @@ and emits declarations for imported plugin contracts. Diagnostics are printed
 with file, line and column. The API is used only as a compiler front end;
 TypeScriptToLua owns translation.
 
-### Hook coverage and typed bindings (0.2–0.4)
+### SDK source and generated bindings
 
-Weld 0.2 introduced the generated `GM:*` hooks, built from a snapshot of the
-GMod Wiki pages (name, argument names/types, return values and realm) and then
-curated. Weld 0.4 completes the set at 267 hooks: the five multi-return hooks
-are modeled with `HookMultiReturn<[...]>` and are built by `multi(...)` from
-`@weld/core`. `@Hook` registration and `Hooks.add` unpack the branded tuple
-into real Lua multiple return values; returning nothing is passive. Raw native
-`hook.Add` is not wrapped and passes the handler's value through unchanged, so
-multi-return hooks must use `@Hook` or `Hooks.add`. Realm classification lives
-on the `HookMap` members as `@client`/`@server` JSDoc tags; the compiler reads
-the tags from the merged interface, so custom hooks added by module augmentation
-follow the same rules. The full list is [hooks.md](hooks.md).
+The native template can use ambient GLua functions without loading an SDK.
+New manifests use explicit dependencies for imports such as `@weld/core`.
+The SDK catalog in `packages/package-manager/sdk.ts` tracks their versions.
+Third-party integrations live under `libraries/`.
 
-Auxiliary hook arguments and general bindings use curated interfaces for
-`CTakeDamageInfo`, `CUserCmd`, `CMoveData`, `PhysObj`, `TraceResult`, `CamData`,
-`Player`, `Entity`, `Weapon`, `Vehicle`, `NPC`, `Panel`, `CRecipientFilter`,
-`Vector`, `Angle`, `GameColor` and `VMatrix`. Weld 0.3 expanded this surface
-with accessors, mutators, PData on `Player`, and multi-return methods
-(`GetBonePosition`, `GetDamping`, `ToHSV`, `Panel:GetSize`/`GetPos`) that use
-TSTL multi-return tuple types. Weld 0.4 keeps this binding surface; its typed
-surface gain is the completed multi-return hook set. Zero-argument getters keep
-the `Accessor<T>` + hidden `__weld_*` pattern; parameterised operations remain
-ordinary methods. It is still a curated subset, not the complete GMod API;
-declaration merging is the extension point. Realm tags follow the wiki where
-verified; see [bindings.md](bindings.md). Hook handlers return the documented
-value or nothing (`Passive`), preserving the GMod chain. For multi-return
-hooks the generated wrapper returns the tuple elements as separate values. The
-hook id and ownership logic is unchanged: each hook is namespaced per
-addon/class/method and removed on dispose.
+`scripts/gmod-core.ts` assembles the reviewed TypeScript fragments in
+`scripts/core/` into one module. A declaration such as
+`readonly Nick: Accessor<string>` expands to the property and a hidden method.
+The checker resolves the property symbol, Weld lowers both reads and calls,
+and TSTL emits `player:Nick()`. A single module keeps declaration merging
+and SDK symbol identity intact for addon authors. See [SDK maintenance](bindings.md#maintaining-the-sdk).
 
-### Compiler warnings and source inspection (0.3)
-
-Weld 0.3 introduced this separation and Weld 0.4 keeps it: hard errors are
-reserved for cases the compiler can prove unsafe (a runtime import across
-realms, a skipped SDK alias rewrite, a dynamic loader for a visible global).
-Warnings mark places where the static model is intentionally conservative or
-where information can be erased:
-
-- `W-METHOD-VALUE` — an interface method from the Weld SDK is read as a value
-  rather than called. `player.Nick` does not warn because it is an accessor;
-  `player.IsPlayer` does, because it is a function until called.
-- `W-ANY-CAST` — an explicit `as any`/`as unknown` on a value whose type has
-  SDK realm or lowering metadata. This catches the escape hatch that otherwise
-  bypasses alias lowering and realm checks.
-- `W-HOOK-DYNAMIC` — a hook name is not a literal string, so its realm tag
-  cannot be evaluated.
-- `W-HOOK-SHARED` — a realm-specific hook is registered from shared code; it
-  will be present in both bundles.
-- `W-HOOK-PARAM` — a `@Hook` handler parameter is `any`/`unknown`; the engine
-  type from `HookMap` is not visible to the handler body.
-- `W-REALM-GUARD` — a runtime `SERVER`/`CLIENT` branch in shared code does not
-  remove bytes from either bundle.
-
-Warnings use the TypeScript checker, not only syntax patterns: method symbols,
-declared types, JSDoc tags and the merged `HookMap` properties are consulted.
-Analysis warnings stop emission when `--warnings-as-errors` is enabled.
-See [all warning codes](cli.md#warning-codes) for DI, UI and Lua verification.
-
-`weld inspect <file>:<line>:<column>` creates the same TypeScript program and
-prints the syntax node, inferred type, symbol/alias, declaration location,
-JSDoc lowering tags and inferred realm at a source position. It works even when
-the project has errors, so it can be used to explain why the compiler accepted
-or rejected a construct. See [cli.md](cli.md#weld-inspect-filelinecolumn).
-
-### gmod-typescript and hand-written bindings
-
-The MIT-licensed [gmod-typescript](https://github.com/lolleko/gmod-typescript)
-generator and its generated typings were evaluated. Weld 0.4 does not vendor
-those definitions: the generated surface is large, and Weld needs a small,
-strictly checked subset with realm markers (`@server`, `@client`) and lowering
-metadata (`@weldCall`, `@weldGet`) for the compiler. The shipped
-[`native.d.ts`](../packages/core/native.d.ts) is a curated ambient surface,
-not a reimplementation of the whole GMod API. The compiler already consumes
-ordinary TypeScript declarations through `paths`, so generated definitions can
-be added behind the same SDK in a later release without changing user code.
+`HookMap` supplies 267 built-in signatures. The compiler scans merged
+declarations for realm tags, including custom hooks. Managed hooks unpack
+branded `multi(...)` tuples into Lua return values. Native `hook.Add`
+receives the function directly. The [hook table](hooks.md) is generated from
+the same input as the SDK.
 
 ### Garry's Mod loading facts
 
@@ -157,8 +101,7 @@ The generated layout follows the documented loading model:
   `include` for the server bundle on the server, and includes the client
   bundle on the client. See the
   [Lua loading order](https://wiki.facepunch.com/gmod/Lua_Loading_Order).
-- `lua/autorun` order is not a dependency mechanism. Every Weld addon loads
-  its own runtime; providers with no external dependency publish during
+- `lua/autorun` order is not a dependency mechanism. Managed addons embed the runtime sections they use. Providers with no external dependency publish during
   autorun. A bundle with any external injection registers as pending, and one
   shared `timer.Simple(0, ...)` scheduler starts ready providers to a fixed
   point, then consumers, repeating until no progress. Required dependencies
@@ -223,30 +166,29 @@ uses the same general approach for decorators and DI: decorators are erased and
 replaced by generated Lua registrations and constructor calls. It does not copy
 roblox-ts code and does not attempt a TypeScript runtime.
 
-## Repository layout
+## Where to change the compiler
 
-```
-packages/
-  cli/              command parsing, scaffold, deploy, watch, doctor, test
-  compiler/         TS program and realm graph, isolated analysis stages,
-                    source-edit ledger, TSTL, output assembly and validation
-  package-manager/  manifests, lockfile, path/Git resolution, workspaces
-  runtime/          bootstrap.lua included in each emitted realm bundle
-  core/             @weld/core decorators, SDK aliases, native bindings, DI
-  network/          @weld/network binary schema and rate limiting
-  drawing/          @weld/drawing HUD helpers (Ui, colors, fonts, surface mode)
-  ui/               @weld/ui Derma panels, typed controls and @Surface3D
-templates/          bare, addon (managed), gamemode, library, plugin templates
-examples/           fifteen buildable example projects
-tests/              Node tests, Lua mock engine, benchmarks
-docs/               this documentation
-```
+All module names in this table are relative to [packages/compiler](../packages/compiler).
+The [module map](agent-graph.md) also lists the SDK packages and test fixtures.
 
-There are intentionally no empty `bindings` or `testing` packages. The typed
-bindings live in `packages/core/native.d.ts`; testing is the repository test
-suite plus the `weld test` command, so a placeholder package would add no
-responsibility. `packages/runtime` contains the Lua bootstrap that is embedded
-into each addon; it has no npm entry point.
+| Task | Implementation | Regression tests under `tests/` |
+| --- | --- | --- |
+| Resolve source paths and create the editor configuration | `project.ts`, `realms.ts` | `windows-paths.test.ts`, `package.test.ts` |
+| Classify syntax and reject dynamic loading | `syntax.ts`, `graph.ts` | `artifacts.test.ts` |
+| Check hook realms and GM overrides | `hook-analysis.ts`, `realms.ts` | `bindings.test.ts` |
+| Restrict SDK member use and keep only reachable runtime exports | `sdk-semantics.ts`, `sdk-usage.ts` | `hud.test.ts`, `derma.test.ts` |
+| Validate and lower panel calls and colors | `ui-analysis.ts`, `ui-lowering.ts` | `derma.test.ts`, `surface.test.ts` |
+| Validate engine templates and emit their registration | `entity-analysis.ts`, `entity-registration.ts` | `entities.test.ts` |
+| Resolve bundled services and external contracts | `service-registration.ts` | `inheritance.test.ts`, `runtime-selection.test.ts` |
+| Emit commands, hooks and gamemode overrides | `method-registration.ts` | `bindings.test.ts`, `examples.test.ts` |
+| Emit HUD, panel and 3D2D registration | `ui-registration.ts` | `hud.test.ts`, `derma.test.ts`, `surface.test.ts` |
+| Split modules and generated registration | `split.ts`, `registration-split.ts` | `split.test.ts` |
+| Inspect types and map Lua positions | `inspect.ts`, `source-edits.ts`, `error-map.ts`, `release-maps.ts` | `inspect.test.ts`, `error-map.test.ts` |
+
+For a new decorator, start with the SDK declaration and the recognized
+symbols in `realms.ts`. Check the declaration during analysis, record metadata
+for the owning realm and emit the Lua in the relevant registration module.
+Test both the emitted call and its absence in the opposite realm.
 
 ## The build pipeline
 
@@ -264,10 +206,16 @@ into each addon; it has no npm entry point.
    the code belonging to that realm, rewritten imports, dependency types for
    type-only plugin contracts, and a generated entry module.
 6. The decorator, service and lifecycle analysis produces registration code
-   for that realm.
+   for that realm. `registration.ts` coordinates ordered blocks. Entity and
+   UI templates register first. The service pass constructs dependencies
+   before their consumers. Each instance gets methods and HUD bindings before
+   its lifecycle callbacks and publication. UI imports and resize handlers
+   are finalized once per realm.
 7. TSTL compiles each transformed tree with bundling (`luaBundle`), the
-   bootstrap runtime and the registration wrapper into `client.lua` and
-   `server.lua`.
+   selected runtime sections and generated registration. `client.lua` can
+   load additional `client_N.lua` modules. Large registration blocks move
+   to `client_reg_N.lua` or `server_reg_N.lua` with private per-launch state.
+   The 64,000-byte budget applies to each client file.
 8. Weld validates Lua syntax with `luac5.1 -p` or `luajit -bl`. A development
    build warns if neither runs. Checks and release builds require verification.
 9. The addon directory is assembled from generated files and `assets/`, then
@@ -289,10 +237,14 @@ optional: native addons without managed features do not embed it.
 ### The bootstrap and lifecycle
 
 The embedded bootstrap in [`packages/runtime/bootstrap.lua`](../packages/runtime/bootstrap.lua)
-runs inside each realm bundle. It provides local (non-global) functions to:
+runs inside each managed realm bundle. `lifecycle.ts` distinguishes a
+cleanup reference from an ID-only reference and ignores strings and comments.
+The entry loader stops a previous managed instance when switching to native
+code. Direct inclusion of a bare realm module bypasses that transition.
+Raw engine callbacks retain their native lifetime. It provides local (non-global) functions to:
 
 - create a per-addon instance scope and a dispose stack;
-- register hooks and commands with namespaced IDs and remove them on shutdown;
+- register hooks with namespaced IDs and commands with their declared names, then remove both on shutdown;
 - publish and inject plugin services through the narrow registry;
 - construct registered classes;
 - register deferred startup and required-dependency metadata with the shared
@@ -354,11 +306,11 @@ name.
 
 [`packages/network/index.ts`](../packages/network/index.ts) compiles each
 message schema into sorted field descriptors (including the declared bit sizes)
-at declaration time. Field keys are sorted once, not at packet time. Weld 0.4
-generates specialized readers and writers for one- and two-field `uint`/`string`
-schemas; Weld 0.5 added float, boolean, Vector, Angle and bounded arrays and uses
-a general per-field reader/writer path for schemas containing any of those
-kinds. All bounds, bit-budget and direction checks remain in every path. UInt
+at declaration time. One- and two-field unsigned integer and string schemas
+have specialized paths. Other schemas use the general codec, including
+bounded arrays and nested records. Optional protocol versions, synchronous
+and delayed RPC replies, replication and local traffic counters are documented
+in [networking](networking.md). All bounds, bit-budget and direction checks remain in every path. UInt
 fields are validated for integral range, strings for byte length, floats for
 finiteness, vectors and angles for finite components, arrays for bounded length
 and valid elements, the total for a bit budget, and direction for the realm.
@@ -388,7 +340,7 @@ the Modern HUD caches colors, font IDs and measurements rather than allocating
 resources each frame. `Screen.smooth` is exponential interpolation using the
 frame time. Draw calls do not allocate wrapper objects for vectors, players or
 entities; the only returned temporary is the measured text/anchor result, which
-the caller can cache. The 1.2 HUD layer adds the reference-pixel `Ui` context,
+the caller can cache. The HUD layer provides the reference-pixel `Ui` context,
 compile-time `rgb`/`rgba` color hoisting, `@Font` with a shared font cache,
 `@HudPaint` and `@HideHud`; `@Surface3D` uses the same `Ui` context in
 surface-pixel space. `@weld/ui` supplies typed Derma classes, `@Panel`
@@ -400,7 +352,7 @@ barrel and only used controls are staged. These are compile-time lowerings over 
 
 ### Performance by construction
 
-Weld 0.4 keeps the direct-lowering design and adds two measured fast paths:
+Two optimizations reduce work in common paths:
 network reader/writer specialization described above, and a `Signal` path that
 mutates its listener list in place outside emits while using copy-on-write
 during an emit. Public `Signal` semantics are unchanged; if a listener throws,
@@ -423,8 +375,8 @@ services and network validation against hand-written GLua; see
 
 ## Build caching and reproducibility
 
-- A realm is not re-transpiled when its transformed module set, SDK version,
-  TypeScript version and relevant TSTL options are unchanged. The cache is
+- A realm is not re-transpiled when its transformed module set, TypeScript and TSTL versions,
+  and compiler options are unchanged. The cache is
   `.weld/lua-cache` and is keyed by a content hash. Editing only a server file
   can still reuse the client bundle. This is realm-level incremental
   compilation, not a module-level incremental compiler.
@@ -455,47 +407,14 @@ services and network validation against hand-written GLua; see
 - The ABI registry is shared state, so a malicious addon could overwrite or
   remove services. It is not a privilege boundary between addons.
 
-## Licences of reused work
+## Distribution and verification
 
-Direct dependencies (verified in the installed package metadata):
+Weld uses the [MIT licence](../LICENSE). See [package.json](../package.json)
+and the lockfile for direct dependencies and resolved versions. Keep applicable
+third-party notices when distributing bundled helper code. Lua 5.1 and LuaJIT
+run the tests and are not shipped with addons.
 
-| Component | Version | Licence | Use |
-| --- | --- | --- | --- |
-| TypeScript | 5.9.3 | Apache-2.0 | Type checking and Compiler API |
-| TypeScriptToLua | 1.34.0 | MIT | TypeScript to Lua translation |
-| smol-toml | 1.9.1 | BSD-3-Clause | `Weld.toml` parsing and serialisation |
-| semver | 7.8.6 | ISC | Version resolution and ranges |
-| @types/node | 22.20.8 | MIT | Build-time Node types |
-| @types/semver | 7.8.0 | MIT | Build-time semver types |
-
-TSTL's transitive dependencies are MIT, ISC or BSD-3-Clause (for example
-`source-map` is BSD-3-Clause and `enhanced-resolve` is MIT); no copyleft
-dependency is included. The Lua interpreter used by tests (`lua51`/LuaJIT) is a
-test tool and is not shipped in an addon. gmod-typescript (MIT) was studied but
-no code from it is vendored. The Garry's Mod Wiki was used as documentation;
-no wiki text is shipped. Weld's own source, templates and examples are part of
-this checkout and have no separate published licence in 0.4; add a project
-licence before redistributing.
-
-## What is verified and what is not
-
-The compiler, resolver, runtime, networking and example outputs are exercised
-by the automated test suite, including running compiled GLua under Lua 5.1 and
-LuaJIT against a mock GMod API. In addition, `pnpm acceptance` is a repeatable
-server-side check on a LinuxGSM Docker Compose Garry's Mod server: it builds
-three independently built plugin providers and a consumer, deploys temporary
-`weld-acc-*` addons in reverse load order, restarts, waits for boot, and
-verifies the ABI 2 chain, internal and optional DI, a server command, a timer,
-bot-driven hooks, a multi-return hook and network-string registration before
-removing the addons and restarting clean. The current checkout passed on an isolated Docker
-copy on 2026-12-27, including native spatial write sizes, API checks and
-SENT/SWEP. Both the test run and cleanup boot had no Lua errors. Earlier 0.2/0.3 runs additionally covered accessors and
-`EntityTakeDamage`. The project owner has validated the client side manually in
-a real game session. The exact build was not recorded. The separate [2.0 run](release-notes-2.0.md) covered a clean client,
-large downloads, RPC and Derma creation. HUD rendering and Auto Refresh
-still require live checks.
-Bots cannot send network payloads, so the acceptance stand cannot cover real
-client traffic. The limitations document separates these facts and contains
-the client checklist. The mock API tests verify calling conventions and logic,
-not engine rendering, packet transport, Auto Refresh behaviour or client
-downloads.
+Run `pnpm check`, `pnpm test`, `pnpm coverage` and `pnpm examples` from the
+checkout. Packaging tests exercise the compiled CLI under `node_modules`.
+See [release evidence](release-notes-2.0.md) for what ran on a real server
+and client, and [limitations](limitations.md) for the manual checklist.

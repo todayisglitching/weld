@@ -1,0 +1,389 @@
+export interface NPC extends Entity {
+  /** @server */
+  readonly GetNPCState: Accessor<number>
+  /** @server */
+  SetNPCState(state: number): void
+  /** @server */
+  readonly GetTarget: Accessor<Entity>
+  /** @server */
+  SetTarget(entity: Entity): void
+  /** @server */
+  readonly GetEnemy: Accessor<NPC>
+  /** @server */
+  SetEnemy(enemy: Entity, newenemy: boolean): void
+  /** @server */
+  readonly GetSquad: Accessor<string>
+  /** @server */
+  SetSquad(name?: string): void
+  /** @server */
+  readonly GetActivity: Accessor<number>
+  /** @server */
+  readonly GetMovementActivity: Accessor<number>
+  /** @server */
+  SetMovementActivity(activity: number): void
+  /** @server */
+  SetSchedule(schedule: number): void
+  /** @server */
+  AddEntityRelationship(target: Entity, disposition: number, priority?: number): void
+  /** @server */
+  AddRelationship(relationstring: string): void
+  /** @server */
+  AdvancePath(): void
+  /** @server */
+  AlertSound(): void
+  /** @server */
+  AutoMovement(interval: number, target?: Entity): boolean
+  /** @server */
+  BecomeRagdoll(info: CTakeDamageInfo): Entity
+  /** @server */
+  CanBuildRoute(
+    endPos: Vector,
+    startPos?: Vector,
+    goalTolerance?: number,
+    targetEnt?: Entity,
+    bLocalGoodWithinTol?: boolean,
+  ): boolean
+  /** @server */
+  CapabilitiesAdd(capabilities: number): void
+  /** @server */
+  CapabilitiesClear(): void
+  /** @server */
+  readonly CapabilitiesGet: Accessor<number>
+  /** @server */
+  CapabilitiesHas(capabilities: number): void
+  /** @server */
+  CapabilitiesRemove(capabilities: number): void
+  /** @server */
+  readonly Classify: Accessor<number>
+  /** @server */
+  ClearBlockingEntity(): void
+  /** @server */
+  ClearCondition(condition: number): void
+  /** @server */
+  ClearEnemyMemory(enemy?: Entity): void
+  /** @server */
+  ClearExpression(): void
+  /** @server */
+  ClearGoal(): void
+  /** @server */
+  ClearSchedule(): void
+  /** @server */
+  ConditionID(conditionName: string): number
+  /** @server */
+  ConditionName(cond: number): string
+  /** @server */
+  Disposition(ent: Entity): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  DropWeapon(weapon?: Weapon, target?: Vector, velocity?: Vector): void
+  /** @server */
+  ExitScriptedSequence(): void
+  /** @server */
+  FearSound(): void
+  /** @server */
+  ForgetUnreachable(ent: Entity): void
+  /** @server */
+  FoundEnemySound(): void
+  readonly GetActiveWeapon: Accessor<Entity>
+  /** @server */
+  readonly GetAimVector: Accessor<Vector>
+  /** @server */
+  readonly GetArrivalActivity: Accessor<number>
+  /** @server */
+  readonly GetArrivalDirection: Accessor<Vector>
+  /** @server */
+  readonly GetArrivalDistance: Accessor<number>
+  /** @server */
+  readonly GetArrivalSequence: Accessor<number>
+  /** @server */
+  readonly GetArrivalSpeed: Accessor<number>
+  /** @server */
+  GetBestSoundHint(types: number): LuaTable
+  /** @server */
+  readonly GetBlockingEntity: Accessor<Entity>
+  /** @server */
+  readonly GetCurGoalType: Accessor<number>
+  /** @server */
+  readonly GetCurrentSchedule: Accessor<number>
+  /** @server */
+  readonly GetCurrentWeaponProficiency: Accessor<number>
+  /** @server */
+  readonly GetCurWaypointPos: Accessor<Vector>
+  /** @server */
+  GetEnemyFirstTimeSeen(enemy?: Entity): number
+  /** @server */
+  GetEnemyLastKnownPos(enemy?: Entity): Vector
+  /** @server */
+  GetEnemyLastSeenPos(enemy?: Entity): Vector
+  /** @server */
+  GetEnemyLastTimeSeen(enemy?: Entity): number
+  /** @server */
+  readonly GetExpression: Accessor<string>
+  /** @server */
+  readonly GetEyeDirection: Accessor<Vector>
+  /** @server */
+  readonly GetFOV: Accessor<number>
+  /** @server */
+  readonly GetGoalPos: Accessor<Vector>
+  /** @server */
+  readonly GetGoalTarget: Accessor<Entity>
+  /** @server */
+  readonly GetGoalTolerance: Accessor<number>
+  /** @server */
+  readonly GetHeadDirection: Accessor<Vector>
+  /** @server */
+  readonly GetHullType: Accessor<number>
+  /** @server */
+  readonly GetIdealActivity: Accessor<number>
+  /** @server */
+  readonly GetIdealMoveAcceleration: Accessor<number>
+  /** @server */
+  readonly GetIdealMoveSpeed: Accessor<number>
+  /** @server */
+  readonly GetIdealSequence: Accessor<number>
+  /** @server */
+  readonly GetIdealYaw: Accessor<number>
+  /** @server */
+  readonly GetKnownEnemies: Accessor<LuaTable>
+  /** @server */
+  readonly GetKnownEnemyCount: Accessor<number>
+  /** @server */
+  readonly GetLastDamageTime: Accessor<number>
+  /** @server */
+  readonly GetLastPosition: Accessor<Vector>
+  /** @server */
+  GetLastTimeTookDamageFromEnemy(enemy?: Entity): number
+  /** @server */
+  readonly GetMaxLookDistance: Accessor<number>
+  /** @server */
+  readonly GetMinMoveCheckDist: Accessor<number>
+  /** @server */
+  GetMinMoveStopDist(minResult?: number): number
+  /** @server */
+  readonly GetMoveDelay: Accessor<number>
+  /** @server */
+  readonly GetMoveInterval: Accessor<number>
+  /** @server */
+  readonly GetMovementSequence: Accessor<number>
+  /** @server */
+  readonly GetMoveVelocity: Accessor<Vector>
+  /** @server */
+  readonly GetNavType: Accessor<number>
+  /** @server */
+  readonly GetNearestSquadMember: Accessor<NPC>
+  /** @server */
+  readonly GetNextWaypointPos: Accessor<Vector>
+  /** @server */
+  readonly GetPathDistanceToGoal: Accessor<number>
+  /** @server */
+  readonly GetPathTimeToGoal: Accessor<number>
+  /** @server */
+  readonly GetShootPos: Accessor<Vector>
+  /** @server */
+  readonly GetStepHeight: Accessor<number>
+  /** @server */
+  readonly GetTaskStatus: Accessor<number>
+  /** @server */
+  GetTimeEnemyLastReacquired(enemy?: Entity): number
+  /** @server */
+  readonly GetViewOffset: Accessor<Vector>
+  /** @server */
+  GetWeapon(className: string): Weapon
+  /** @server */
+  readonly GetWeapons: Accessor<LuaTable>
+  /** @server */
+  Give(weapon: string): Weapon
+  /** @server */
+  HasCondition(condition: number): boolean
+  /** @server */
+  HasEnemyEluded(enemy?: Entity): boolean
+  /** @server */
+  HasEnemyMemory(enemy?: Entity): boolean
+  /** @server */
+  readonly HasObstacles: Accessor<boolean>
+  /** @server */
+  IdleSound(): void
+  /** @server */
+  IgnoreEnemyUntil(enemy: Entity, until: number): void
+  /** @server */
+  readonly IsCrouching: Accessor<boolean>
+  /** @server */
+  IsCurrentSchedule(schedule: number): boolean
+  /** @server */
+  readonly IsCurWaypointGoal: Accessor<boolean>
+  /** @server */
+  readonly IsFacingIdealYaw: Accessor<boolean>
+  /** @server */
+  readonly IsGoalActive: Accessor<boolean>
+  /** @server */
+  IsInViewCone(position: Vector): boolean
+  /** @server */
+  IsInViewCone(ent: Entity): boolean
+  /** @server */
+  readonly IsMoveYawLocked: Accessor<boolean>
+  /** @server */
+  readonly IsMoving: Accessor<boolean>
+  /** @server */
+  readonly IsRunningBehavior: Accessor<boolean>
+  /** @server */
+  readonly IsSquadLeader: Accessor<boolean>
+  /** @server */
+  IsUnforgettable(enemy: Entity): boolean
+  /** @server */
+  IsUnreachable(testEntity: Entity): boolean
+  /** @server */
+  LostEnemySound(): void
+  /** @server */
+  MaintainActivity(): void
+  /** @server */
+  MarkEnemyAsEluded(enemy?: Entity): void
+  /** @server */
+  MarkTookDamageFromEnemy(enemy?: Entity): void
+  /** @server */
+  MoveClimbExec(destination: Vector, dir: Vector, distance: number, yaw: number, left: number): number
+  /** @server */
+  MoveClimbStart(destination: Vector, dir: Vector, distance: number, yaw: number): void
+  /** @server */
+  MoveClimbStop(): void
+  /** @server */
+  MoveGroundStep(
+    pos: Vector,
+    targetEntity?: Entity,
+    yaw?: number,
+    asFarAsCan?: boolean,
+    testZ?: boolean,
+  ): number
+  /** @server */
+  readonly MoveJumpExec: Accessor<number>
+  /** @server */
+  MoveJumpStart(vel: Vector): void
+  /** @server */
+  readonly MoveJumpStop: Accessor<number>
+  /** @server */
+  MoveOrder(position: Vector): void
+  /** @server */
+  MovePause(): void
+  /** @server */
+  MoveStart(): void
+  /** @server */
+  MoveStop(): void
+  /** @server */
+  NavSetGoal(pos: Vector, length: number, dir: Vector): boolean
+  /** @server */
+  NavSetGoalPos(pos: Vector): boolean
+  /** @server */
+  NavSetGoalTarget(target: Entity, offset?: Vector): boolean
+  /** @server */
+  NavSetRandomGoal(minPathLength: number, dir: Vector): boolean
+  /** @server */
+  NavSetWanderGoal(xOffset: number, yOffset: number): boolean
+  /** @server */
+  PickupWeapon(wep: Weapon): boolean
+  /** @server */
+  PlaySentence(sentence: string, delay: number, volume: number): number
+  /** @server */
+  RememberUnreachable(ent: Entity, time?: number): void
+  /** @server */
+  RemoveIgnoreConditions(conditions?: LuaTable): void
+  /** @server */
+  ResetIdealActivity(act: number): void
+  /** @server */
+  ResetMoveCalc(): void
+  /** @server */
+  RunEngineTask(taskID: number, taskData: number): void
+  /** @server */
+  SelectWeapon(weapon: string | Weapon): void
+  /** @server */
+  SentenceStop(): void
+  /** @server */
+  SetActivity(act: number): void
+  /** @server */
+  SetArrivalActivity(act: number): void
+  /** @server */
+  SetArrivalDirection(dir: Vector): void
+  /** @server */
+  SetArrivalDistance(dist: number): void
+  /** @server */
+  SetArrivalSequence(seq: number): void
+  /** @server */
+  SetArrivalSpeed(speed: number): void
+  /** @server */
+  SetCondition(condition: number): void
+  /** @server */
+  SetCurrentWeaponProficiency(proficiency: number): void
+  /** @server */
+  SetExpression(m_iszExpressionScene: string): number
+  /** @server */
+  SetForceCrouch(force: boolean): void
+  /** @server */
+  SetFOV(fov: number): void
+  /** @server */
+  SetGoalTolerance(tol: number): void
+  /** @server */
+  SetHullSizeNormal(): void
+  /** @server */
+  SetHullType(hullType: number): void
+  /** @server */
+  SetIdealActivity(arg0: number): void
+  /** @server */
+  SetIdealSequence(sequenceId: number): void
+  /** @server */
+  SetIdealYaw(angle: number): void
+  /** @server */
+  SetIdealYawAndUpdate(angle: number, speed?: number): void
+  /** @server */
+  SetIgnoreConditions(conditions: LuaTable, size: number): void
+  /** @server */
+  SetLastPosition(position: Vector): void
+  /** @server */
+  SetMaxLookDistance(dist: number): void
+  /** @server */
+  SetMaxRouteRebuildTime(time: number): void
+  /** @server */
+  SetMoveDelay(delay: number): void
+  /** @server */
+  SetMoveInterval(time: number): void
+  /** @server */
+  SetMovementSequence(sequenceId: number): void
+  /** @server */
+  SetMoveVelocity(vel: Vector): void
+  /** @server */
+  SetMoveYawLocked(lock: boolean): void
+  /** @server */
+  SetNavType(navtype: number): void
+  /** @server */
+  SetStepHeight(height: number): void
+  /** @server */
+  SetTaskStatus(status: number): void
+  /** @server */
+  SetUnforgettable(enemy: Entity, set?: boolean): void
+  /** @server */
+  SetViewOffset(arg0: Vector): void
+  /** @server */
+  StartEngineTask(task: number, taskData: number): void
+  /** @server */
+  StopMoving(immediate?: boolean): void
+  /** @server */
+  TargetOrder(target: Entity): void
+  /** @server */
+  TaskComplete(): void
+  /** @server */
+  TaskFail(failReason: string): void
+  /** @server */
+  UpdateEnemyMemory(enemy: Entity, pos: Vector): void
+  /** @server */
+  UpdateTurnActivity(): void
+  /** @server */
+  UpdateYaw(speed?: number): void
+  /** @server */
+  readonly UseActBusyBehavior: Accessor<boolean>
+  /** @server */
+  readonly UseAssaultBehavior: Accessor<boolean>
+  /** @server */
+  readonly UseFollowBehavior: Accessor<boolean>
+  /** @server */
+  readonly UseFuncTankBehavior: Accessor<boolean>
+  /** @server */
+  readonly UseLeadBehavior: Accessor<boolean>
+  /** @server */
+  UseNoBehavior(): void
+}

@@ -7,7 +7,7 @@
 <p align="center"><strong>TypeScript in. Garry's Mod addons out.</strong></p>
 <p align="center">A TypeScript → GLua compiler and Cargo-inspired CLI.<br>Ship ordinary Lua addons. Add libraries only when you need them.</p>
 
-<p align="center"><code>2.0.0</code> · <code>Node.js 22.18+</code> · <code>No required in-game runtime</code></p>
+<p align="center"><a href="https://www.npmjs.com/package/weld-gmod">weld-gmod · npm</a> · <code>Node.js 22.18+</code> · <code>No required in-game runtime</code></p>
 <p align="center"><a href="docs/getting-started.md">Get started</a> · <a href="website/index.md">Documentation</a> · <a href="docs/cli.md">CLI reference</a> · <a href="README.ru.md">Русский</a></p>
 
 ## Why Weld?
@@ -21,17 +21,12 @@ Write addons and gamemodes in TypeScript with strict typing, native Garry's Mod 
 | **Dependencies without ceremony** | Path and Git libraries, workspaces, `Weld.toml`, `Weld.lock` and offline, locked builds. |
 | **Tools that fit your editor** | Zed and VS Code tasks, type diagnostics, Lua → TypeScript error mapping, and watch/deploy. |
 
-<a id="install-from-a-checkout"></a>
-
 ## Get started
 
-**Build machine:** Node.js 22.18+, pnpm and Git. Install `luac5.1` or `luajit` for release builds and checks. Garry's Mod is only needed to try the output in-game.
-
-From the Weld source checkout:
+Use Node.js 22.18+ with npm. Install `luac5.1` or LuaJIT for checks and release builds. Git is needed for Git dependencies. Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) to get the `weld` command.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm add -g .
+npm install -g weld-gmod
 weld --version
 ```
 
@@ -69,20 +64,6 @@ weld dev --addons-dir /path/to/garrysmod/addons
 ```
 
 The same command works with a mounted Docker addons directory. Weld keeps the last successful deployment if compilation fails and does not overwrite unmanaged or edited destinations. Game-side Auto Refresh has its own limits; a successful rebuild is not a guarantee of live client reload.
-
-<details>
-<summary>Install from a local npm tarball instead</summary>
-
-From the Weld source checkout, after installing dependencies:
-
-```sh
-npm pack
-npm install -g weld-gmod-2.0.0.tgz
-weld --version
-```
-
-This path was tested with an offline installation. It does not imply publication to a public registry.
-</details>
 
 ## Add only what your addon needs
 
@@ -152,13 +133,13 @@ Large client bundles are split by module into files at most 64,000 bytes each. A
 | [Minimal gamemode](examples/minimal-gamemode/src/index.ts) | A sandbox-derived gamemode |
 | [Shared library](examples/shared-library/src/index.ts) | Reusable TypeScript across packages |
 
-The checkout contains 16 workspace projects. Build them all from the repository root with `pnpm examples`.
+The checkout contains 16 workspace projects. Build them all from the repository root with `weld build --release --offline --locked`.
 
 ## Where 2.0 stands
 
-**Locally verified:** release 2.0.0 uses the independent native-first toolchain. The maintained checkout records 212 passing tests and 16 release projects built with locked/offline dependencies. An earlier 2.0 acceptance run on a clean real GMod client downloaded and executed client bundles up to 5.07 MB, then repeated the test after a map change. That run used one human and zero bots, and exercised native/managed commands, Derma and client/server RPC.
+**Locally verified:** release 2.0.0 uses the independent native-first toolchain. An earlier 2.0 acceptance run on a clean real GMod client downloaded and executed client bundles up to 5.07 MB, then repeated the test after a map change. That run used one human and zero bots, and exercised native/managed commands, Derma and client/server RPC.
 
-These are build, package and focused engine checks, not a 64/128-player capacity benchmark or a promise of seamless hot reload. Weld does not provide a public package registry, full tree shaking or runtime sandboxing. See the [2.0 release notes](docs/release-notes-2.0.md), [engine acceptance record](tests/acceptance/universal/live-result.md) and [limitations](docs/limitations.md) for the exact scope.
+These are build, package and focused engine checks, not a 64/128-player capacity benchmark or a promise of seamless hot reload. Weld does not provide a public registry for addon dependencies, full tree shaking or runtime sandboxing. See the [2.0 release notes](docs/release-notes-2.0.md), [engine acceptance record](tests/acceptance/universal/live-result.md) and [limitations](docs/limitations.md) for the exact scope.
 
 ## Documentation
 
@@ -167,7 +148,7 @@ These are build, package and focused engine checks, not a 64/128-player capacity
 - **Reference:** [Security and trust](docs/security.md) · [Stability](docs/stability.md) · [Roadmap](docs/roadmap.md)
 - **Language:** [English guides](website/index.md) · [Руководства на русском](website/ru/index.md)
 
-Develop Weld itself with `pnpm check` and `pnpm test`. Build the paired EN/RU docs using `pnpm --dir website install --frozen-lockfile` and `pnpm docs:build`; use `pnpm docs:dev` for live editing.
+[Contributing to Weld](https://github.com/todayisglitching/weld/blob/dev/DEVELOPMENT.md)
 
 ## License
 

@@ -4,11 +4,81 @@
 
 Weld ships a curated TypeScript declaration of the Garry's Mod API in
 [packages/core/index.ts](../packages/core/index.ts), with ambient globals in
-[packages/core/native.d.ts](../packages/core/native.d.ts). Weld 0.3 widened
-the object model; Weld 0.4 keeps that surface and completes the typed hook set;
-Weld 1.1 adds the library coverage described below. The declaration surface
-remains a curated subset, not a generated complete API.
+[packages/core/native.d.ts](../packages/core/native.d.ts). The 2.0 SDK includes typed
+engine classes, library functions, Derma controls and 267 hooks. It covers a
+curated subset of the engine API.
 Use declaration merging to add missing methods without patching Weld.
+
+## Maintaining the SDK
+
+The editable class bindings live in [scripts/core](../scripts/core/).
+Run these commands from a source checkout after installing dependencies.
+
+```sh
+pnpm sdk:generate
+pnpm check
+pnpm coverage
+pnpm test
+```
+
+Generation works offline. It builds `packages/core/index.ts` from the
+reviewed TypeScript fragments, checks the candidate against the native
+declarations, then refreshes the table in `docs/hooks.md` used by both
+languages. Commit the inputs and generated changes together. The read-only
+`pnpm sdk:verify` runs inside `pnpm check` and catches stale outputs.
+
+| Change | Edit |
+| --- | --- |
+| Entity, Player, Weapon, NPC, Vehicle, PhysObj | `entity`, `player`, `weapon`, `npc`, `vehicle`, `physics` in `scripts/core/*.ts.in` |
+| Panel and Derma controls | `panel.ts.in`, `derma.ts.in` |
+| Vectors, matrices, materials, traces, handles and other objects | `values.ts.in`, `types.ts.in`, `file.ts.in`, `objects.ts.in` |
+| Hook signatures | `hooks.ts.in` |
+| Decorators, entity bases and Signal | `runtime.ts.in` |
+| Globals and native libraries | `packages/core/native.d.ts` |
+
+The fragments share one TypeScript module. Keep overloads together. For a
+getter, write just `readonly GetPos: Accessor<Vector>` and any applicable
+`/** @server */` or `/** @client */` tag. The [generator](../scripts/gmod-core.ts)
+creates the hidden Lua method and matching annotations. For shared hooks
+that also run in the menu use `@alsoMenu`. A lone `@menu` means menu-only.
+Keep `native.d.ts` an ambient script. Inline types such as
+`import("./index").Player` preserve the global Lua names.
+
+### Reviewing Wiki changes
+
+The initial baseline was recovered from the Weld 2.0 declarations.
+The [2026-12-26 inventory](../scripts/gmod-api-snapshot.json) preserves
+names. The original extraction scripts and complete Wiki signatures are
+unavailable. To check specific class methods against the current Wiki,
+use a new JSON path and a new review directory.
+
+```sh
+pnpm sdk:fetch --out methods.json Entity:GetPos Entity:SetPos Player:Nick
+pnpm sdk:update --docs methods.json --out review
+```
+
+Only the fetch step needs the network. It reads public Facepunch Wiki
+source pages, records the URL with each signature and marks the cache
+as partial. Missing pages or unsupported markup can stop the import.
+Save the JSON with the change when its provenance matters. The updater
+can also scan `--lua /path/to/garrysmod/lua` without executing Lua. That
+provides names and argument hints only.
+
+Review `report.json`, `class.additions.ts` and `native.additions.d.ts`.
+Check realm restrictions, optional arguments, nil cases, overloads and
+multiple Lua returns before copying selected members into the inputs above.
+Record deliberate differences next to the declaration. Add a binding
+fixture for the emitted Lua call and any realm restrictions, then regenerate
+and run the checks. Neither fetch nor review edits the SDK.
+
+### Class report
+
+Run `pnpm sdk:report > classes-report.md` for a Markdown summary of the
+pinned classes. The columns count declared client, server and shared names
+once each, including inherited methods. The exceptions list identifies
+deprecated, excluded, missing and ambiguous entries. Realm counts describe
+the SDK annotations. Use the Wiki review workflow above to check them
+against current engine documentation.
 
 ## Accessors and methods
 
@@ -72,9 +142,9 @@ wiki's Shared realm is respected too (for example `Entity:SetModel` is not
 server-tagged). Some older declarations deliberately keep their original
 realm tags for compatibility.
 
-## Everyday APIs (0.5)
+## Everyday APIs
 
-Weld 0.5 added curated bindings for the APIs a normal addon needs without
+Weld provides bindings for the APIs a normal addon needs without
 leaving TypeScript for raw Lua. They are type declarations and lowering only:
 no runtime wrapper is inserted for these calls.
 
@@ -195,7 +265,7 @@ and LuaJIT; the engine acceptance stand exercises ConVar, file, util, sound and
 timer helpers on the real server. Derma and `sound.PlayFile` cannot be verified
 by the server-only stand.
 
-### Derma and UI (1.2)
+### Derma and UI
 
 `@weld/ui` is the typed UI module for client addons. It exports class-based
 Derma controls (`DPanel`, `DFrame`, `DLabel`, `DButton`, `DTextEntry`,
@@ -305,9 +375,9 @@ call `paint` through `pcall`, restore the UI and depth state, close the camera
 and rethrow any paint error. Options and their numeric fields must be
 literal; `pixels` and `width` are required, `maxDistance` defaults to 600,
 `face` to `"world"`, `ignoreZ` to false and `translucent` to true. `origin`,
-`paint` and (for `face: "world"`) `angles` are required methods. Interaction
-(`hover`/`pressed`/cursor) and SENT-method surfaces are intentionally deferred
-until their input and draw rules are verified on a real client.
+`paint` and (for `face: "world"`) `angles` are required methods. Use [fixed-plane picking](design-ui.md#84-fixed-plane-interaction)
+for local ray hits. Weld does not synthesize pointer events or register
+SENT-method surfaces.
 
 The compiler, mock-engine and call-sequence tests are
 `tests/hud.test.ts`, `tests/derma.test.ts` + `tests/derma.lua` and
@@ -316,9 +386,9 @@ no renderer, so real client rendering, layout, input, font caching across
 resolutions, reload-while-open, 3D2D orientation/blur and development and release error recovery
 remain on the manual checklist in [limitations.md](limitations.md).
 
-## GMod library coverage (1.1)
+## GMod library coverage
 
-Weld 1.1 adds curated ambient declarations for the libraries an ordinary addon
+Weld includes curated ambient declarations for the libraries an ordinary addon
 reaches for without writing `declare namespace ...` or dropping to raw Lua.
 These are type declarations only: no runtime wrapper is inserted. Global and
 namespace functions use the ambient `this: void` style, so `team.GetName(2)`
@@ -509,7 +579,7 @@ ordinary methods. Realm tags come from each wiki method page (`@server`,
 `@client`, or untagged shared); the compiler enforces them on both the
 property and hidden-method halves of an accessor. Wiki-deprecated methods and
 menu-only methods are omitted; unmodelled engine structures are typed
-conservatively (`LuaTable`/`unknown`) rather than invented. The generated
+conservatively (`LuaTable`/`unknown`) rather than invented. The declaration
 surface is checked by `scripts/gmod-coverage.ts` and the fixture in
 `tests/bindings-1-1-complete.test.ts`.
 
@@ -541,7 +611,7 @@ export class EntityHelpers {
 declared with their client-only wiki functions; `vgui.Create` has typed
 overloads for the added Derma classes, including `DImage` and `DProgress`. The
 class-based client API in `@weld/ui` is described under
-[Derma and UI (1.2)](#derma-and-ui-12). `Panel`, `DFrame`, `DLabel` and
+[Derma and UI](#derma-and-ui). `Panel`, `DFrame`, `DLabel` and
 `DButton` were completed, and `DTextEntry`, `DListView`, `DScrollPanel`,
 `DComboBox`, `DCheckBox`, `DNumSlider`, `DPropertySheet`, `DModelPanel` and
 `DHTML` are new client-only interfaces. They follow the wiki inheritance where
@@ -598,7 +668,7 @@ Mock-engine tests and the type/build suites exercise the emitted calls; the
 engine acceptance stand and the manual client checklist cover real engine
 behaviour (see [limitations.md](limitations.md)).
 
-## Scripted entities and weapons (0.5)
+## Scripted entities and weapons
 
 `@Sent` and `@Swep` turn a class into a registered `ENT`/`SWEP` table. The
 design and the rejected alternatives are in
@@ -642,7 +712,7 @@ export class Gun extends WeldWeapon {
 - Do not name a field after an `Entity` accessor (`Health`, ...): the SDK types
   those as accessors and TypeScript rejects the field.
 - Networked state uses the typed `GetNW*`/`SetNW*` methods; there is no
-  `@NetVar` transform in 0.5.
+  `@NetVar` transform.
 
 ## Multi-return methods
 

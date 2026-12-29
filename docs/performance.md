@@ -2,6 +2,26 @@
 
 > Treat the following as reproducible build and mock-VM measurements, not guaranteed game FPS or multiplayer throughput. The [2.0 acceptance record](release-notes-2.0.md) distinguishes actual engine/client checks from these benchmarks.
 
+## Weld 2.0 release sizes
+
+Measured on 2026-12-29. Run `pnpm bench:ui` for the first four fixtures.
+For workspace examples, run `weld build --release --locked --offline`
+and sum `client*.lua` in each output module directory. The table excludes
+autorun and gamemode loaders. The managed baseline includes registration.
+
+| Fixture | Client bytes | Client files | Largest file |
+| --- | ---: | ---: | ---: |
+| Managed baseline | 7,325 | 1 | 7,325 |
+| HUD | 18,875 | 1 | 18,875 |
+| Derma | 40,535 | 1 | 40,535 |
+| Surface3D | 19,198 | 1 | 19,198 |
+| Arena | 77,574 | 2 | 39,161 |
+| Derma panel | 137,419 | 3 | 63,795 |
+| Inventory | 147,336 | 3 | 63,847 |
+
+## Benchmark method and historical results
+
+The versioned sections below retain their original fixtures and numbers.
 From the repository root with dependencies installed, run:
 
 ```sh
@@ -254,7 +274,7 @@ All 16 examples build in release mode; the largest client bundle that does not
 need splitting is `arena` at 53,349 B, below the 64,000-byte guard (split files
 for oversized clients are handled separately).
 
-## Weld 1.2 UI additions (working tree, unreleased)
+## Weld 1.2 UI additions
 
 These are whole release bundles measured after `pnpm examples`, not isolated
 runtime sections. The design's separate small-section targets are still not

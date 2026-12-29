@@ -1,0 +1,76 @@
+name: Publish weld-gmod
+
+on:
+  push:
+    branches: [stable]
+
+permissions:
+  contents: read
+
+# Serialize version selection and publishing, including closely spaced pushes.
+concurrency:
+  group: weld-gmod-npm-stable
+  queue: max
+
+jobs:
+  ci:
+    if: github.repository == 'todayisglitching/weld' && !github.event.deleted
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Choose an unpublished stable version
+        id: version
+        run: node scripts/npm-release.ts
+      - name: Pack and verify the release CLI
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/smoke" --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/weld-gmod-$VERSION.tgz"
+          test "$("$RUNNER_TEMP/smoke/node_modules/.bin/weld" --version)" = "$VERSION"
+      - uses: actions/upload-artifact@v4
+        if: steps.version.outputs.version != ''
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/weld-gmod-${{ steps.version.outputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: package
+    if: needs.package.outputs.version != ''
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - name: Publish the tested tarball using npm trusted publishing
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: npm publish "./weld-gmod-$VERSION.tgz" --registry=https://registry.npmjs.org --access public --tag latest --provenance --ignore-scripts

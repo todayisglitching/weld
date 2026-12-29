@@ -2,7 +2,7 @@
 
 A general-purpose TypeScript→GLua transpiler and Cargo-style CLI. It is
 not an RP or DarkRP framework. Native projects require no runtime SDK.
-This is the local release version; no registry/GitHub publication is implied.
+Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) with `npm install -g weld-gmod`.
 
 ## Changes
 
@@ -25,7 +25,7 @@ This is the local release version; no registry/GitHub publication is implied.
 
 ## Maintenance changes within 2.0.0
 
-The full run passed 212 tests. The final gallery and packaging checks passed
+An earlier maintenance run passed 212 tests. The final gallery and packaging checks passed
 21 focused tests including delayed replies and compiled replica updates.
 The 16 workspace projects build with --release --locked --offline.
 
@@ -46,6 +46,18 @@ The 16 workspace projects build with --release --locked --offline.
 - Earlier engine results predate this maintenance pass. The new checks use
   compiled Lua, mock realms, and Node SQLite.
 
+## Compiler and SDK maintenance
+
+The compiler separates hook checks, UI lowering, SDK usage and inspection
+from realm traversal. Registration has dedicated service, method, entity and
+UI modules. The release files of all 16 workspace projects matched byte for
+byte before and after the split. See the [compiler map](architecture.md#where-to-change-the-compiler).
+
+Use `pnpm sdk:generate` to rebuild core and the hook reference offline.
+`pnpm check` verifies both outputs. [SDK maintenance](bindings.md#maintaining-the-sdk)
+also covers Wiki imports and per-class reports. The 2.x maintenance releases retain
+0.1 SDK requirements and plugin ABI 2.
+
 ## Migration
 
 Existing source projects keep their manifests and managed ABI 2.
@@ -56,6 +68,8 @@ formerly managed live addon with a raw one, because raw callbacks have native
 engine lifetime. See [CLI](cli.md), [stability](stability.md) and [limitations](limitations.md).
 
 ## Verified
+
+- On 2026-12-29, all 238 Linux tests passed, including npm release version selection. The published `weld-gmod@2.0.0` built all 16 workspace projects with `--release --offline --locked`.
 
 - Initial 2.0 regression: **210/210**, no failures, skips or cancellations.
   Real offline package installation from the 2.0 tarball builds native,

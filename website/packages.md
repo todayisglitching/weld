@@ -1,6 +1,6 @@
 # Packages and dependencies
 
-Weld dependencies behave like Cargo-style source packages: the compiler resolves source and bundles the needed code. There is no public package registry. A game server does not install npm packages.
+Weld dependencies behave like Cargo-style source packages: the compiler resolves source and bundles the needed code. Addon dependencies use paths or Git. The compiler itself is available [on npm](https://www.npmjs.com/package/weld-gmod). A game server does not install npm packages.
 
 ## What are you building?
 

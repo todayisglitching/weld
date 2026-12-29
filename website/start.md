@@ -4,16 +4,13 @@ Start with a native addon: ordinary TypeScript compiled to GLua, without an inst
 
 ## 1. Install the compiler {#install-the-compiler}
 
-Use Node.js 22.18 or later, Git, pnpm and either `luac5.1` or LuaJIT. Only developers need Node. From the Weld checkout run:
+Use Node.js 22.18+ with npm. Install `luac5.1` or LuaJIT for checks and release builds. Git is needed for Git dependencies. Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) to get the `weld` command.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm add -g .
+npm install -g weld-gmod
 weld --version
 weld doctor
 ```
-
-If a global install is unavailable, substitute `node /absolute/path/to/weld/bin/weld.mjs` for `weld`. These guides describe Weld 2.0. Installation is from the local checkout or a local tarball, not a claim of public registry availability.
 
 ## 2. Create and check {#create-and-check}
 

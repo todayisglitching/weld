@@ -34,11 +34,11 @@
 
 ## Проверка без записи в базу
 
-Установите зависимости Weld и из корня репозитория выполните
+Из корня репозитория выполните
 
 ```sh
 cd libraries/examples/mysql-probe
-node ../../../bin/weld.mjs build --release --offline --locked
+weld build --release --offline --locked
 ```
 
 Скопируйте `dist/mysql-probe` в `garrysmod/addons/`. Только на сервере

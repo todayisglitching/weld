@@ -1,0 +1,175 @@
+export interface NextBot extends Entity {
+  /** @server */
+  BecomeRagdoll(info: CTakeDamageInfo): Entity
+  /** @server */
+  BodyMoveXY(): void
+  /** @server */
+  ClearLastKnownArea(): void
+  /** @server */
+  FindSpot(type: string, options: LuaTable): Vector
+  /** @server */
+  FindSpots(specs: LuaTable): LuaTable
+  /** @server */
+  readonly GetActivity: Accessor<number>
+  /** @server */
+  readonly GetFOV: Accessor<number>
+  /** @server */
+  readonly GetLastKnownArea: Accessor<unknown>
+  /** @server */
+  readonly GetMaxVisionRange: Accessor<number>
+  /** @server */
+  GetRangeSquaredTo(to: Vector): number
+  /** @server */
+  GetRangeTo(to: Vector): number
+  /** @server */
+  readonly GetSolidMask: Accessor<number>
+  /** @server */
+  HandleStuck(): void
+  /** @server */
+  IsAbleToSee(ent: Entity, useFOV?: number): boolean
+  /** @server */
+  MoveToPos(pos: Vector, options: LuaTable): string
+  /** @server */
+  PlaySequenceAndWait(name: string, speed?: number): void
+  /** @server */
+  SetFOV(fov: number): void
+  /** @server */
+  SetMaxVisionRange(range: number): void
+  /** @server */
+  SetSolidMask(mask: number): void
+  /** @server */
+  StartActivity(activity: number): void
+}
+
+export interface CSoundPatch {
+  ChangePitch(pitch: number, deltaTime?: number): void
+  ChangeVolume(volume: number, deltaTime?: number): void
+  FadeOut(seconds: number): void
+  readonly GetDSP: Accessor<number>
+  readonly GetPitch: Accessor<number>
+  readonly GetSoundLevel: Accessor<number>
+  readonly GetSoundName: Accessor<string>
+  readonly GetVolume: Accessor<number>
+  readonly IsPlaying: Accessor<boolean>
+  Play(): void
+  PlayEx(volume: number, pitch: number): void
+  SetDSP(dspEffectId: number): void
+  SetSoundLevel(level: number): void
+  Stop(): void
+}
+
+export interface CLuaEmitter {
+  /** @client */
+  Add(material: string, position: Vector): unknown
+  /** @client */
+  Draw(): void
+  /** @client */
+  Finish(): void
+  /** @client */
+  readonly GetNumActiveParticles: Accessor<number>
+  /** @client */
+  readonly GetPos: Accessor<Vector>
+  /** @client */
+  readonly Is3D: Accessor<boolean>
+  /** @client */
+  readonly IsValid: Accessor<boolean>
+  /** @client */
+  SetBBox(mins: Vector, maxs: Vector): void
+  /** @client */
+  SetNearClip(distanceMin: number, distanceMax: number): void
+  /** @client */
+  SetNoDraw(noDraw: boolean): void
+  /** @client */
+  SetParticleCullRadius(radius: number): void
+  /** @client */
+  SetPos(position: Vector): void
+}
+
+export interface CNewParticleEffect {
+  /** @client */
+  AddControlPoint(
+    cpID: number,
+    ent: Entity,
+    partAttachment: number,
+    entAttachment?: string,
+    offset?: Vector,
+  ): void
+  /** @client */
+  readonly GetAutoUpdateBBox: Accessor<boolean>
+  /** @client */
+  readonly GetEffectName: Accessor<string>
+  /** @client */
+  readonly GetHighestControlPoint: Accessor<boolean>
+  /** @client */
+  readonly GetOwner: Accessor<Entity>
+  /** @client */
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetShouldSimulate: Accessor<boolean>
+  /** @client */
+  readonly IsFinished: Accessor<boolean>
+  /** @client */
+  readonly IsValid: Accessor<boolean>
+  /** @client */
+  readonly IsViewModelEffect: Accessor<boolean>
+  /** @client */
+  Render(): void
+  /** @client */
+  Restart(): void
+  /** @client */
+  SetControlPoint(cpID: number, value: Vector): void
+  /** @client */
+  SetControlPointEntity(cpID: number, parent: Entity): void
+  /** @client */
+  SetControlPointForwardVector(cpID: number, forward: Vector): void
+  /** @client */
+  SetControlPointOrientation(cpID: number, forward: Vector, right: Vector, up: Vector): void
+  /** @client */
+  SetControlPointParent(childID: number, parentID: number): void
+  /** @client */
+  SetControlPointRightVector(cpID: number, right: Vector): void
+  /** @client */
+  SetControlPointUpVector(cpID: number, upward: Vector): void
+  /** @client */
+  SetIsViewModelEffect(isViewModel: boolean): void
+  /** @client */
+  SetShouldDraw(should: boolean): void
+  /** @client */
+  SetShouldSimulate(simulate: boolean): void
+  /** @client */
+  SetSortOrigin(origin: Vector): void
+  /** @client */
+  StartEmission(infiniteOnly?: boolean): void
+  /** @client */
+  StopEmission(infiniteOnly?: boolean, removeAllParticles?: boolean, wakeOnStop?: boolean): void
+  /** @client */
+  StopEmissionAndDestroyImmediately(): void
+}
+
+export type IMaterial = MaterialHandle
+
+export interface ITexture {
+  Download(): void
+  GetColor(x: number, y: number): GameColor
+  readonly GetMappingHeight: Accessor<number>
+  readonly GetMappingWidth: Accessor<number>
+  readonly GetName: Accessor<string>
+  readonly GetNumAnimationFrames: Accessor<number>
+  readonly Height: Accessor<number>
+  readonly IsError: Accessor<boolean>
+  readonly IsErrorTexture: Accessor<boolean>
+  readonly Width: Accessor<number>
+}
+
+export interface IMesh {
+  /** @client */
+  BuildFromTriangles(vertexes: LuaTable): void
+  /** @client */
+  Destroy(): void
+  /** @client */
+  Draw(): void
+  /** @client */
+  DrawSkinned(bones: LuaTable, multiply?: boolean): void
+  /** @client */
+  readonly IsValid: Accessor<boolean>
+}

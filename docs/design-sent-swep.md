@@ -2,9 +2,8 @@
 
 > Use the [SENT example](../examples/sent/src/index.ts) and [SWEP example](../examples/swep/src/index.ts) to see the compiled authoring format. This design document explains the engine registration boundary and its constraints.
 
-Status: **approved by the owner (2026-12-25), all six decisions in §11 as recommended**.
-Implemented in 0.5. Decisions marked **[approve]**
-below were approved as written; recommendations are in bold.
+Weld 2.0 supports shared entity and weapon templates. Add `weld-core`
+to a native addon before using these decorators.
 
 ## 1. Goal
 
@@ -19,7 +18,7 @@ class, with:
   typed `GetNW*`/`SetNW*` methods;
 - correct registration in both Lua realms.
 
-No ABI change, no `Weld.toml` change and no change to existing decorators.
+The generated registration uses the engine APIs directly and needs no service token.
 
 ## 2. Public API
 
@@ -79,7 +78,7 @@ export class Blaster extends WeldWeapon {
 }
 ```
 
-Decorator signatures (**[approve]**):
+Decorator signatures:
 
 ```ts
 Sent(options: { name: string; base?: string; type?: string }): ClassDecorator
@@ -90,8 +89,7 @@ The decorators are deliberately named `Sent`/`Swep`, not `Entity`/`Weapon`.
 `@weld/core` already exports the `Entity`/`Weapon` types, and Garry's Mod has a
 global `Entity(id)` constructor function; importing a value named `Entity`
 would shadow that global in the addon file. `Sent`/`Swep` are the engine's own
-terms and avoid the collision. (Aliases with the `Entity`/`Weapon` names are
-possible if the owner prefers them; they would carry the same shadowing caveat.)
+terms and avoid the collision.
 
 - `name` is required and is the global engine class name. Weld does not
   prefix it. Use an addon-unique name (for example `myaddon_crate`). A SWEP
@@ -132,13 +130,10 @@ table-valued fields are deep-copied per entity. Therefore:
   GMod code;
 - no per-entity Weld runtime object or constructor wrapper is needed.
 
-Registration is planned **programmatically from the generated realm bundles**
-(no generated `lua/entities/*.lua` or `lua/weapons/*.lua` files). The client
-bundle is already sent by the autorun loader. **[approve]** If the engine test
-shows that a file is required by the entity/weapon factory, the fallback is a
-generated thin file under `lua/entities/<name>.lua` or
-`lua/weapons/<name>.lua` that only performs the same registration. This will be
-settled by the first acceptance run, not guessed.
+Both realm bundles register the templates programmatically using
+`scripted_ents.Register` or `weapons.Register`. The loader sends the client
+bundle and any split parts. No extra files under `lua/entities` or
+`lua/weapons` are needed.
 
 ## 4. Inheritance
 
@@ -166,15 +161,12 @@ does not automatically call either one; the class follows normal GMod rules.
   registered in their realm.
 - Fields and metadata are shared. A field initializer that uses a server-only
   API is rejected by the existing realm checks, as with any shared code.
-- A server-only SENT is not proposed for 0.5; a shared class with server-only
-  lifecycle methods is the supported model.
+- Use a shared SENT class with server-only lifecycle methods.
 
 ## 6. Lifecycle and state
 
 - Method names are the exact engine names (`Initialize`, `Think`, `OnRemove`,
-  `Use`, `PrimaryAttack`, `Holster`, ...). **[approve]** No lower-camelCase
-  aliases in 0.5; the engine surface is large and a partial mapping would be
-  misleading.
+  `Use`, `PrimaryAttack`, `Holster`, ...). Weld does not generate lower-camelCase aliases.
 - `Initialize` is not wrapped. If a class does not define it, GMod's `Get`
   inheritance supplies the base implementation; if it does, the class owns the
   normal GMod responsibility to call its base.
@@ -195,78 +187,25 @@ does not automatically call either one; the class follows normal GMod rules.
 Use the existing typed `Entity` methods: `SetNWInt`/`GetNWInt`,
 `SetNWFloat`/`GetNWFloat`, `SetNWString`/`GetNWString`,
 `SetNWBool`/`GetNWBool`, `SetNWVector`/`GetNWVector`,
-`SetNWAngle`/`GetNWAngle`, `SetNWEntity`/`GetNWEntity`. The SENT example will
-hold a value with `SetNWInt` on the server and read it on the client.
+`SetNWAngle`/`GetNWAngle`, `SetNWEntity`/`GetNWEntity`. The SENT example stores a value with `SetNWInt` on the server and reads it on the client.
 
-**[approve]** No declarative `@NetVar` field transform in 0.5. It would add a
-new property-lowering pass and runtime NW reads, and the existing typed NW
-methods cover the same state correctly. It is a candidate for 0.6 if real
-addons show the boilerplate is painful.
+There is no `@NetVar` field transform.
 
-## 8. Compiler changes (after approval)
+## 8. Compiler implementation
 
-- `packages/core/index.ts`: `Sent`/`Swep` decorator declarations,
-  `WeldEntity`/`WeldWeapon` classes + merged interfaces, `BaseClass`/`Base`/
-  `Type` typing.
-- `packages/compiler/graph.ts`: accept the two decorators; validate the class
-  shape (exported, concrete, named, shared context, no constructor parameters,
-  no accessors, no conflicting `@Addon`/`@Service`/`@Gamemode`, valid and
-  unique-ish class name, SWEP `weapon_` prefix); collect class metadata.
-- `packages/compiler/registration.ts`: per realm, build the template table,
-  run the no-arg constructor, copy methods, set `Base`/`Type`, register. Use
-  generated inline code; no bootstrap growth is expected. No DI, no ABI 2
-  metadata, no service publication.
-- `packages/runtime/bootstrap.lua`: unchanged unless the generated inline
-  code needs a tiny shared helper; if it does, measure it and keep it out of
-  addons that do not use entities/weapons.
+- `scripts/core/runtime.ts.in` defines the decorators and base classes.
+- `packages/compiler/entity-analysis.ts` checks names, shared context, class
+  shape and incompatible decorators. `graph.ts` ensures the entry reaches
+  each template in both realms.
+- `packages/compiler/entity-registration.ts` emits the template helper and
+  registration calls. They run before service construction. Engine instances
+  receive no constructor injection.
+- `tests/entities.test.ts` and `tests/entities.lua` exercise diagnostics and
+  registration in both Lua VMs.
 
-The compiler's existing realm pruning and TSTL emission remain the mechanism;
-the new part is the table construction and registration.
+## 9. Engine checks
 
-## 9. Testing and acceptance
-
-- Type/compiler tests: decorator validation, base inheritance, method/field
-  copying markers, realm-specific methods in the right bundle, constructor
-  rejection, SWEP name rule, `super` lowering.
-- Mock Lua (Lua 5.1 and LuaJIT): stub `scripted_ents.Register`,
-  `weapons.Register`, `scripted_ents.Get` and `weapons.Get`; run the generated
-  addon and assert the registered table's fields, methods, `Base`, `Type`,
-  registration name, and that a client-only method is absent from the server
-  table and vice versa.
-- Docker acceptance stand: extend the temporary fixture with a SENT and a SWEP;
-  spawn the SENT, call `Use`, read/observe the NW value, remove it; give the
-  SWEP to a bot, call `PrimaryAttack`, check its state, remove it. This works
-  without a game client. The remaining client rendering/input/ViewModel
-  behaviour goes on the manual checklist.
-- Size/build time: measure before/after with the benchmark; the benchmark addon
-  does not use entities/weapons, so no growth is expected unless a shared
-  helper is added. The client 64,000-byte guard stays unchanged.
-
-## 10. Examples and docs (step 5)
-
-- `examples/sent` — a spawnable SENT with server `Use`, NW state and client
-  presentation (manual client check).
-- `examples/swep` — a gun SWEP with server `PrimaryAttack`, ammo/clip state and
-  client ViewModel behaviour (manual client check).
-- Update `docs/bindings.md` (new decorators and table model),
-  `docs/hooks.md` only if a hook signature is needed,
-  `docs/limitations.md` (no unregister, client checks, no `@NetVar`) and the
-  example table.
-
-## 11. Decisions for approval
-
-1. Decorators/options: `@Sent({ name, base?, type? })` and
-   `@Swep({ name, base? })`; `WeldEntity`/`WeldWeapon` base classes. The
-   names avoid the global `Entity` collision; aliases are optional.
-2. Programmatic registration in both realm bundles (file shims only as a
-   fallback if engine testing demands them).
-3. Networked variables: typed `GetNW*`/`SetNW*` only; no `@NetVar` transform in
-   0.5.
-4. Exact engine method names; no camelCase alias table.
-5. No automatic base lifecycle calls; TypeScript bases flatten, engine bases
-   come from the `base` option.
-6. Class names are explicit and global (no automatic addon prefix); SWEP names
-   must start with `weapon_`.
-
-Recommended answers are 1 (as written), 2 (programmatic), 3 (no `@NetVar`),
-4 (exact names), 5 (agreed), 6 (agreed).
+The server acceptance fixture exercises spawning, Use, Give and PrimaryAttack.
+For client prediction, rendering and networking checks, follow the
+[manual checklist](limitations.md#manual-in-game-checklist). Check the
+[bindings](bindings.md#scripted-entities-and-weapons) before adding a method.

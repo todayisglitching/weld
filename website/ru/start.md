@@ -4,16 +4,13 @@
 
 ## 1. Установка компилятора {#install-the-compiler}
 
-Нужны Node.js от 22.18, Git, pnpm и `luac5.1` либо LuaJIT. Игрокам Node.js не нужен. В каталоге исходников Weld выполните:
+Нужны Node.js 22.18+ с npm и `luac5.1` или LuaJIT для проверок и релизных сборок. Для зависимостей из Git понадобится Git. Установите [weld-gmod](https://www.npmjs.com/package/weld-gmod), чтобы получить команду `weld`.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm add -g .
+npm install -g weld-gmod
 weld --version
 weld doctor
 ```
-
-Если глобальная установка недоступна, замените `weld` на `node /полный/путь/к/weld/bin/weld.mjs`. Руководство описывает Weld 2.0. Установка выполняется из локальных исходников или архива, без утверждений о публикации в открытом реестре.
 
 ## 2. Создание и проверка {#create-and-check}
 

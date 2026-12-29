@@ -14,7 +14,7 @@ import InventoryDemo from "../.vitepress/theme/InventoryDemo.vue"
 
 ## Запуск в Garry’s Mod
 
-Из корня репозитория запустите `pnpm examples`. Скопируйте папку
+Из корня репозитория запустите `weld build --release --offline --locked`. Скопируйте папку
 `examples/inventory/dist/inventory` в `garrysmod/addons/` сервера.
 После запуска подключитесь и в клиентской консоли выполните `weld_inventory`.
 Закройте и снова откройте окно. Сервер хранит раскладку в SQLite под вашим
