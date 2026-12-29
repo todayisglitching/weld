@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process"
 import { build } from "../packages/compiler/index.ts"
 import { resolveProject } from "../packages/package-manager/index.ts"
 
-function fixture(t: { after: (fn: () => void) => void }, files: Record<string, string>) {
+function fixture(t: { after: (fn: () => void) => void }, files: Record<string, string>, sdk = false) {
   const dir = mkdtempSync(join(tmpdir(), "weld-public-api-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, "src"))
@@ -18,6 +18,7 @@ type = "addon"
 entry = "src/index.ts"
 [build]
 sdk-dependencies = "explicit"
+${sdk ? '[dependencies]\nweld-core="2.1"' : ""}
 `)
   for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, "src", file), text)
   return dir
@@ -204,5 +205,67 @@ test("native signatures reject invalid inputs and unsafe nil assumptions", t => 
   ]) {
     const dir = fixture(t, { "index.ts": 'import "./bad.client"\n', "bad.client.ts": source })
     assert.throws(() => build(resolveProject(dir)[0], { check: true }))
+  }
+})
+
+test("player classes register shared methods and spawn through base without Sandbox resetting the class", t => {
+  const dir = fixture(t, {
+    "index.ts": `import "./spawn.server"
+player_manager.RegisterClass("player_rp", {
+  DisplayName: "Citizen", WalkSpeed: 175,
+  Loadout() { print(this.Player.Nick()) },
+  CalcView(view) { view.fov = 80; return true },
+}, "player_sandbox")`,
+    "spawn.server.ts": `import { spawnPlayerClass, type Player } from "@weld/core"
+declare const citizen: Player
+declare function onSpawn(this:void, callback:(this:void)=>void):void
+onSpawn(() => spawnPlayerClass(citizen, "player_rp", true))`,
+  }, true)
+  const result = build(resolveProject(dir)[0], { release: true })
+  for (const realm of ["server", "client"]) {
+    const path = join(result.dir, "lua", "weld_public-api", realm + ".lua")
+    if (realm === "client") assert.doesNotMatch(readFileSync(path, "utf8"), /SetPlayerClass/)
+    const probe = `
+local def, spawn, selected, done
+hook = {Add = function() end, Remove = function() end}
+function ErrorNoHalt(msg) error(msg) end
+GAMEMODE = {}
+citizen = { Nick = function(self) assert(self == citizen); done = true; return "citizen" end }
+function onSpawn(fn) spawn = fn end
+player_manager = {
+  RegisterClass = function(name, tbl, base)
+    assert(name == "player_rp" and base == "player_sandbox" and tbl.WalkSpeed == 175)
+    def = tbl
+  end,
+  SetPlayerClass = function(p, name) assert(p == citizen); selected = name end
+}
+gamemode = {Get = function(name)
+  assert(name == "base")
+  return {PlayerSpawn = function(gm, p, transition)
+    assert(gm == GAMEMODE and p == citizen and transition and selected == "player_rp")
+    def.Player = p
+    def:Loadout()
+  end}
+end}
+dofile(${JSON.stringify(path)})
+local view = {}
+assert(def:CalcView(view) and view.fov == 80)
+if ${realm === "server"} then spawn(); assert(done) else assert(not spawn) end`
+    for (const vm of ["lua5.1", "luajit"]) {
+      const r = spawnSync(vm, ["-e", probe], {encoding: "utf8"})
+      assert.equal(r.status, 0, r.stderr)
+    }
+  }
+})
+
+test("player class selection is server-only", t => {
+  for (const call of ['player_manager.SetPlayerClass(p, "rp")', 'spawnPlayerClass(p, "rp")']) {
+    const dir = fixture(t, {
+      "index.ts": 'import "./bad.client"',
+      "bad.client.ts": `import {spawnPlayerClass, type Player} from "@weld/core"
+declare const p: Player
+${call}`,
+    }, true)
+    assert.throws(() => build(resolveProject(dir)[0], { check: true }), /Forbidden client access to server/)
   }
 })

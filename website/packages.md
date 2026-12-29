@@ -2,6 +2,8 @@
 
 Weld dependencies behave like Cargo-style source packages: the compiler resolves source and bundles the needed code. Addon dependencies use paths or Git. The compiler itself is available [on npm](https://www.npmjs.com/package/weld-gmod). A game server does not install npm packages.
 
+Starting with Weld 2.1, the bundled SDK version matches the CLI. Both `weld new --sdk` and `weld add` write ranges such as `weld-core = "2.1"`. Legacy `0.1` requirements remain compatible with existing lockfiles. To migrate, run `weld add weld-core` in your project and repeat for each built-in dependency. The version under `[package]` belongs to your project.
+
 ## What are you building?
 
 | Package type | Result |

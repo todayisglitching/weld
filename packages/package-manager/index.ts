@@ -2,7 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import { stringify } from "smol-toml"
 import semver from "semver"
-import { sdkDescriptor } from "./sdk.ts"
+import { sdkDescriptor, sdkRange } from "./sdk.ts"
 import { checkout, gitSource, type Checkout } from "./git.ts"
 import {
   atomicWrite,
@@ -24,12 +24,15 @@ interface Options {
 }
 const rel = (dir: string, file: string) => relative(dir, file).replaceAll("\\", "/") || "."
 
-function rangeCheck(name: string, range: string, version: string) {
+function rangeCheck(name: string, range: string, version: string, bundled = false) {
   // Cargo treats bare version requirements as caret ranges.
   const req = /^\d+(\.\d+){0,2}([-+][a-zA-Z0-9.+-]+)?$/.test(range) ? "^" + range : range
   if (!semver.validRange(req)) throw Error(`${name}: invalid version requirement ${range}`)
+  // Preserve pre-2.1 SDK lock entries, including exact pins and caret ranges.
+  if (bundled && !semver.satisfies(version, req) && semver.satisfies("0.1.0", req)) return "0.1.0"
   if (!semver.satisfies(version, req))
     throw Error(`${name}: version conflict. Required ${range}, found ${version}`)
+  return version
 }
 
 function registryError(name: string): never {
@@ -88,8 +91,7 @@ export function resolveProject(dir: string, opts: Options = {}): Project[] {
         const builtin = sdkDescriptor(id)
         if (builtin) {
           const range = stringField(spec, id)
-          rangeCheck(id, range, builtin.version)
-          edges[id] = { range, version: builtin.version }
+          edges[id] = { range, version: rangeCheck(id, range, builtin.version, true) }
           continue
         }
         validateName(id)
@@ -178,7 +180,7 @@ export function editDependency(
       validateName(name)
       value = opts.rev ? { git: url, rev: opts.rev } : { git: url }
     } else if (builtin) {
-      value = builtin.version.split(".").slice(0, 2).join(".")
+      value = sdkRange
     } else {
       const path = resolve(dir, spec)
       if (!existsSync(path) && !spec.includes("/") && !spec.includes("\\")) registryError(spec)

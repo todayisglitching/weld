@@ -2926,3 +2926,33 @@ declare namespace vgui {
     name?: string,
   ): import("./index").DProgress
 }
+
+declare namespace player_manager {
+  function RegisterClass(this: void, name: string, definition: import("./index").PlayerClass, base?: string): void
+  /** @server */
+  function SetPlayerClass(this: void, player: import("./index").Player, name: string): void
+  /** @server */
+  function ClearPlayerClass(this: void, player: import("./index").Player): void
+  function GetPlayerClass(this: void, player: import("./index").Player): string | undefined
+  function GetPlayerClassTable(this: void, player: import("./index").Player): import("./index").PlayerClass | undefined
+  /** @server */
+  function OnPlayerSpawn(this: void, player: import("./index").Player, transition?: boolean): void
+  function RunClass(this: void, player: import("./index").Player, method: string, ...args: import("./index").LuaValue[]): import("./index").LuaValue
+  function AddValidModel(this: void, name: string, model: string, title?: string, category?: string): void
+  function AddValidHands(this: void, name: string, model: string, skin?: number, body?: string, matchBodySkin?: boolean): void
+  function RemoveValidModel(this: void, name: string): void
+  function AllValidModels(this: void): Record<string, string>
+  function GetAllPlayerModels(this: void): Record<string, { model: string; title: string; category: string }>
+  function TranslatePlayerModel(this: void, name: string): string
+  function TranslateToPlayerModelName(this: void, model: string): string
+  function TranslatePlayerHands(this: void, name: string): import("./index").PlayerHands
+}
+
+declare namespace gamemode {
+  function Get(this: void, name: "base"): {
+    /** @server */
+    PlayerSpawn(this: void, gm: typeof GAMEMODE, player: import("./index").Player, transition: boolean): void
+  } | undefined
+  function Get(this: void, name: string): typeof GM | undefined
+  function Call(this: void, name: string, ...args: import("./index").LuaValue[]): import("./index").LuaValue
+}

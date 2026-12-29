@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, join, resolve } from "node:path"
+import { sdkRange } from "../package-manager/sdk.ts"
 import { validateName } from "../package-manager/index.ts"
 
 export function scaffold(create: boolean, type: string, name?: string, useSdk = false) {
@@ -60,7 +61,7 @@ type = "${type}"
 entry = "src/index.ts"
 
 [dependencies]
-${useSdk || type === "plugin" || type === "gamemode" ? 'weld-core = "0.1"\n' : ""}
+${useSdk || type === "plugin" || type === "gamemode" ? `weld-core = "${sdkRange}"\n` : ""}
 [build]
 out-dir = "dist"
 target = "gmod"

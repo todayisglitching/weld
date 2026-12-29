@@ -35,7 +35,7 @@ Stack: Node >=22.18 (runs `.ts` directly, no build step), pnpm, TypeScript 5.9.3
 - `packages/core/native.d.ts` must stay an ambient script: no top-level `import`/`export` (breaks TSTL global names, e.g. `print`).
 - Each client Lua file is limited to 64,000 bytes (`FILE_LIMIT` in `packages/compiler/split.ts`); oversized clients are split by module; large generated registration also splits into `*_reg_N.lua` files, sharing a private per-launch table. Bootstrap and one indivisible TS module still have limits.
 - Plugin ABI is 2 only (`_G.WELD_ABI_2`); ABI changes need a version/compat decision, not a silent edit.
-- SDK dependency contract `weld-core = "0.1"`: don't bump casually.
+- Bundled SDK versions follow package.json since 2.1. Keep legacy `weld-core = "0.1"` and existing locked projects compatible.
 - Don't commit unless asked. Never edit `Weld.lock`/`pnpm-lock.yaml` by hand.
 
 ## Keeping the graph current (MANDATORY)

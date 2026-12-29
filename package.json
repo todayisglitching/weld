@@ -1,6 +1,6 @@
 {
   "name": "weld-gmod",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Native-first TypeScript to GLua compiler and Cargo-inspired CLI for Garry's Mod addons and gamemodes.",
   "keywords": [
     "garrys-mod",

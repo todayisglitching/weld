@@ -372,3 +372,60 @@ export interface Player extends Entity {
   /** @client */
   readonly VoiceVolume: Accessor<number>
 }
+
+export interface PlayerHands {
+  model: string
+  skin: number
+  body: string
+  matchBodySkin?: boolean
+}
+
+/** Definition registered in both realms. GMod supplies Player on each live instance. */
+export interface PlayerClass {
+  DisplayName?: string
+  SlowWalkSpeed?: number
+  WalkSpeed?: number
+  RunSpeed?: number
+  CrouchedWalkSpeed?: number
+  DuckSpeed?: number
+  UnDuckSpeed?: number
+  JumpPower?: number
+  CanUseFlashlight?: boolean
+  MaxHealth?: number
+  MaxArmor?: number
+  StartHealth?: number
+  StartArmor?: number
+  DropWeaponOnDie?: boolean
+  TeammateNoCollide?: boolean
+  AvoidPlayers?: boolean
+  SetupDataTables?(this: PlayerClassInstance): void
+  Init?(this: PlayerClassInstance): void
+  Spawn?(this: PlayerClassInstance): void
+  Loadout?(this: PlayerClassInstance): void
+  SetModel?(this: PlayerClassInstance): void
+  Death?(this: PlayerClassInstance, inflictor: Entity, attacker: Entity): void
+  GetHandsModel?(this: PlayerClassInstance): PlayerHands | void
+  ShouldDrawLocal?(this: PlayerClassInstance): boolean | void
+  CreateMove?(this: PlayerClassInstance, cmd: CUserCmd): boolean | void
+  CalcView?(this: PlayerClassInstance, view: CamData): boolean | void
+  StartMove?(this: PlayerClassInstance, mv: CMoveData, cmd: CUserCmd): void
+  Move?(this: PlayerClassInstance, mv: CMoveData): boolean | void
+  FinishMove?(this: PlayerClassInstance, mv: CMoveData): void
+  ViewModelChanged?(this: PlayerClassInstance, vm: Entity, oldModel: string, newModel: string): void
+  PreDrawViewModel?(this: PlayerClassInstance, vm: Entity, weapon: Weapon): boolean | void
+  PostDrawViewModel?(this: PlayerClassInstance, vm: Entity, weapon: Weapon): void
+}
+
+export interface PlayerClassInstance extends PlayerClass {
+  readonly Player: Player
+}
+
+/** Call inside GM:PlayerSpawn to bypass Sandbox's player_sandbox assignment.
+ * @server
+ */
+export function spawnPlayerClass(player: Player, name: string, transition = false): void {
+  const base = gamemode.Get("base")
+  if (!base) throw "Missing base gamemode"
+  player_manager.SetPlayerClass(player, name)
+  base.PlayerSpawn(GAMEMODE, player, transition)
+}

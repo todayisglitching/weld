@@ -1,14 +1,16 @@
-/** Built-in library contracts. Each package can evolve independently of the
- * CLI version. The legacy bindings name is an alias for core, not a second
- * runtime. Third-party path/Git libraries use ordinary manifests. */
+import { readFileSync } from "node:fs"
+
+// npm packaging copies the release manifest alongside the compiled packages.
+export const sdkVersion: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version
+export const sdkRange = sdkVersion.split(".").slice(0, 2).join(".")
 export const sdkVersions = {
-  core: "0.1.0",
-  network: "0.1.0",
-  drawing: "0.1.0",
-  ui: "0.1.0",
-  store: "0.1.0",
-  config: "0.1.0",
-  i18n: "0.1.0",
+  core: sdkVersion,
+  network: sdkVersion,
+  drawing: sdkVersion,
+  ui: sdkVersion,
+  store: sdkVersion,
+  config: sdkVersion,
+  i18n: sdkVersion,
 } as const
 export type SdkName = keyof typeof sdkVersions
 export const sdkNames = Object.keys(sdkVersions) as SdkName[]

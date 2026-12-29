@@ -218,3 +218,17 @@ test("Git snapshots reject outbound paths and package scripts never execute", (t
     else process.env.WELD_HOME = previous
   }
 })
+
+test("bundled SDK resolves the CLI version and preserves legacy contracts in locked projects", t => {
+  const { project } = fixture(t)
+  const app = project("city", 'weld-core="0.1"\nweld-ui="=0.1.0"\nweld-network="2.1"')
+  const version = JSON.parse(load(".", "package.json")).version
+  resolveProject(app)
+  const deps = JSON.parse(load(app)).members["."].city.dependencies
+  assert.equal(deps["weld-core"].version, "0.1.0")
+  assert.equal(deps["weld-ui"].version, "0.1.0")
+  assert.equal(deps["weld-network"].version, version)
+  const [locked] = resolveProject(app, { offline: true, locked: true })
+  assert.ok(locked.sdkRequirements?.every(dep => dep.version === version))
+  assert.throws(() => resolveProject(project("future", 'weld-core="99"')), /version conflict/)
+})

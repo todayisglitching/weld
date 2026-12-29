@@ -38,7 +38,7 @@ description = "Greet players"
 entry = "src/index.ts"
 
 [dependencies]
-weld-core = "0.1"
+weld-core = "2.1"
 shared-library = { path = "../shared-library", version = "^0.1" }
 
 [build]
@@ -66,9 +66,10 @@ sdk-dependencies = "explicit"
   The drawing, UI and store modules remain bundled with Weld, not downloaded
   from a registry. Store is server-only and needs `sql.QueryTyped` from GMod
   2025.05.29+; see [storage](storage.md). There is no public registry for addon dependencies.
-- The Weld product version and the bundled SDK dependency contract are
-  independent. Weld 2.0.0 resolves `weld-core = "0.1"` (satisfied by
-  SDK 0.1.0), so manifest entries do not need to change for a 2.0 upgrade.
+- From 2.1 onward the bundled SDK uses the CLI package version. New projects
+  and `weld add` use the major.minor range. Legacy `0.1` declarations keep their
+  0.1.0 lock entries and use the SDK shipped with Weld. To migrate, run
+  `weld add weld-core` and repeat for each built-in dependency.
   Plugin ABI compatibility is separate: Weld emits only ABI 2, so
   precompiled 0.2 plugins must be rebuilt to share services with current addons.
   ABI 2 itself is unchanged; 0.3 bundles remain ABI-compatible and lack the new
