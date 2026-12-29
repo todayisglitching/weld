@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs"
 import assert from "node:assert/strict"
 
 const root = ".vitepress/dist/"
-const base = process.env.WELD_BASE || "/weld/"
+const base = process.env.WELD_BASE || "/"
 const names = readdirSync(".").filter((path) => path.endsWith(".md"))
 const count = readFileSync("../docs/hooks.md", "utf8").match(/^\| \[/gm).length
 for (const name of names) {

@@ -2,10 +2,10 @@
 
 > Start with the [hook guide](../website/hooks.md) for the searchable table. Native hooks are available without managed registration; the optional SDK supplies typed registration and teardown helpers.
 
-Weld types the 267 Garry's Mod gamemode hooks below. Signatures are generated from the
-Garry's Mod Wiki (`GM:*` pages, retrieved 2026-12-24) and then curated. Hooks marked
-`@client` or `@server` are also enforced by the compiler in explicit client/server code.
-All other hooks are shared and may be registered in either realm.
+The table follows the TypeScript signatures and realm tags in `HookMap`.
+Each name links to the corresponding engine documentation. The original
+bindings were adapted from the GMod Wiki on 2026-12-24. A dash indicates
+no arguments or no active return value. Menu-only hooks run outside gameplay.
 
 Hooks whose engine signature returns more than one value return a typed tuple built with
 `multi` from `@weld/core`:
@@ -27,19 +27,19 @@ receives the handler directly and does not install the unpacking wrapper. A cust
 multi-return hook added by declaration merging uses the `HookMultiReturn<[...]> | Passive`
 return type.
 
-Hooks without args and returns: see the generated signatures. The hook names below are the
-keys of the `HookMap` interface. Add custom hooks by declaration merging with the same
-`@client`/`@server` JSDoc tag convention.
+To add custom hooks, augment `HookMap` with the same `@client` and `@server`
+tags. To update the built-in reference after an SDK change, edit `scripts/core/hooks.ts.in` and run `pnpm sdk:generate`.
 
+<!-- weld-hooks:start -->
 | Hook | Realm | Arguments → return |
 | --- | --- | --- |
 | [AcceptInput](https://wiki.facepunch.com/gmod/GM:AcceptInput) | Server | ent: Entity, input: string, activator: Entity, caller: Entity, value: unknown → boolean |
-| [AddDeathNotice](https://wiki.facepunch.com/gmod/GM:AddDeathNotice) | Client | attacker: string, attackerTeam: number, inflictor: string, victim: string, victimTeam: number, flags: number → any |
+| [AddDeathNotice](https://wiki.facepunch.com/gmod/GM:AddDeathNotice) | Client | attacker: string, attackerTeam: number, inflictor: string, victim: string, victimTeam: number, flags: number → boolean |
 | [AdjustMouseSensitivity](https://wiki.facepunch.com/gmod/GM:AdjustMouseSensitivity) | Client | defaultSensitivity: number, localFOV: number, defaultFOV: number → number |
 | [AllowPlayerPickup](https://wiki.facepunch.com/gmod/GM:AllowPlayerPickup) | Server | ply: Player, ent: Entity → boolean |
 | [CalcMainActivity](https://wiki.facepunch.com/gmod/GM:CalcMainActivity) | Shared | ply: Player, vel: Vector → number, number |
-| [CalcVehicleView](https://wiki.facepunch.com/gmod/GM:CalcVehicleView) | Client | veh: Vehicle, ply: Player, view: CamData → table |
-| [CalcView](https://wiki.facepunch.com/gmod/GM:CalcView) | Client | ply: Player, origin: Vector, angles: Angle, fov: number, znear: number, zfar: number → table{CamData} |
+| [CalcVehicleView](https://wiki.facepunch.com/gmod/GM:CalcVehicleView) | Client | veh: Vehicle, ply: Player, view: CamData → CamData |
+| [CalcView](https://wiki.facepunch.com/gmod/GM:CalcView) | Client | ply: Player, origin: Vector, angles: Angle, fov: number, znear: number, zfar: number → CamData |
 | [CalcViewModelView](https://wiki.facepunch.com/gmod/GM:CalcViewModelView) | Client | wep: Weapon, vm: Entity, oldPos: Vector, oldAng: Angle, pos: Vector, ang: Angle → Vector, Angle |
 | [CanCreateUndo](https://wiki.facepunch.com/gmod/GM:CanCreateUndo) | Server | ply: Player, undo: LuaTable → boolean |
 | [CanEditVariable](https://wiki.facepunch.com/gmod/GM:CanEditVariable) | Server | ent: Entity, ply: Player, key: string, value: string, editor: LuaTable → boolean |
@@ -85,8 +85,8 @@ keys of the `HookMap` interface. Add custom hooks by declaration merging with th
 | [GetGameDescription](https://wiki.facepunch.com/gmod/GM:GetGameDescription) | Shared | — → string |
 | [GetMotionBlurValues](https://wiki.facepunch.com/gmod/GM:GetMotionBlurValues) | Client | horizontal: number, vertical: number, forward: number, rotational: number → number, number, number, number |
 | [GetPreferredCarryAngles](https://wiki.facepunch.com/gmod/GM:GetPreferredCarryAngles) | Server | ent: Entity, ply: Player → Angle |
-| [GetTeamColor](https://wiki.facepunch.com/gmod/GM:GetTeamColor) | Client | ent: Entity → Color |
-| [GetTeamNumColor](https://wiki.facepunch.com/gmod/GM:GetTeamNumColor) | Client | team: number → Color |
+| [GetTeamColor](https://wiki.facepunch.com/gmod/GM:GetTeamColor) | Client | ent: Entity → GameColor |
+| [GetTeamNumColor](https://wiki.facepunch.com/gmod/GM:GetTeamNumColor) | Client | team: number → GameColor |
 | [GrabEarAnimation](https://wiki.facepunch.com/gmod/GM:GrabEarAnimation) | Shared | ply: Player → — |
 | [GravGunOnDropped](https://wiki.facepunch.com/gmod/GM:GravGunOnDropped) | Server | ply: Player, ent: Entity → — |
 | [GravGunOnPickedUp](https://wiki.facepunch.com/gmod/GM:GravGunOnPickedUp) | Server | ply: Player, ent: Entity → — |
@@ -135,7 +135,7 @@ keys of the `HookMap` interface. Add custom hooks by declaration merging with th
 | [OnCrazyPhysics](https://wiki.facepunch.com/gmod/GM:OnCrazyPhysics) | Shared | ent: Entity, physobj: PhysObj → — |
 | [OnDamagedByExplosion](https://wiki.facepunch.com/gmod/GM:OnDamagedByExplosion) | Server | ply: Player, dmginfo: CTakeDamageInfo → — |
 | [OnEntityCreated](https://wiki.facepunch.com/gmod/GM:OnEntityCreated) | Shared | entity: Entity → — |
-| [OnEntityWaterLevelChanged](https://wiki.facepunch.com/gmod/GM:OnEntityWaterLevelChanged) | Server | entity: Entity, old: number, new: number → — |
+| [OnEntityWaterLevelChanged](https://wiki.facepunch.com/gmod/GM:OnEntityWaterLevelChanged) | Server | entity: Entity, old: number, new_: number → — |
 | [OnGamemodeLoaded](https://wiki.facepunch.com/gmod/GM:OnGamemodeLoaded) | Shared | — → — |
 | [OnLuaError](https://wiki.facepunch.com/gmod/GM:OnLuaError) | Shared and Menu | error: string, realm: string, stack: LuaTable, name: string, id: string → — |
 | [OnNPCDropItem](https://wiki.facepunch.com/gmod/GM:OnNPCDropItem) | Server | npc: NPC, item: Entity → — |
@@ -248,8 +248,8 @@ keys of the `HookMap` interface. Add custom hooks by declaration merging with th
 | [PreDrawViewModels](https://wiki.facepunch.com/gmod/GM:PreDrawViewModels) | Client | — → — |
 | [PreGamemodeLoaded](https://wiki.facepunch.com/gmod/GM:PreGamemodeLoaded) | Shared | — → — |
 | [PrePlayerDraw](https://wiki.facepunch.com/gmod/GM:PrePlayerDraw) | Client | player: Player, flags: number → boolean |
-| [PreRegisterSENT](https://wiki.facepunch.com/gmod/GM:PreRegisterSENT) | Shared | ent: LuaTable, class: string → boolean |
-| [PreRegisterSWEP](https://wiki.facepunch.com/gmod/GM:PreRegisterSWEP) | Shared | swep: LuaTable, class: string → boolean |
+| [PreRegisterSENT](https://wiki.facepunch.com/gmod/GM:PreRegisterSENT) | Shared | ent: LuaTable, class_: string → boolean |
+| [PreRegisterSWEP](https://wiki.facepunch.com/gmod/GM:PreRegisterSWEP) | Shared | swep: LuaTable, class_: string → boolean |
 | [PreRender](https://wiki.facepunch.com/gmod/GM:PreRender) | Client | — → boolean |
 | [PreUndo](https://wiki.facepunch.com/gmod/GM:PreUndo) | Server | undo: LuaTable → boolean |
 | [PreventScreenClicks](https://wiki.facepunch.com/gmod/GM:PreventScreenClicks) | Client | — → boolean |
@@ -300,3 +300,4 @@ keys of the `HookMap` interface. Add custom hooks by declaration merging with th
 | [WorkshopSubscriptionsChanged](https://wiki.facepunch.com/gmod/GM:WorkshopSubscriptionsChanged) | Menu | — → — |
 | [WorkshopSubscriptionsMessage](https://wiki.facepunch.com/gmod/GM:WorkshopSubscriptionsMessage) | Menu | message: string → — |
 | [WorkshopSubscriptionsProgress](https://wiki.facepunch.com/gmod/GM:WorkshopSubscriptionsProgress) | Menu | num: number, max: number → — |
+<!-- weld-hooks:end -->

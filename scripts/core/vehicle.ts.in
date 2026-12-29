@@ -1,0 +1,90 @@
+export interface Vehicle extends Entity {
+  readonly GetDriver: Accessor<Entity>
+  GetPassenger(passenger: number): Entity
+  readonly GetVehicleClass: Accessor<string>
+  SetVehicleClass(className: string): void
+  /** @server */
+  readonly GetWheelCount: Accessor<number>
+  /** @server */
+  readonly BoostTimeLeft: Accessor<number>
+  /** @server */
+  CheckExitPoint(yaw: number, distance: number): Vector
+  /** @server */
+  EnableEngine(enable: boolean): void
+  /** @client */
+  GetAmmo(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+  readonly GetCameraDistance: Accessor<number>
+  /** @server */
+  readonly GetHLSpeed: Accessor<number>
+  /** @server */
+  readonly GetMaxSpeed: Accessor<number>
+  /** @server */
+  readonly GetOperatingParams: Accessor<LuaTable>
+  /** @server */
+  GetPassengerSeatPoint(role: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  readonly GetRPM: Accessor<number>
+  /** @server */
+  readonly GetSpeed: Accessor<number>
+  /** @server */
+  readonly GetSteering: Accessor<number>
+  /** @server */
+  readonly GetSteeringDegrees: Accessor<number>
+  readonly GetThirdPersonMode: Accessor<boolean>
+  /** @server */
+  readonly GetThrottle: Accessor<number>
+  /** @server */
+  readonly GetVehicleParams: Accessor<LuaTable>
+  GetVehicleViewPosition(role?: number): [Vector, Angle, number] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetWheel(wheel: number): PhysObj
+  /** @server */
+  GetWheelBaseHeight(wheel: number): number
+  /** @server */
+  GetWheelContactPoint(wheel: number): [Vector, number, boolean] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetWheelTotalHeight(wheel: number): number
+  /** @server */
+  readonly HasBoost: Accessor<boolean>
+  /** @server */
+  readonly HasBrakePedal: Accessor<boolean>
+  /** @server */
+  readonly IsBoosting: Accessor<boolean>
+  /** @server */
+  readonly IsEngineEnabled: Accessor<boolean>
+  /** @server */
+  readonly IsEngineStarted: Accessor<boolean>
+  readonly IsValidVehicle: Accessor<boolean>
+  /** @server */
+  readonly IsVehicleBodyInWater: Accessor<boolean>
+  /** @server */
+  ReleaseHandbrake(): void
+  /** @server */
+  SetBoost(boost: number): void
+  SetCameraDistance(distance: number): void
+  /** @server */
+  SetHandbrake(handbrake: boolean): void
+  /** @server */
+  SetHasBrakePedal(brakePedal: boolean): void
+  /** @server */
+  SetMaxReverseThrottle(maxRevThrottle: number): void
+  /** @server */
+  SetMaxThrottle(maxThrottle: number): void
+  /** @server */
+  SetSpringLength(wheel: number, length: number): void
+  /** @server */
+  SetSteering(front: number, rear: number): void
+  /** @server */
+  SetSteeringDegrees(steeringDegrees: number): void
+  SetThirdPersonMode(enable: boolean): void
+  /** @server */
+  SetThrottle(throttle: number): void
+  /** @server */
+  SetVehicleEntryAnim(bOn: boolean): void
+  /** @server */
+  SetVehicleParams(params: LuaTable): void
+  /** @server */
+  SetWheelFriction(wheel: number, friction: number): void
+  /** @server */
+  StartEngine(start: boolean): void
+}

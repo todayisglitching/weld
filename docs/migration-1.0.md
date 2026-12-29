@@ -10,8 +10,8 @@ and freezes the public surface; it does not remove the 0.5 APIs.
 
 ## From 0.5.x to 1.0.0
 
-1. Install the 1.0 CLI (from a tarball or a published package, see the README).
-2. Run `weld check` and `pnpm test` (or `weld test`) on your project.
+1. Use the 1.0 CLI for this historical migration.
+2. Run `weld check` and `weld test` on your project.
 3. Optional: add `[build] warnings-as-errors = true` or pass
    `--warnings-as-errors` to turn compiler warnings into a failed build.
 4. Optional: use `weld map-error <file>:<line>[:<column>]` on a development
@@ -78,8 +78,6 @@ metadata and diagnostics.
 - No generated addon directory was moved.
 - ABI 1 remains removed (since 0.3).
 - Client bundles remain subject to the 64,000-byte raw guard.
-- Source builds are no longer the only installation path: the root package is
-  publishable/installable from a tarball. The source checkout remains supported.
 
 The complete frozen surface and the SemVer rules are in
 [stability.md](stability.md).

@@ -22,6 +22,10 @@ declare function IsValid(
 declare function CurTime(this: void): number
 declare function SysTime(this: void): number
 declare function FrameTime(this: void): number
+/** Creates named Get/Set methods on a Lua table or metatable. */
+declare function AccessorFunc(this: void, target: object, key: unknown, name: string, force?: number): void
+/** Interpolates between two numbers; the fraction is clamped to [0, 1]. */
+declare function Lerp(this: void, fraction: number, from: number, to: number): number
 declare function Vector(this: void, x?: number, y?: number, z?: number): import("./index").Vector
 declare function Angle(this: void, pitch?: number, yaw?: number, roll?: number): import("./index").Angle
 declare function Color(this: void, r: number, g: number, b: number, a?: number): import("./index").GameColor
@@ -32,6 +36,8 @@ declare function LocalPlayer(this: void): import("./index").Player
 declare function ScrW(this: void): number
 /** @client */
 declare function ScrH(this: void): number
+/** @client */
+declare function ScreenScale(this: void, size: number): number
 /** @client */
 declare function Material(this: void, path: string, flags?: string): import("./index").MaterialHandle
 
@@ -115,6 +121,19 @@ declare namespace draw {
     h: number,
     color: import("./index").GameColor,
   ): void
+  function RoundedBoxEx(
+    this: void,
+    radius: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: import("./index").GameColor,
+    topLeft?: boolean,
+    topRight?: boolean,
+    bottomLeft?: boolean,
+    bottomRight?: boolean,
+  ): void
   function SimpleText(
     this: void,
     text: string,
@@ -125,6 +144,19 @@ declare namespace draw {
     ax?: number,
     ay?: number,
   ): void
+  /** Returns width and height as two Lua values. Positions and outline width are required. */
+  function SimpleTextOutlined(
+    this: void,
+    text: string,
+    font: string | undefined,
+    x: number,
+    y: number,
+    color: import("./index").GameColor | undefined,
+    xAlign: number | undefined,
+    yAlign: number | undefined,
+    outlineWidth: number,
+    outlineColor?: import("./index").GameColor,
+  ): [number, number] & { readonly __tstlMultiReturn: unknown }
 }
 /** @client */
 declare namespace surface {
@@ -155,6 +187,11 @@ declare namespace net {
   function ReadFloat(this: void): number
   function WriteBool(this: void, value: boolean): void
   function ReadBool(this: void): boolean
+  /** The table and its values must be supported by GLua's network serializer. */
+  function WriteTable(this: void, table: import("./index").LuaTable | readonly unknown[], sequential?: boolean): void
+  function WriteEntity(this: void, entity: import("./index").Entity): void
+  /** A non-nil result can still be NULL; validate it before using the entity. */
+  function ReadEntity(this: void): import("./index").Entity | undefined
   function WriteVector(this: void, value: import("./index").Vector): void
   function ReadVector(this: void): import("./index").Vector
   function WriteAngle(this: void, value: import("./index").Angle): void
@@ -198,6 +235,14 @@ declare function GetConVar(this: void, name: string): import("./index").ConVar |
 declare function GetConVarNumber(this: void, name: string, defaultValue?: number): number
 declare function GetConVarString(this: void, name: string, defaultValue?: string): string
 declare function ConVarExists(this: void, name: string): boolean
+declare namespace cvars {
+  function AddChangeCallback(
+    this: void,
+    name: string,
+    callback: (this: void, name: string, oldValue: string, newValue: string) => void,
+    identifier?: string,
+  ): void
+}
 /** @server */
 declare function CreateConVar(
   this: void,
@@ -471,6 +516,16 @@ declare namespace ents {
     import("./index").Entity[],
     number,
   ] & { readonly __tstlMultiReturn: unknown }
+}
+
+declare namespace utf8 {
+  /** Returns a count, or false and the first invalid byte position. */
+  function len(
+    this: void,
+    text: string,
+    startPos?: number,
+    endPos?: number,
+  ): ([number, undefined?] | [false, number]) & { readonly __tstlMultiReturn: unknown }
 }
 
 declare namespace string {
@@ -784,9 +839,8 @@ declare namespace cookie {
   function Delete(this: void, key: string): void
 }
 
-// Roadmap 1.1 steps 2-4: remaining GMod library functions. Declaration-merging
-// blocks only; realm tags follow the wiki. Menu-only and internal/deprecated
-// functions are intentionally omitted (see steps2-4-report.md).
+// Additional library declarations. Keep overloads in their original blocks
+// because TypeScript gives later overload groups precedence.
 
 declare namespace game {
   function AddAmmoType(this: void, ammoData: import("./index").LuaTable): void
@@ -1214,7 +1268,7 @@ declare namespace file {
   ): import("./index").File | undefined
 }
 
-// Roadmap 1.1: client rendering/UI and sandbox libraries.
+// Client rendering, UI and sandbox libraries.
 // Appended as declaration-merging namespace blocks to packages/core/native.d.ts.
 
 declare namespace cam {

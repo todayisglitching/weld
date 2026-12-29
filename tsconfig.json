@@ -12,6 +12,7 @@
     "packages/cli/**/*.ts",
     "packages/compiler/**/*.ts",
     "packages/package-manager/**/*.ts",
+    "scripts/gmod-hooks.ts",
     "tests/**/*.ts"
   ],
   "exclude": [

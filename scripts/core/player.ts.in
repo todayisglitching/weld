@@ -1,0 +1,374 @@
+export interface Player extends Entity {
+  readonly Nick: Accessor<string>
+  readonly SteamID64: Accessor<string>
+  readonly Alive: Accessor<boolean>
+  readonly Armor: Accessor<number>
+  readonly GetMaxArmor: Accessor<number>
+  readonly GetActiveWeapon: Accessor<Weapon>
+  readonly Team: Accessor<number>
+  readonly IsAdmin: Accessor<boolean>
+  readonly IsSuperAdmin: Accessor<boolean>
+  readonly IsBot: Accessor<boolean>
+  /** @server */
+  readonly IsConnected: Accessor<boolean>
+  /** @server */
+  readonly IsTimingOut: Accessor<boolean>
+  readonly UserID: Accessor<number>
+  readonly SteamID: Accessor<string>
+  readonly Ping: Accessor<number>
+  /** @server */
+  readonly TimeConnected: Accessor<number>
+  readonly GetEyeTrace: Accessor<TraceResult>
+  readonly GetEyeTraceNoCursor: Accessor<TraceResult>
+  readonly GetAimVector: Accessor<Vector>
+  readonly GetFOV: Accessor<number>
+  readonly IsFrozen: Accessor<boolean>
+  readonly GetUserGroup: Accessor<string>
+  readonly GetWalkSpeed: Accessor<number>
+  readonly GetRunSpeed: Accessor<number>
+  readonly GetCrouchedWalkSpeed: Accessor<number>
+  readonly GetMaxSpeed: Accessor<number>
+  readonly GetJumpPower: Accessor<number>
+  readonly GetObserverMode: Accessor<number>
+  readonly GetWeapons: Accessor<Weapon[]>
+  readonly GetHands: Accessor<Entity>
+  HasWeapon(id: string): boolean
+  GetAmmoCount(ammo: number | string): number
+  /** @server */
+  Give(id: string, noAmmo?: boolean): Weapon | undefined
+  /** @server */
+  StripWeapons(): void
+  /** @server */
+  SetArmor(value: number): void
+  ChatPrint(message: string): void
+  /** @weldCall ChatPrint */
+  chat(message: string): void
+  /** @server */
+  SetTeam(team: number): void
+  /** @server */
+  Kill(): void
+  /** @server */
+  KillSilent(): void
+  /** @server */
+  Freeze(frozen: boolean): void
+  SetWalkSpeed(walkSpeed: number): void
+  SetRunSpeed(runSpeed: number): void
+  SetJumpPower(jumpPower: number): void
+  /** @server */
+  GiveAmmo(amount: number, type: string | number, hidePopup?: boolean): number
+  RemoveAmmo(ammoCount: number, ammoName: string | number): void
+  GetWeapon(className: string): Weapon
+  /** @server */
+  SetActiveWeapon(weapon: Weapon): void
+  SetFOV(fov: number, time?: number, requester?: Entity): void
+  AllowFlashlight(canFlashlight: boolean): void
+  SetCrouchedWalkSpeed(speed: number): void
+  SetMaxSpeed(walkSpeed: number): void
+  /** @server */
+  SetUserGroup(groupName: string): void
+  IsUserGroup(groupName: string): boolean
+  SetObserverMode(mode: number): void
+  /** @server */
+  Spectate(mode: number): void
+  SetEyeAngles(angle: Angle): void
+  GetViewModel(index?: number): Entity
+  SetHands(hands: Entity): void
+  GetInfo(convarName: string): string
+  GetInfoNum(cVarName: string, defaultValue?: number): number
+  /** Persistent, SQL-backed value for this player's SteamID64. Returns undefined when missing. */
+  GetPData(key: string): string | undefined
+  /** Persistent value with a fallback when the key does not exist. */
+  GetPData<T>(key: string, defaultValue: T): string | T
+  SetPData(key: string, value: string | number | boolean): boolean
+  RemovePData(key: string): boolean
+  readonly AccountID: Accessor<number>
+  /** @server */
+  AddCleanup(type: string, ent: Entity): void
+  AddCount(str: string, ent: Entity): void
+  /** @server */
+  AddDeaths(count: number): void
+  /** @server */
+  AddFrags(count: number): void
+  /** @server */
+  AddFrozenPhysicsObject(ent: Entity, physobj: PhysObj): void
+  /** @client */
+  AddPlayerOption(
+    name: string,
+    timeout: number,
+    vote_callback: (this: void, ...args: unknown[]) => unknown,
+    draw_callback: (this: void, ...args: unknown[]) => unknown,
+  ): void
+  AddVCDSequenceToGestureSlot(slot: number, sequenceId: number, cycle: number, autokill?: boolean): void
+  /** @server */
+  AllowImmediateDecalPainting(allow: boolean): void
+  AnimResetGestureSlot(slot: number): void
+  AnimRestartGesture(slot: number, activity: number, autokill?: boolean): void
+  AnimRestartMainSequence(): void
+  AnimSetGestureSequence(slot: number, sequenceID: number): void
+  AnimSetGestureWeight(slot: number, weight: number): void
+  /** @server */
+  Ban(minutes: number, kick?: boolean): void
+  readonly CanUseFlashlight: Accessor<boolean>
+  CheckLimit(str: string): boolean
+  ConCommand(command: string, skip_queue?: boolean): void
+  /** @server */
+  CreateRagdoll(): void
+  /** @server */
+  CrosshairDisable(): void
+  /** @server */
+  CrosshairEnable(): void
+  readonly Crouching: Accessor<boolean>
+  readonly Deaths: Accessor<number>
+  DebugInfo(): void
+  /** @server */
+  DetonateTripmines(): void
+  /** @server */
+  DisableWorldClicking(disable: boolean): void
+  DoAnimationEvent(data: number): void
+  DoAttackEvent(): void
+  DoCustomAnimEvent(event: number, data: number): void
+  DoReloadEvent(): void
+  DoSecondaryAttack(): void
+  DrawViewModel(draw: boolean, vm?: number): void
+  /** @server */
+  DrawWorldModel(draw: boolean): void
+  /** @server */
+  DropNamedWeapon(className: string, target?: Vector, velocity?: Vector): void
+  /** @server */
+  DropObject(entity?: Entity): void
+  /** @server */
+  DropWeapon(weapon?: Weapon, target?: Vector, velocity?: Vector): void
+  /** @server */
+  EnterVehicle(vehicle: Vehicle): void
+  /** @server */
+  EquipSuit(playEffects?: boolean): void
+  /** @server */
+  ExitLadder(): void
+  /** @server */
+  ExitVehicle(): void
+  /** @server */
+  Flashlight(isOn: boolean): void
+  readonly FlashlightIsOn: Accessor<boolean>
+  readonly Frags: Accessor<number>
+  /** @server */
+  readonly GetActivity: Accessor<number>
+  readonly GetAllowFullRotation: Accessor<boolean>
+  readonly GetAllowWeaponsInVehicle: Accessor<boolean>
+  readonly GetAmmo: Accessor<LuaTable>
+  readonly GetAvoidPlayers: Accessor<boolean>
+  readonly GetCanWalk: Accessor<boolean>
+  readonly GetCanZoom: Accessor<boolean>
+  readonly GetClassID: Accessor<number>
+  GetCount(type: string, minus?: number): number
+  readonly GetCurrentCommand: Accessor<CUserCmd>
+  readonly GetCurrentViewOffset: Accessor<Vector>
+  readonly GetDrivingEntity: Accessor<Entity>
+  readonly GetDrivingMode: Accessor<number>
+  readonly GetDuckSpeed: Accessor<number>
+  readonly GetEntityInUse: Accessor<Entity>
+  /** @client */
+  readonly GetFlashlightColor: Accessor<GameColor>
+  /** @client */
+  readonly GetFriendStatus: Accessor<string>
+  readonly GetHoveredWidget: Accessor<Entity>
+  GetHull(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHullDuck(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  readonly GetLadderClimbSpeed: Accessor<number>
+  readonly GetLaggedMovementValue: Accessor<number>
+  readonly GetNoCollideWithTeammates: Accessor<boolean>
+  readonly GetObserverTarget: Accessor<Entity>
+  readonly GetPlayerColor: Accessor<Vector>
+  readonly GetPlayerInfo: Accessor<LuaTable>
+  /** @server */
+  GetPreferredCarryAngles(carryEnt: Entity): Angle
+  readonly GetPressedWidget: Accessor<Entity>
+  readonly GetPreviousWeapon: Accessor<Entity>
+  readonly GetRagdollEntity: Accessor<Entity>
+  readonly GetShootPos: Accessor<Vector>
+  readonly GetSlowWalkSpeed: Accessor<number>
+  readonly GetStepSize: Accessor<number>
+  readonly GetSuitPower: Accessor<number>
+  /** @server */
+  readonly GetTimeoutSeconds: Accessor<number>
+  GetTool(mode?: string): LuaTable
+  readonly GetUnDuckSpeed: Accessor<number>
+  readonly GetUseEntity: Accessor<Entity>
+  readonly GetVehicle: Accessor<Vehicle>
+  readonly GetViewEntity: Accessor<Entity>
+  readonly GetViewOffset: Accessor<Vector>
+  readonly GetViewOffsetDucked: Accessor<Vector>
+  readonly GetViewPunchAngles: Accessor<Angle>
+  readonly GetViewPunchVelocity: Accessor<Angle>
+  /** @client */
+  readonly GetVoiceVolumeScale: Accessor<number>
+  readonly GetWeaponColor: Accessor<Vector>
+  /** @server */
+  GodDisable(): void
+  /** @server */
+  GodEnable(): void
+  readonly HasGodMode: Accessor<boolean>
+  readonly InVehicle: Accessor<boolean>
+  /** @server */
+  readonly IPAddress: Accessor<string>
+  readonly IsDrivingEntity: Accessor<boolean>
+  /** @server */
+  readonly IsFullyAuthenticated: Accessor<boolean>
+  readonly IsListenServerHost: Accessor<boolean>
+  /** @client */
+  readonly IsMuted: Accessor<boolean>
+  readonly IsPlayingTaunt: Accessor<boolean>
+  readonly IsSpeaking: Accessor<boolean>
+  readonly IsSprinting: Accessor<boolean>
+  readonly IsSuitEquipped: Accessor<boolean>
+  readonly IsTyping: Accessor<boolean>
+  /** @client */
+  readonly IsVoiceAudible: Accessor<boolean>
+  readonly IsWalking: Accessor<boolean>
+  readonly IsWorldClicking: Accessor<boolean>
+  readonly IsWorldClickingDisabled: Accessor<boolean>
+  KeyDown(key: number): boolean
+  KeyDownLast(key: number): boolean
+  KeyPressed(key: number): boolean
+  KeyReleased(key: number): boolean
+  /** @server */
+  Kick(reason?: string): void
+  LagCompensation(lagCompensation: boolean): void
+  /** @server */
+  readonly LastHitGroup: Accessor<number>
+  /** @server */
+  LimitHit(type: string): void
+  readonly LocalEyeAngles: Accessor<Angle>
+  /** @server */
+  Lock(): void
+  MotionSensorPos(bone: number): Vector
+  /** @server */
+  readonly OwnerSteamID64: Accessor<string>
+  readonly PacketLoss: Accessor<number>
+  readonly PhysgunUnfreeze: Accessor<number>
+  /** @server */
+  PickupObject(entity: Entity): void
+  /** @server */
+  PickupWeapon(wep: Weapon, ammoOnly?: boolean): boolean
+  /** @server */
+  PlayStepSound(volume?: number): void
+  PrintMessage(type: number, message: string): void
+  /** @server */
+  RemoveAllAmmo(): void
+  /** @server */
+  RemoveAllItems(): void
+  /** @server */
+  RemoveSuit(): void
+  ResetHull(): void
+  /** @server */
+  RunConsoleCommand(command: string, ...args: unknown[]): void
+  /** @server */
+  Say(text: string, teamOnly?: boolean): void
+  ScreenFade(flags: number, color: GameColor | undefined, fadeTime: number, fadeHold: number): void
+  /** @server */
+  SelectWeapon(className: string): void
+  /** @server */
+  SendHint(name: string, delay: number): void
+  /** @server */
+  SendLua(script: string): void
+  /** @server */
+  SetActivity(act: number): void
+  SetAllowFullRotation(Allowed: boolean): void
+  /** @server */
+  SetAllowWeaponsInVehicle(allow: boolean): void
+  SetAmmo(ammoCount: number, ammoType: unknown): void
+  SetAvoidPlayers(avoidPlayers: boolean): void
+  SetCanWalk(canWalk: boolean): void
+  SetCanZoom(canZoom: boolean): void
+  SetClassID(classID: number): void
+  SetCurrentViewOffset(viewOffset: Vector): void
+  /** @server */
+  SetDeaths(deathCount: number): void
+  SetDrivingEntity(drivingEntity: Entity | undefined, drivingMode: number): void
+  SetDSP(dspEffectId: number, fastReset: boolean): void
+  SetDuckSpeed(duckSpeed: number): void
+  /** @client */
+  SetFlashlightColor(color?: GameColor): void
+  /** @server */
+  SetFrags(fragCount: number): void
+  SetHoveredWidget(widget?: Entity): void
+  SetHull(mins: Vector, maxs: Vector): void
+  SetHullDuck(mins: Vector, maxs: Vector): void
+  SetLadderClimbSpeed(speed: number): void
+  /** @server */
+  SetLaggedMovementValue(timescale: number): void
+  /** @server */
+  SetLastHitGroup(hitgroup: number): void
+  /** @server */
+  SetMaxArmor(maxarmor: number): void
+  /** @client */
+  SetMuted(mute: boolean): void
+  SetNoCollideWithTeammates(shouldNotCollide: boolean): void
+  /** @server */
+  SetNoTarget(visibility: boolean): void
+  SetPlayerColor(Color: Vector): void
+  SetPressedWidget(pressedWidget?: Entity): void
+  SetSlowWalkSpeed(speed: number): void
+  SetStepSize(stepHeight: number): void
+  SetSuitPower(power: number): void
+  SetSuppressPickupNotices(doSuppress: boolean): void
+  SetUnDuckSpeed(UnDuckSpeed: number): void
+  /** @server */
+  SetupHands(ent?: Entity): void
+  /** @server */
+  SetViewEntity(viewEntity: Entity): void
+  SetViewOffset(viewOffset: Vector): void
+  SetViewOffsetDucked(viewOffset: Vector): void
+  SetViewPunchAngles(punchAngle: Angle): void
+  SetViewPunchVelocity(punchVel: Angle): void
+  /** @client */
+  SetVoiceVolumeScale(arg0: number): void
+  SetWeaponColor(Color: Vector): void
+  /** @client */
+  readonly ShouldDrawLocalPlayer: Accessor<boolean>
+  /** @server */
+  ShouldDropWeapon(drop: boolean): void
+  /** @client */
+  ShowProfile(): void
+  /** @server */
+  SimulateGravGunDrop(ent: Entity): void
+  /** @server */
+  SimulateGravGunPickup(ent: Entity, lightning?: boolean): void
+  /** @server */
+  SpectateEntity(entity: Entity): void
+  /** @server */
+  SprayDecal(sprayOrigin: Vector, sprayEndPos: Vector): void
+  /** @server */
+  SprintDisable(): void
+  /** @server */
+  SprintEnable(): void
+  /** @server */
+  StopZooming(): void
+  /** @server */
+  StripWeapon(weapon: string): void
+  /** @server */
+  SuppressHint(name: string): void
+  /** @server */
+  SwitchToDefaultWeapon(): void
+  /** @server */
+  TraceHullAttack(
+    startPos: Vector,
+    endPos: Vector,
+    mins: Vector,
+    maxs: Vector,
+    damage: number,
+    damageFlags: number,
+    damageForce: number,
+    damageAllNPCs: boolean,
+  ): Entity
+  TranslateWeaponActivity(act: number): number
+  UnfreezePhysicsObjects(): void
+  UniqueIDTable(key: unknown): LuaTable
+  /** @server */
+  UnLock(): void
+  /** @server */
+  UnSpectate(): void
+  ViewPunch(punchAngle: Angle): void
+  ViewPunchReset(tolerance?: number): void
+  /** @client */
+  readonly VoiceVolume: Accessor<number>
+}

@@ -4,7 +4,7 @@
 
 Weld is a build-time tool and a generated GLua runtime. It is not an anti-cheat
 system, a sandbox, a plugin registry with signatures or a runtime package
-manager. This document records what Weld 1.0 does and does not protect.
+manager. This document records the protections and remaining risks in Weld 2.0.
 
 ## Trust model
 
@@ -22,7 +22,7 @@ manager. This document records what Weld 1.0 does and does not protect.
 - End users need no Node.js, TypeScript or Weld runtime. A built addon contains
   ordinary Lua and assets.
 
-## Controls in 1.0
+## Controls in 2.0
 
 | Area | Control |
 | --- | --- |
@@ -40,7 +40,7 @@ manager. This document records what Weld 1.0 does and does not protect.
 | Plugin boundary | ABI 2 has one narrow registry. Duplicate providers/commands fail. Required services are version-checked. Optional services can be absent. |
 | Secrets | Git command output is not forwarded to the user except remapped compiler/Git errors. The acceptance stand filters console output and never prints rcon/password lines. Weld does not read `.env` or credentials. |
 
-## Review findings
+## Historical review findings
 
 The 1.0 review covered `packages/package-manager`, `packages/compiler`,
 `packages/cli`, `packages/runtime/bootstrap.lua`, generated output and the
@@ -53,7 +53,7 @@ documented as a residual risk:
 | --- | --- | --- | --- |
 | 1 | Important | `out-dir` containment was lexical only; a symlinked output tree could redirect writes (and `weld clean` removal) outside the project. | `contained()` in `manifest.ts` rejects any symbolic link on the output/metadata path and requires the resolved directory to stay below the real package directory. Covered by `tests/containment.test.ts`. |
 | 2 | Important | Deployment records were written through a plain `writeFileSync`, so a symlinked `.weld/deployed` entry could overwrite an arbitrary file; the overlap check was asymmetric. | `deploy.ts` rejects symlinked `.weld`/record paths, writes records through a temp file plus rename, and rejects destinations inside the project. Covered by `tests/cli.test.ts`. |
-| 3 | Minor | The dynamic-loading ban could be bypassed by `declare function require(...)` in a `.ts` file. | `dynamicReference()` in `graph.ts` treats any declaration without a runtime value as the global loader. Covered by `tests/realms.test.ts`. |
+| 3 | Minor | The dynamic-loading ban could be bypassed by `declare function require(...)` in a `.ts` file. | `dynamicReference()` in `syntax.ts` treats any declaration without a runtime value as the global loader. Covered by `tests/realms.test.ts`. |
 | 4 | Minor | Git fetch had no timeout, so a stalled remote could hang the build. | `git()` in `git.ts` sets a timeout (`WELD_GIT_TIMEOUT`, default 120 s) and a 64 MiB buffer. |
 | 5 | Minor | Git extraction accepted Windows reserved device names, trailing dots/spaces and case-insensitive collisions. | `unsafeSegment()` and the Windows collision check in `git.ts`. Covered by `tests/deps.test.ts`. |
 | 6 | Minor | `concommand.Remove` on cleanup could remove another addon's command. | Documented as a global namespace residual risk; command collisions are reported at startup. |

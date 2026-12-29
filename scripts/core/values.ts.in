@@ -1,0 +1,179 @@
+/// <reference path="./native.d.ts" />
+
+export interface GameColor {
+  r: number
+  g: number
+  b: number
+  a: number
+  /**
+   * Returns hue, saturation and brightness as three Lua return values.
+   * Destructure the result (`const [h, s, v] = color.ToHSV()`); it is a
+   * multi-return, not an array and not a property-style getter.
+   */
+  ToHSV(): [number, number, number] & { readonly __tstlMultiReturn: unknown }
+}
+
+// A GMod getter can be read as a property or called as a method. Both forms
+// lower to the native colon call (player.Nick -> player:Nick(), player.Nick()
+// -> player:Nick()). The hidden __weld_* methods carry the native name for
+// TypeScriptToLua via @customName; the compiler rewrites property reads to them.
+export type Accessor<T> = T & (() => T)
+
+export interface MaterialHandle {
+  readonly GetName: Accessor<string>
+  readonly IsError: Accessor<boolean>
+  GetColor(x: number, y: number): GameColor
+  GetFloat(materialFloat: string): number
+  GetInt(materialInt: string): number
+  readonly GetKeyValues: Accessor<LuaTable>
+  GetMatrix(materialMatrix: string): VMatrix
+  readonly GetShader: Accessor<string>
+  GetString(materialString: string): string
+  GetTexture(param: string): ITexture
+  GetVector(materialVector: string): Vector
+  GetVector4D(name: string): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  GetVectorLinear(materialVector: string): Vector
+  readonly Height: Accessor<number>
+  Recompute(): void
+  SetFloat(materialFloat: string, float: number): void
+  SetInt(materialInt: string, int: number): void
+  SetMatrix(materialMatrix: string, matrix: VMatrix): void
+  SetString(materialString: string, string: string): void
+  SetTexture(materialTexture: string, texture: ITexture | string): void
+  SetUndefined(materialValueName: string): void
+  SetVector(MaterialVector: string, vec: Vector): void
+  SetVector4D(name: string, x: number, y: number, z: number, w: number): void
+  readonly Width: Accessor<number>
+}
+/** Transformation matrix used by Entity.GetBoneMatrix and rendering APIs. */
+export interface VMatrix {
+  readonly GetTranslation: Accessor<Vector>
+  readonly GetAngles: Accessor<Angle>
+  readonly IsIdentity: Accessor<boolean>
+  readonly GetInverse: Accessor<VMatrix | undefined>
+  /** Read a 1-based row/column element of the 4x4 matrix. */
+  GetField(row: number, column: number): number
+  SetTranslation(translation: Vector): void
+  Add(input: VMatrix): void
+  readonly GetForward: Accessor<Vector>
+  readonly GetInverseTR: Accessor<VMatrix>
+  readonly GetRight: Accessor<Vector>
+  readonly GetScale: Accessor<Vector>
+  readonly GetTransposed: Accessor<VMatrix>
+  readonly GetUp: Accessor<Vector>
+  Identity(): void
+  readonly Invert: Accessor<boolean>
+  InvertTR(): void
+  readonly IsRotationMatrix: Accessor<boolean>
+  readonly IsZero: Accessor<boolean>
+  Mul(input: VMatrix): void
+  Rotate(rotation: Angle): void
+  Scale(scale: Vector): void
+  ScaleTranslation(scale: number): void
+  Set(src: VMatrix): void
+  SetAngles(angle: Angle): void
+  SetField(row: number, column: number, value: number): void
+  SetForward(forward: Vector): void
+  SetRight(right: Vector): void
+  SetScale(scale: Vector): void
+  SetUnpacked(
+    e11: number,
+    e12: number,
+    e13: number,
+    e14: number,
+    e21: number,
+    e22: number,
+    e23: number,
+    e24: number,
+    e31: number,
+    e32: number,
+    e33: number,
+    e34: number,
+    e41: number,
+    e42: number,
+    e43: number,
+    e44: number,
+  ): void
+  SetUp(up: Vector): void
+  Sub(input: VMatrix): void
+  readonly ToTable: Accessor<LuaTable>
+  Translate(translation: Vector): void
+  Unpack(): [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ] & { readonly __tstlMultiReturn: unknown }
+  Zero(): void
+}
+export interface Vector {
+  x: number
+  y: number
+  z: number
+  Distance(other: Vector): number
+  /** Dot product. Non-deprecated replacement for DotProduct. */
+  Dot(otherVector: Vector): number
+  /** @deprecated Use Dot. */
+  DotProduct(otherVector: Vector): number
+  Cross(otherVector: Vector): Vector
+  /** Converts normalized RGB components (0–1) into a color. */
+  ToColor(): GameColor
+  /** Mutates this vector in place. */
+  Add(vector: Vector): void
+  /** Mutates this vector in place. */
+  Sub(vector: Vector): void
+  /** Mutates this vector in place. Accepts a scalar, another vector or a matrix. */
+  Mul(multiplier: number | Vector | VMatrix): void
+  /** Mutates this vector in place. */
+  Div(divisor: number): void
+  /** Normalizes this vector in place; use GetNormalized for a new vector. */
+  Normalize(): void
+  /** Sets all components to zero in place. */
+  Zero(): void
+  readonly Length: Accessor<number>
+  readonly LengthSqr: Accessor<number>
+  readonly Length2D: Accessor<number>
+  readonly Length2DSqr: Accessor<number>
+  readonly IsZero: Accessor<boolean>
+  readonly GetNormalized: Accessor<Vector>
+  readonly Angle: Accessor<Angle>
+  DistToSqr(otherVector: Vector): number
+  AngleEx(up: Vector): Angle
+}
+export interface Angle {
+  p: number
+  y: number
+  r: number
+  /** Mutates this angle in place. */
+  Add(angle: Angle): void
+  /** Mutates this angle in place. */
+  Sub(angle: Angle): void
+  /** Mutates this angle in place. */
+  Mul(scalar: number): void
+  /** Mutates this angle in place. */
+  Div(scalar: number): void
+  /** Normalizes this angle in place. */
+  Normalize(): void
+  /** Sets all fields to zero in place. */
+  Zero(): void
+  /** Rotates this angle in place around the given axis. */
+  RotateAroundAxis(axis: Vector, rotation: number): void
+  /** Snaps one component in place and returns this angle. */
+  SnapTo(axis: "p" | "pitch" | "y" | "yaw" | "r" | "roll", degrees: number): Angle
+  readonly IsZero: Accessor<boolean>
+  readonly Forward: Accessor<Vector>
+  readonly Right: Accessor<Vector>
+  readonly Up: Accessor<Vector>
+}

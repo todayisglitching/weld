@@ -2,9 +2,9 @@
 
 > Start with [HUD and Derma](../website/ui.md), which embeds the actual example sources. This reference covers the drawing helpers, coordinate systems, UI state and 3D2D contracts.
 
-Use `@weld/drawing` in client code. [Modern HUD](../examples/modern-hud/src/index.ts) shows the 1.2 HUD API end to end. The older `Draw`/`Screen` helpers remain available and are described below.
+Use `weld add weld-drawing` for `@weld/drawing`, `weld add weld-core` for managed classes and `weld add weld-ui` for Derma or 3D2D. Keep drawing code in the client realm. [Modern HUD](../examples/modern-hud/src/index.ts) shows the Weld 2.0 HUD API end to end. The older `Draw`/`Screen` helpers remain available and are described below.
 
-## HUD API (1.2)
+## HUD API
 
 <!-- weld-check -->
 ```ts
@@ -40,7 +40,7 @@ export class Vitals {
 
 `@HudPaint` also works on an addon class that uses `@HideHud`; both are emitted through the normal per-addon registration and cleanup path. The compiler removes the HUD runtime when an addon has no HUD decorators. An addon that imports `@weld/ui` or uses `@Surface3D` gets the same `Ui` runtime; surface paint methods switch the context to surface pixels (scale 1) for the duration of the generated 3D2D callback.
 
-Derma, `@Panel` and class-level `@Surface3D` live in `@weld/ui`; see [bindings.md](bindings.md#derma-and-ui-12). Manual client checks for UI are in [limitations.md](limitations.md).
+Derma, `@Panel` and class-level `@Surface3D` live in `@weld/ui`; see [bindings.md](bindings.md#derma-and-ui). Manual client checks for UI are in [limitations.md](limitations.md).
 
 ## Legacy `Draw` / `Screen` helpers
 
@@ -88,7 +88,7 @@ Cache measurements and anchor positions in layout code. Recompute on `OnScreenSi
 
 ## In-game check
 
-Build from the repository root with `pnpm examples`. Install the resulting `examples/modern-hud/dist/modern-hud` folder under `garrysmod/addons` and start a fresh Sandbox game. Check full health, low health, armor, weapon changes, empty clips, death, respawn and a resolution change. The lower-left panel displays health and armor. The right panel appears for a valid weapon. A clipless weapon uses reserve ammo when available. Remove the corresponding names from `@HideHud(...)` to keep the corresponding default HUD elements. The hook returns `false` only for replaced elements while alive. Other HUD addons may independently intervene in [HUDShouldDraw](https://wiki.facepunch.com/gmod/GM:HUDShouldDraw).
+Build from the repository root with `weld build --release --locked --offline`. Install the resulting `examples/modern-hud/dist/modern-hud` folder under `garrysmod/addons` and start a fresh Sandbox game. Check full health, low health, armor, weapon changes, empty clips, death, respawn and a resolution change. The lower-left panel displays health and armor. The right panel appears for a valid weapon. A clipless weapon uses reserve ammo when available. Remove the corresponding names from `@HideHud(...)` to keep the corresponding default HUD elements. The hook returns `false` only for replaced elements while alive. Other HUD addons may independently intervene in [HUDShouldDraw](https://wiki.facepunch.com/gmod/GM:HUDShouldDraw).
 
 ## Scaling and reusing Derma windows
 

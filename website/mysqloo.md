@@ -32,11 +32,11 @@ Never send a driver or credentials to clients.
 
 ## Read-only probe
 
-From the repository root, after installing Weld dependencies:
+Run these commands from the repository root.
 
 ```sh
 cd libraries/examples/mysql-probe
-node ../../../bin/weld.mjs build --release --offline --locked
+weld build --release --offline --locked
 ```
 
 Copy `dist/mysql-probe` into `garrysmod/addons/`. Create

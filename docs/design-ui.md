@@ -2,14 +2,10 @@
 
 > Start with the [interactive UI guide](../website/ui.md), then look at this design reference for the detailed API and lifecycle choices. Runtime tests and mock measurements are not visual performance claims.
 
-Status: **approved** (2026-12-26) and **implemented in the working tree**
-(unreleased). The open questions in §14 are resolved by the approved decisions
-in §15. Interaction and SENT-method surfaces are deferred as recorded in §15.
-Items marked **[verify]** depend on engine behaviour that must be confirmed on
-a real client before the UI feature can be called verified; the server
-acceptance stand has no renderer and cannot validate them. The manual client
-checklist is §16. This document intentionally contains no schedule or version
-numbers.
+Weld 2.0 includes HUD drawing, Derma controls and class-level 3D2D
+surfaces. `surfaceHit` supports client-side picking on fixed planes.
+SENT-method surfaces and automatic interaction events remain outside this
+API. Items marked **[verify]** need real client testing. See §16.
 
 ## 1. Problem
 
@@ -55,7 +51,7 @@ Non-goals:
    into direct `surface.*`/`vgui.*` calls is expanded. Runtime helpers exist
    only where state is genuinely needed (scale, font cache, panel registry).
 2. **Same machinery as hooks.** New decorators generate registrations through
-   the existing `registration.ts` path and the existing per-addon cleanup list.
+   `ui-registration.ts` and the existing per-addon cleanup list.
 3. **Literal-only compile-time inputs.** Like `@Hook` event names, decorator
    arguments that drive code generation must be literals; a non-literal value
    is a diagnostic, not a silent fallback.
@@ -237,7 +233,7 @@ Unknown names are a compile error.
 If the class also declares its own `@Hook("HUDShouldDraw")`, the compiler
 reports **E-UI-HUDSHOULDDRAW-DUP** rather than merging them.
 
-### 6.3 Modern HUD after the change (target shape)
+### 6.3 Modern HUD example
 
 ```ts
 @Client()
@@ -440,42 +436,21 @@ exact rotations and handedness on a real client.
 
 ### 8.3 Entity surfaces
 
-For scripted entities (SENT), a method is decorated instead of a class:
+The decorator applies to classes. Weld does not wrap SENT draw methods.
+For an entity-specific draw path, use the native drawing API in client code.
 
-```ts
-@Surface3D({ pixels: [256, 128], width: 24, offset: [0, 0, 12], angle: [0, 90, 90], maxDistance: 400 })
-paintDisplay(ui: Ui) { ... }
-```
+### 8.4 Fixed-plane interaction
 
-The compiler generates the call from the entity's draw path (`ENT:Draw` /
-`ENT:DrawTranslucent` as appropriate) using the entity's position and angle plus
-the constant `offset` / `angle`. This section depends on the SENT design
-(see `design-sent-swep.md` when it exists) and must be designed together with it.
+Import `surfaceHit` and `type SurfacePlane` from `@weld/ui`. Pass the same
+origin, angles, world width and pixel dimensions as the rendered sign, plus
+a positive reach. `surfaceHit(plane, eye, aim)` returns `{ x, y, distance }`
+on a front-facing hit within reach and inside the rectangle. A miss returns
+`undefined`. Pixel coordinates exclude the right and bottom edges.
 
-### 8.4 Interaction
-
-Interactive 3D2D (buttons on a screen) needs a cursor in surface pixels.
-
-```ts
-paint(ui: Ui) {
-  if (ui.hover(20, 20, 160, 48)) ui.box(20, 20, 160, 48, HOT)
-  if (ui.pressed()) this.onClick()
-}
-```
-
-- `ui.hover(x, y, w, h)` and `ui.cursorX/Y` are valid only inside `@Surface3D`
-  paint methods and are type errors elsewhere.
-- The cursor is derived from the player's aim ray intersected with the surface
-  plane, converted to surface pixels. The runtime computes it **lazily, only if
-  the paint method references `hover`/`cursorX`/`cursorY`/`pressed`** (decided
-  at compile time by scanning the method).
-- `ui.pressed()` is true on the frame the use/primary key goes down
-  while the cursor is inside the surface bounds. The key is chosen by the
-  surface option `interact: "use" | "primary"`. **[verify]** which engine hook or
-  key query gives reliable edge detection for each key, and how
-  `IN_USE` interacts with entities that also handle `Use`.
-- Server-authoritative actions still go through the typed network layer; this
-  design adds no client-trust shortcut.
+The helper performs geometry only. It does not dispatch hover or click
+events. The `weld_sign_use` example opens local UI. For gameplay actions
+the server must independently check the player, distance, obstruction and
+permissions. See [the example](../examples/derma-panel/src/index.ts).
 
 ### 8.5 Not covered
 
@@ -513,19 +488,16 @@ Warnings are advisory unless the project enables `warnings-as-errors`.
   addon does not pull `Draw`/`Screen`; `Screen` remains a class and its
   `width`/`height` use a Lua metatable instead of accessors, avoiding the TSTL
   descriptor lualib.
-- A new module (`@weld/ui`) holds Derma classes, `@Panel`, `Ui.create/open`
+- `@weld/ui` holds Derma classes, `@Panel`, `Ui.create/open`
   and `@Surface3D`. Its files are split by control (`runtime.ts`,
   `panel-base.ts`, `decorators.ts`, one file per D-panel class) behind a
   public barrel; only used controls are staged. Splitting avoids pulling Derma
   typings and runtime into HUD-only addons and keeps unused controls out of
   Derma bundles.
-- All new decorators are compile-time only: the runtime never reads decorator
-  metadata. They must be added to the compiler's accepted decorator list
-  (currently only Weld decorators are accepted).
-- Runtime sections (`UiRuntime`, `PanelRegistry`, `Surface3DRuntime`) are
-  designed as independent sections, each included only when referenced from
-  the realm's code; the current implementation shares the `Ui` runtime in
-  `@weld/drawing` (see section 12).
+- `realms.ts` recognizes SDK decorators by symbol. `ui-analysis.ts` validates
+  class metadata. `ui-lowering.ts` lowers panel calls and hoists colors.
+  `ui-registration.ts` emits registration and cleanup. `sdk-usage.ts` tracks
+  value use so unused controls can stay out of the bundle.
 
 ## 11. Compatibility
 
@@ -587,34 +559,16 @@ automatic server acceptance run**. The strategy is therefore:
    open, 3D2D orientation/blur and error recovery are not verified by this
    checkout.
 
-## 14. Open questions
+## 14. Validation still needed
 
-1. **Panel class lowering.** How exactly should the compiler bypass TSTL's class
-   emit for `@Panel` classes while still letting TypeScript check `this` and
-   `super`? Options: emit the class normally and copy methods into a table;
-   transform the class to an object literal in the staged graph. Needs a small
-   spike before committing to either.
-2. **Property decorators.** `@Font` introduces the first field decorator;
-   confirm no conflict with parameter-property DI handling.
-3. **`Ui` as parameter vs global.** Passing `ui` into paint methods is explicit
-   and typed; a module-global `Ui` is shorter. The design chooses the
-   parameter so that 3D2D can swap the unit scale without hidden state.
-4. **Reference resolution.** 1920×1080 matches current `Screen.scale`
-   defaults; ultrawide handling (scale by height only?) is undecided.
-5. **Which Derma panels** belong in the first typed set and whether their
-   setter/callback tables are generated from the GMod Wiki or curated by hand.
-6. **Interaction input.** Which key/hook model gives reliable press detection
-   for 3D2D surfaces without conflicting with `Use` handling (**[verify]**).
-7. **3D2D inside `ENT:Draw`.** The exact draw hook and translucency rules for
-   entity surfaces depend on the SENT design.
-8. **Hot-reload of fonts.** Fonts cannot be freed; decide whether re-including
-   an addon reuses or re-creates them (current `Draw.font` cache behaviour is
-   the reference).
+The automated suite exercises generated Lua against mocks. Verify font
+lifetime, engine focus, clipping, render-state recovery and actual pointer
+input on the target client. See the checklist in §16.
 
-## 15. Approved decisions (2026-12-26)
+## 15. Design decisions
 
 These decisions close the open questions in §14. They are the contract for the
-1.2 implementation.
+original UI implementation.
 
 1. **Panel class lowering.** Emit-and-copy: @Panel classes remain ordinary
    TypeScript classes for type checking, and the generated registration copies
@@ -650,16 +604,9 @@ These decisions close the open questions in §14. They are the contract for the
    `DImage` and `DProgress`, on top of the 1.1 `Panel`/`DFrame`/`DLabel`/
    `DButton`/`DPanel` controls. Other Derma classes remain reachable through
    declaration merging and `Ui.createRaw`.
-6. **Interaction input.** `hover`/`pressed`/`cursorX`/`cursorY` are not
-   released until the input model is verified on a real client. The first
-   1.2 surface implementation provides class-level drawing, distance culling,
-   orientation, balanced `Start3D2D`/`End3D2D` and development and release error recovery; the
-   interactive fields stay on the manual client checklist rather than
-   shipping an unverified input binding.
-7. **Entity surfaces.** Class-level `@Surface3D` is implemented first.
-   SENT-method surfaces wait until the SENT draw-path and translucency rules
-   are confirmed by the manual client checklist; the method decorator is not
-   advertised as stable until then.
+6. **Interaction input.** Use explicit fixed-plane picking as described in
+   §8.4. No automatic `hover`, `pressed` or cursor state is supplied.
+7. **Entity surfaces.** Only class-level surfaces are supported.
 8. **Fonts.** The shared font cache is keyed by `family|px|weight` and is
    shared across Weld addons in the Lua state; fonts are never freed by the
    engine. Re-including an addon reuses the cache. `@Font` fields are
@@ -667,7 +614,7 @@ These decisions close the open questions in §14. They are the contract for the
    guard is a warning (`W-FONT-COUNT`) when an addon exceeds the initial
    target of 24 distinct fonts.
 
-## 16. Manual client checklist (from §14 [verify] items)
+## 16. Manual client checklist
 
 The project owner reported a successful live client session. No per-item
 results or build identifier were recorded, so the boxes below track separate
@@ -690,7 +637,6 @@ change. These checks are required before calling UI verified in docs:
 - [ ] 3D2D: sign at several distances/angles, billboard orientation, scale and
       blur, balanced `Start3D2D`/`End3D2D`, development and release error recovery inside `paint`,
       and `ignoreZ` restore.
-- [ ] Interaction (`hover`/`pressed`/cursor) after its input model is
-      verified; until then it remains unimplemented.
+- [ ] Run `weld_sign_use` at the center, edges, back and beyond reach of the sign.
 - [ ] Coexistence with another HUD addon and with the existing `Draw`/`Screen`
       helpers.

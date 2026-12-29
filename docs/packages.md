@@ -2,8 +2,9 @@
 
 > The [package walkthrough](../website/packages.md) explains when to choose a library or plugin and how to reproduce a locked build. This reference describes the complete manifest and resolver contract.
 
-Weld uses TOML manifests and a JSON lockfile. Start from the Weld checkout
-with the CLI installed on `PATH`. The two example packages below already exist.
+Weld uses TOML manifests and a JSON lockfile. Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) with
+`npm install -g weld-gmod`. Run the following example from the root of the
+Weld repository, which contains both sample packages.
 
 ```sh
 cd examples/welcome
@@ -43,6 +44,7 @@ shared-library = { path = "../shared-library", version = "^0.1" }
 [build]
 target = "gmod"
 out-dir = "dist"
+sdk-dependencies = "explicit"
 ```
 
 - Names start with a lowercase ASCII letter and contain up to 63 lowercase
@@ -53,12 +55,17 @@ out-dir = "dist"
   `src/index.ts` and must exist inside the package. Output defaults to
   `dist` within the package. Set `[dev]` and `addons-dir` to opt into deployment
   as explained in the [CLI guide](cli.md).
+- New manifests use `sdk-dependencies = "explicit"` in `[build]`. Declare each
+  imported SDK directly in the package that uses it. Older manifests without
+  this field keep legacy import resolution. A bare addon needs no SDK entry.
+  `weld-config` provides server settings and `weld-i18n` provides shared
+  localization. Import them as `@weld/config` and `@weld/i18n`.
 - SDK dependencies such as `weld-core`, `weld-drawing`, `weld-network`,
   `weld-ui` and `weld-store` resolve to Weld's bundled SDK. Import them through
   `@weld/core`, `@weld/drawing`, `@weld/network`, `@weld/ui` and `@weld/store`.
   The drawing, UI and store modules remain bundled with Weld, not downloaded
   from a registry. Store is server-only and needs `sql.QueryTyped` from GMod
-  2025.05.29+; see [storage](storage.md). There is no public package registry.
+  2025.05.29+; see [storage](storage.md). There is no public registry for addon dependencies.
 - The Weld product version and the bundled SDK dependency contract are
   independent. Weld 2.0.0 resolves `weld-core = "0.1"` (satisfied by
   SDK 0.1.0), so manifest entries do not need to change for a 2.0 upgrade.

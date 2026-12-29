@@ -1,0 +1,41 @@
+/**
+ * Handle returned by file.Open (wiki type file_class). All methods are shared
+ * (client and server); the menu realm is not modeled.
+ * https://wiki.facepunch.com/gmod/file_class
+ */
+export interface File {
+  Close(): void
+  EndOfFile(): boolean
+  Flush(): void
+  Read(length?: number): string
+  ReadBool(): boolean
+  ReadByte(): number
+  ReadDouble(): number
+  ReadFloat(): number
+  ReadLine(): string
+  ReadLong(): number
+  ReadShort(): number
+  ReadUInt64(): string
+  ReadULong(): number
+  ReadUShort(): number
+  Seek(pos: number): void
+  Size(): number
+  Skip(amount: number): number
+  Tell(): number
+  Write(data: string): void
+  WriteBool(value: boolean): void
+  WriteByte(value: number): void
+  WriteDouble(value: number): void
+  WriteFloat(value: number): void
+  WriteLong(value: number): void
+  WriteShort(value: number): void
+  WriteUInt64(value: string): void
+  WriteULong(value: number): void
+  WriteUShort(value: number): void
+}
+
+/**
+ * Opaque pixel-visibility handle returned by util.GetPixelVisibleHandle and
+ * passed to util.PixelVisible.
+ */
+export interface PixelVisHandle {}

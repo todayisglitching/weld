@@ -26,11 +26,11 @@
    Иначе скопируйте `libraries/cami/runtime/weld-cami` в `garrysmod/addons/`.
    В комплект входит [оригинальный Lua-файл](https://github.com/glua/CAMI/blob/e456f3b4911ef049d2d056c39bab9cec4d65a5ca/lua/autorun/sh_cami.lua)
    с лицензией MIT.
-2. Установите зависимости Weld и соберите пример из корня репозитория.
+2. Соберите пример из корня репозитория.
 
 ```sh
 cd libraries/examples/cami-probe
-node ../../../bin/weld.mjs build --release --locked --offline
+weld build --release --locked --offline
 ```
 
 3. Скопируйте `dist/cami-probe` в `garrysmod/addons/`. Запустите сервер и

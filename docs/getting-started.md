@@ -1,10 +1,14 @@
 # Getting started
 
 This walkthrough creates a TypeScript addon, adds a library dependency, builds
-a release addon and installs it into Garry's Mod. The commands assume that
-`weld` is on `PATH` (see [README](../README.md#install-from-a-checkout)) and
-that you are using a shell that understands the shown quoting; the commands are
-also valid in fish. On Windows use PowerShell equivalents for file paths.
+a release addon and installs it into Garry's Mod.
+
+Install [weld-gmod](https://www.npmjs.com/package/weld-gmod) with Node.js 22.18+ and npm.
+
+```sh
+npm install -g weld-gmod
+weld --version
+```
 
 ## 1. Check the environment
 
@@ -13,7 +17,7 @@ weld doctor
 ```
 
 `weld doctor` reports the Node.js version, Git, a Lua 5.1-compatible
-interpreter, the SDK packages and, inside a project, the entry file and the
+interpreter, the compiler dependencies and, inside a project, the entry file and the
 configured addons directory. Each failed check prints a concrete fix and makes
 the command exit with status 1.
 
@@ -48,6 +52,7 @@ A newly created project contains:
 | `Weld.toml` | The single source of truth for package metadata, dependencies, build and deployment |
 | `src/index.ts` | Entry module with ordinary native TypeScript by default; `--sdk` selects a typed server-hook template |
 | `tsconfig.json` | Generated TypeScript/LSP configuration. Do not edit it; `weld` regenerates it after dependency changes |
+| `.vscode/tasks.json` | VS Code build, dev, check and test tasks |
 | `.zed/settings.json`, `.zed/tasks.json` | Zed language server and task configuration |
 | `.gitignore` | Ignores `dist/`, `.weld/` and the generated `tsconfig.json` |
 | `dist/` | Build output, created by `weld build` |
@@ -205,6 +210,15 @@ resolver, caches, workspace behaviour and conflict rules are documented in
 
 ## 5. Client, server and the network
 
+For the managed examples below, declare the SDKs you import. Skip any
+dependencies already present in `Weld.toml`.
+
+```sh
+weld add weld-core
+weld add weld-drawing
+weld add weld-network
+```
+
 Put files under `src/client/`, `src/server/` or `src/shared/`, or use the
 `.client.ts`, `.server.ts` and `.shared.ts` suffixes. A shared source file can
 contain a class with realm-specific methods:
@@ -316,7 +330,7 @@ map change or restart, and material/model/audio caches are not flushed by
 Weld. Do not rely on replacing a running gameplay addon in place. See
 [limitations.md](limitations.md).
 
-## 7. Open the project in Zed
+## 7. Open the project in Zed or VS Code
 
 ```sh
 zed .
@@ -326,9 +340,8 @@ Zed uses vtsls for TypeScript. The generated `tsconfig.json` includes the
 entry, the Weld bindings and every reachable path/Git dependency. No manual
 path mapping or package installation is required. The `.zed/tasks.json` tasks
 run `weld build`, `weld dev`, `weld check` and `weld test` with
-`$ZED_WORKTREE_ROOT` as the working directory. Zed's Prettier integration is
-the formatter for TypeScript files. VS Code works with the same generated
-`tsconfig.json`; no VS Code-specific files are required.
+`$ZED_WORKTREE_ROOT` as the working directory. VS Code uses the same generated
+`tsconfig.json`. Run the matching Weld tasks from the task picker.
 
 The generated `tsconfig.json` points at the SDK files of the Weld installation
 that generated it. If Weld is moved, run `weld install` (or any command that
@@ -347,11 +360,6 @@ local root = assert(os.getenv("WELD_OUTPUT"))
 assert(io.open(root .. "/addon.json"))
 assert(io.open(root .. "/lua/weld_my-addon/client.lua"))
 ```
-
-The repository tests additionally use Node's test runner for compiler,
-resolver, runtime and mock-engine integration tests. Run them with `pnpm test`
-from the Weld checkout. The mock-engine tests call the generated GLua through
-a small emulation of the GMod API; they do not replace an in-game check.
 
 ## 9. Assets and gamemodes
 
@@ -375,8 +383,8 @@ gamemode base and metadata restrictions.
 
 ## Troubleshooting
 
-- **`weld: Missing TypeScriptToLua`** — run `pnpm install` in the Weld
-  checkout. The released addon has no such dependency.
+- **`weld: Missing TypeScriptToLua`** — reinstall the CLI with
+  `npm install -g weld-gmod@latest`. The released addon has no such dependency.
 - **TypeScript errors with file, line and column** — fix the reported source
   location. Errors in generated files are mapped back to the TypeScript module.
 - **A realm error** — a runtime import crosses `client`/`server`. Use a

@@ -1,0 +1,278 @@
+// Returning a value from a GMod hook short-circuits the hook chain.
+// Strict void|undefined disallows accidental return of a game object.
+type Passive = void | undefined
+/**
+ * A tuple of return values for a GMod hook whose engine signature has more
+ * than one return value. Build it with `multi(...)`; Weld registers a wrapper
+ * that unpacks it into separate Lua return values. It is not a Lua table in
+ * the engine ABI.
+ */
+export type HookMultiReturn<T extends unknown[]> = T & { readonly __weldMultiReturn: number }
+/**
+ * Returns multiple values from a multi-return GM hook handler:
+ * `return multi(activity, sequence)`. Returning nothing remains passive.
+ */
+export function multi<T extends unknown[]>(...values: T): HookMultiReturn<T> {
+  const result = values as HookMultiReturn<T>
+  const marker = result as { __weldMultiReturn: number }
+  marker.__weldMultiReturn = values.length
+  return result
+}
+/** Plain Lua table with unmodelled structure. */
+export type LuaTable = Record<string, unknown>
+
+/** Camera data accepted/returned by CalcView and CalcVehicleView. */
+export interface CamData {
+  origin: Vector
+  angles: Angle
+  fov: number
+  znear?: number
+  zfar?: number
+  drawviewer?: boolean
+  ortho?: { left: number; right: number; top: number; bottom: number }
+}
+
+/** Trace result table returned by util.TraceLine/ util.TraceHull. */
+export interface TraceResult {
+  Entity: Entity
+  Fraction: number
+  FractionLeftSolid: number
+  Hit: boolean
+  HitBox: number
+  HitGroup: number
+  HitNoDraw: boolean
+  HitNonWorld: boolean
+  HitNormal: Vector
+  HitPos: Vector
+  HitSky: boolean
+  HitTexture: string
+  HitWorld: boolean
+  MatType: number
+  Normal: Vector
+  PhysicsBone: number
+  StartPos: Vector
+  SurfaceProps: number
+  StartSolid: boolean
+  AllSolid: boolean
+  SurfaceFlags: number
+  DispFlags: number
+  Contents: number
+  HitBoxBone: number
+}
+
+export type FileSearchPath = "GAME" | "DATA" | "MOD"
+export type FileSort = "nameasc" | "namedesc" | "dateasc" | "datedesc"
+
+export interface ConVar {
+  GetName(): string
+  GetString(): string
+  GetInt(): number
+  GetFloat(): number
+  GetBool(): boolean
+  GetDefault(): string
+  GetMin(): number
+  GetMax(): number
+  GetHelpText(): string
+  GetFlags(): number
+  SetString(value: string): void
+  SetInt(value: number): void
+  SetFloat(value: number): void
+  SetBool(value: boolean): void
+}
+
+/** Input for util.TraceLine, util.TraceHull and their entity variants. */
+export interface TraceInput {
+  start: Vector
+  endpos: Vector
+  mask?: number
+  filter?: Entity | Player | Entity[]
+  collisiongroup?: number
+  ignoreworld?: boolean
+  output?: TraceResult
+}
+
+/** Hull trace input; also used by util.TraceEntityHull. */
+export interface HullTraceInput extends TraceInput {
+  mins: Vector
+  maxs: Vector
+}
+
+/** Entry for sound.Add (the table form the engine expects). */
+export interface SoundInfo {
+  name: string
+  sound: string | string[]
+  channel?: number
+  level?: number
+  volume?: number | number[]
+  pitch?: number | number[]
+  pitchstart?: number
+  pitchend?: number
+}
+
+/** A streaming sound returned by sound.PlayFile (client-only). */
+export interface SoundChannel {
+  IsValid(): boolean
+  IsPlaying(): boolean
+  Play(): void
+  Stop(): void
+  Pause(): void
+  SetVolume(volume: number): void
+  GetVolume(): number
+  SetTime(time: number): void
+  GetTime(): number
+  GetLength(): number
+  SetPos(position: Vector, direction?: Vector): void
+  GetPos(): Vector
+  SetPitch(pitch: number): void
+  GetPitch(): number
+  EnableLooping(enable: boolean): void
+  Set3DFadeDistance(min: number, max: number): void
+}
+
+export interface BulletCallbackResult {
+  effects?: boolean
+  damage?: boolean
+}
+/** Bullet data passed to EntityFireBullets. */
+export interface Bullet {
+  Attacker: Entity
+  Inflictor?: Entity
+  Callback?: (
+    this: void,
+    attacker: Entity,
+    tr: TraceResult,
+    dmgInfo: CTakeDamageInfo,
+  ) => BulletCallbackResult | undefined
+  Damage: number
+  Force: number
+  Distance: number
+  HullSize: number
+  Num: number
+  Tracer: number
+  TracerName: string
+  AmmoType: string
+  Dir: Vector
+  Spread: Vector
+  Src: Vector
+  IgnoreEntity?: Entity
+}
+/** Fired bullet data passed to PostEntityFireBullets. */
+export interface FiredBullet {
+  AmmoType: string
+  Attacker: Entity
+  Damage: number
+  Force: number
+  Tracer: number
+  Trace: TraceResult
+}
+/** Sound data passed to EntityEmitSound. */
+export interface EmitSoundInfo {
+  SoundName: string
+  OriginalSoundName: string
+  SoundTime: number
+  DSP: number
+  SoundLevel: number
+  Pitch: number
+  Flags: number
+  Channel: number
+  Volume: number
+  Entity: Entity
+  Pos: Vector
+}
+export interface CTakeDamageInfo {
+  GetDamage(): number
+  SetDamage(damage: number): void
+  GetAttacker(): Entity
+  GetInflictor(): Entity
+  GetAmmoType(): number
+  SetAmmoType(ammoType: number): void
+  ScaleDamage(scale: number): void
+  IsExplosionDamage(): boolean
+  IsBulletDamage(): boolean
+  GetDamageType(): number
+  SetDamageType(type: number): void
+  IsDamageType(dmgType: number): boolean
+  readonly GetDamageCustom: Accessor<number>
+  SetDamageCustom(DamageType: number): void
+  readonly GetDamageForce: Accessor<Vector>
+  SetDamageForce(force: Vector): void
+  readonly GetDamagePosition: Accessor<Vector>
+  SetDamagePosition(pos: Vector): void
+  readonly GetReportedPosition: Accessor<Vector>
+  SetReportedPosition(pos: Vector): void
+  readonly GetMaxDamage: Accessor<number>
+  SetMaxDamage(maxDamage: number): void
+  readonly GetWeapon: Accessor<Entity>
+  SetWeapon(weapon: Entity): void
+  readonly IsFallDamage: Accessor<boolean>
+}
+export interface CUserCmd {
+  GetButtons(): number
+  SetButtons(buttons: number): void
+  GetViewAngles(): Angle
+  SetViewAngles(viewAngle: Angle): void
+  GetForwardMove(): number
+  SetForwardMove(speed: number): void
+  GetSideMove(): number
+  SetSideMove(speed: number): void
+  GetUpMove(): number
+  SetUpMove(speed: number): void
+  GetImpulse(): number
+  SetImpulse(impulse: number): void
+  IsForced(): boolean
+  ClearMovement(): void
+  readonly GetMouseX: Accessor<number>
+  SetMouseX(speed: number): void
+  readonly GetMouseY: Accessor<number>
+  SetMouseY(speed: number): void
+}
+export interface CMoveData {
+  GetForwardSpeed(): number
+  SetForwardSpeed(speed: number): void
+  GetSideSpeed(): number
+  SetSideSpeed(speed: number): void
+  GetUpSpeed(): number
+  SetUpSpeed(speed: number): void
+  GetMaxSpeed(): number
+  SetMaxSpeed(maxSpeed: number): void
+  GetVelocity(): Vector
+  SetVelocity(velocity: Vector): void
+  GetOrigin(): Vector
+  SetOrigin(pos: Vector): void
+  GetAngles(): Angle
+  SetAngles(ang: Angle): void
+  readonly GetOldAngles: Accessor<Angle>
+  SetOldAngles(aimAng: Angle): void
+  readonly GetButtons: Accessor<number>
+  SetButtons(buttons: number): void
+  readonly GetMoveAngles: Accessor<Angle>
+  SetMoveAngles(dir: Angle): void
+}
+
+export interface CRecipientFilter {
+  AddPlayer(Player: Player): void
+  AddAllPlayers(): void
+  RemovePlayer(Player: Player): void
+  GetPlayers(): Player[]
+  /** @server */
+  AddPAS(pos: Vector): void
+  /** @server */
+  AddPVS(Position: Vector): void
+  /** @server */
+  AddPlayers(input: CRecipientFilter | Player[]): void
+  /** @server */
+  RemoveAllPlayers(): void
+  /** @server */
+  readonly GetCount: Accessor<number>
+}
+
+/** Engine panel table for vgui.Register. Use the exact engine method names. */
+export interface PanelDefinition<P extends Panel = Panel> {
+  Init?(this: P): void
+  Paint?(this: P, width: number, height: number): void
+  PerformLayout?(this: P, width: number, height: number): void
+  Think?(this: P): void
+  OnRemove?(this: P): void
+  [name: string]: unknown
+  PaintOver?(this: P, width: number, height: number): void
+}

@@ -1,0 +1,38 @@
+export interface Weapon extends Entity {
+  readonly Clip1: Accessor<number>
+  readonly Clip2: Accessor<number>
+  readonly GetPrimaryAmmoType: Accessor<number>
+  readonly GetMaxClip1: Accessor<number>
+  readonly GetPrintName: Accessor<string>
+  readonly GetHoldType: Accessor<string>
+  readonly GetNextPrimaryFire: Accessor<number>
+  readonly GetNextSecondaryFire: Accessor<number>
+  readonly GetSecondaryAmmoType: Accessor<number>
+  readonly GetMaxClip2: Accessor<number>
+  SetHoldType(name: string): void
+  SetNextPrimaryFire(time: number): void
+  SetNextSecondaryFire(time: number): void
+  SetClip1(ammo: number): void
+  SetClip2(ammo: number): void
+  SendWeaponAnim(act: number): void
+  PrimaryAttack(): void
+  SecondaryAttack(): void
+  readonly AllowsAutoSwitchFrom: Accessor<boolean>
+  readonly AllowsAutoSwitchTo: Accessor<boolean>
+  CallOnClient(functionName: string, data?: string): void
+  DefaultReload(act: number): boolean
+  readonly GetActivity: Accessor<number>
+  readonly GetDeploySpeed: Accessor<number>
+  readonly GetSlot: Accessor<number>
+  readonly GetSlotPos: Accessor<number>
+  readonly GetWeaponViewModel: Accessor<string>
+  readonly GetWeaponWorldModel: Accessor<string>
+  readonly GetWeight: Accessor<number>
+  readonly HasAmmo: Accessor<boolean>
+  /** @client */
+  readonly IsCarriedByLocalPlayer: Accessor<boolean>
+  readonly IsWeaponVisible: Accessor<boolean>
+  readonly LastShootTime: Accessor<number>
+  SetActivity(act: number): void
+  SetLastShootTime(time?: number): void
+}

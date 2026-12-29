@@ -1,0 +1,712 @@
+// HookMap is the source for the reference table in docs/hooks.md.
+// Multi-return hooks return a HookMultiReturn tuple built with multi(...); the
+// compiler and Hooks.add register wrappers that unpack it into separate Lua
+// return values. @client/@server/@menu tags are enforced by the compiler for
+// @Hook, Hooks.add and hook.Add literal event names. @menu hooks run only in the
+// main menu; hooks tagged both @client and @menu run in game and in the menu.
+// @alsoMenu documents menu availability without restricting shared hooks.
+export interface HookMap {
+  /** @server */
+  AcceptInput: (
+    this: void,
+    ent: Entity,
+    input: string,
+    activator: Entity,
+    caller: Entity,
+    value: unknown,
+  ) => boolean | Passive
+  /** @client */
+  AddDeathNotice: (
+    this: void,
+    attacker: string,
+    attackerTeam: number,
+    inflictor: string,
+    victim: string,
+    victimTeam: number,
+    flags: number,
+  ) => boolean | Passive
+  /** @client */
+  AdjustMouseSensitivity: (
+    this: void,
+    defaultSensitivity: number,
+    localFOV: number,
+    defaultFOV: number,
+  ) => number | Passive
+  /** @server */
+  AllowPlayerPickup: (this: void, ply: Player, ent: Entity) => boolean | Passive
+  CalcMainActivity: (this: void, ply: Player, vel: Vector) => HookMultiReturn<[number, number]> | Passive
+  /** @client */
+  CalcVehicleView: (this: void, veh: Vehicle, ply: Player, view: CamData) => CamData | Passive
+  /** @client */
+  CalcView: (
+    this: void,
+    ply: Player,
+    origin: Vector,
+    angles: Angle,
+    fov: number,
+    znear: number,
+    zfar: number,
+  ) => CamData | Passive
+  /** @client */
+  CalcViewModelView: (
+    this: void,
+    wep: Weapon,
+    vm: Entity,
+    oldPos: Vector,
+    oldAng: Angle,
+    pos: Vector,
+    ang: Angle,
+  ) => HookMultiReturn<[Vector, Angle]> | Passive
+  /** @server */
+  CanCreateUndo: (this: void, ply: Player, undo: LuaTable) => boolean | Passive
+  /** @server */
+  CanEditVariable: (
+    this: void,
+    ent: Entity,
+    ply: Player,
+    key: string,
+    value: string,
+    editor: LuaTable,
+  ) => boolean | Passive
+  /** @server */
+  CanExitVehicle: (this: void, veh: Vehicle, ply: Player) => boolean | Passive
+  /** @server */
+  CanPlayerEnterVehicle: (this: void, player: Player, vehicle: Vehicle, role: number) => boolean | Passive
+  /** @server */
+  CanPlayerSuicide: (this: void, player: Player) => boolean | Passive
+  /** @server */
+  CanPlayerUnfreeze: (this: void, player: Player, entity: Entity, phys: PhysObj) => boolean | Passive
+  CanProperty: (this: void, ply: Player, property: string, ent: Entity) => boolean | Passive
+  /** @server */
+  CanUndo: (this: void, ply: Player, undo: LuaTable) => boolean | Passive
+  /** @menu */
+  CaptureVideo: (this: void) => Passive
+  /** @client */
+  ChatText: (this: void, index: number, name: string, text: string, type: string) => boolean | Passive
+  /** @client */
+  ChatTextChanged: (this: void, text: string) => Passive
+  /** @server */
+  CheckPassword: (
+    this: void,
+    steamID64: string,
+    ipAddress: string,
+    svPassword: string,
+    clPassword: string,
+    name: string,
+  ) => HookMultiReturn<[boolean, string]> | Passive
+  ClientSignOnStateChanged: (this: void, userID: number, oldState: number, newState: number) => Passive
+  /**
+   * @client
+   * @menu
+   */
+  CloseDermaMenus: (this: void) => Passive
+  /** @client */
+  CreateClientsideRagdoll: (this: void, entity: Entity, ragdoll: Entity) => Passive
+  /** @server */
+  CreateEntityRagdoll: (this: void, owner: Entity, ragdoll: Entity) => Passive
+  /** @client */
+  CreateMove: (this: void, cmd: CUserCmd) => boolean | Passive
+  CreateTeams: (this: void) => Passive
+  DoAnimationEvent: (this: void, ply: Player, event: number, data: number) => number | Passive
+  /** @server */
+  DoPlayerDeath: (this: void, ply: Player, attacker: Entity, dmg: CTakeDamageInfo) => Passive
+  /** @client */
+  DrawDeathNotice: (this: void, x: number, y: number) => Passive
+  /** @client */
+  DrawMonitors: (this: void) => Passive
+  /**
+   * @client
+   * @menu
+   */
+  DrawOverlay: (this: void) => Passive
+  /** @client */
+  DrawPhysgunBeam: (
+    this: void,
+    ply: Player,
+    physgun: Weapon,
+    enabled: boolean,
+    target: Entity,
+    physBone: number,
+    hitPos: Vector,
+  ) => boolean | Passive
+  EndEntityDriving: (this: void, ent: Entity, ply: Player) => Passive
+  EntityEmitSound: (this: void, data: EmitSoundInfo) => boolean | Passive
+  EntityFireBullets: (this: void, entity: Entity, data: Bullet) => boolean | Passive
+  EntityKeyValue: (this: void, ent: Entity, key: string, value: string) => string | Passive
+  EntityNetworkedVarChanged: (
+    this: void,
+    ent: Entity,
+    name: string,
+    oldval: unknown,
+    newval: unknown,
+  ) => Passive
+  EntityRemoved: (this: void, ent: Entity, fullUpdate: boolean) => Passive
+  /** @server */
+  EntityTakeDamage: (this: void, target: Entity, dmg: CTakeDamageInfo) => boolean | Passive
+  FindUseEntity: (this: void, ply: Player, defaultEnt: Entity) => Entity | Passive
+  /** @client */
+  FinishChat: (this: void) => Passive
+  FinishMove: (this: void, ply: Player, mv: CMoveData) => boolean | Passive
+  /** @client */
+  ForceDermaSkin: (this: void) => string | Passive
+  /** @client */
+  GUIMouseDoublePressed: (this: void, mouseCode: number, aimVector: Vector) => Passive
+  /** @client */
+  GUIMousePressed: (this: void, mouseCode: number, aimVector: Vector) => Passive
+  /** @client */
+  GUIMouseReleased: (this: void, mouseCode: number, aimVector: Vector) => Passive
+  /** @alsoMenu */
+  GameContentChanged: (this: void) => Passive
+  /** @server */
+  GetDeathNoticeEntityName: (this: void, name: string | Entity) => string | Passive
+  /** @server */
+  GetFallDamage: (this: void, ply: Player, speed: number) => number | Passive
+  GetGameDescription: (this: void) => string | Passive
+  /** @client */
+  GetMotionBlurValues: (
+    this: void,
+    horizontal: number,
+    vertical: number,
+    forward: number,
+    rotational: number,
+  ) => HookMultiReturn<[number, number, number, number]> | Passive
+  /** @server */
+  GetPreferredCarryAngles: (this: void, ent: Entity, ply: Player) => Angle | Passive
+  /** @client */
+  GetTeamColor: (this: void, ent: Entity) => GameColor | Passive
+  /** @client */
+  GetTeamNumColor: (this: void, team: number) => GameColor | Passive
+  GrabEarAnimation: (this: void, ply: Player) => Passive
+  /** @server */
+  GravGunOnDropped: (this: void, ply: Player, ent: Entity) => Passive
+  /** @server */
+  GravGunOnPickedUp: (this: void, ply: Player, ent: Entity) => Passive
+  /** @server */
+  GravGunPickupAllowed: (this: void, ply: Player, ent: Entity) => boolean | Passive
+  GravGunPunt: (this: void, ply: Player, ent: Entity) => boolean | Passive
+  /** @client */
+  HUDAmmoPickedUp: (this: void, itemName: string, amount: number) => Passive
+  /** @client */
+  HUDDrawPickupHistory: (this: void) => Passive
+  /** @client */
+  HUDDrawScoreBoard: (this: void) => Passive
+  /** @client */
+  HUDDrawTargetID: (this: void) => boolean | Passive
+  /** @client */
+  HUDItemPickedUp: (this: void, itemName: string) => Passive
+  /** @client */
+  HUDPaint: (this: void) => Passive
+  /** @client */
+  HUDPaintBackground: (this: void) => Passive
+  /** @client */
+  HUDShouldDraw: (this: void, name: string) => boolean | Passive
+  /** @client */
+  HUDWeaponPickedUp: (this: void, weapon: Weapon) => Passive
+  /** @server */
+  HandlePlayerArmorReduction: (this: void, ply: Player, dmginfo: CTakeDamageInfo) => Passive
+  HandlePlayerDriving: (this: void, ply: Player) => boolean | Passive
+  HandlePlayerDucking: (this: void, ply: Player, velocity: Vector) => boolean | Passive
+  HandlePlayerJumping: (this: void, ply: Player, velocity: Vector) => boolean | Passive
+  HandlePlayerLanding: (this: void, ply: Player, velocity: Vector, onGround: boolean) => boolean | Passive
+  HandlePlayerNoClipping: (this: void, ply: Player, velocity: Vector) => boolean | Passive
+  HandlePlayerSwimming: (this: void, ply: Player, velocity: Vector) => boolean | Passive
+  HandlePlayerVaulting: (this: void, ply: Player, velocity: Vector) => boolean | Passive
+  /** @client */
+  HideTeam: (this: void) => Passive
+  InitPostEntity: (this: void) => Passive
+  Initialize: (this: void) => Passive
+  /** @client */
+  InputMouseApply: (this: void, cmd: CUserCmd, x: number, y: number, ang: Angle) => boolean | Passive
+  /** @server */
+  IsSpawnpointSuitable: (
+    this: void,
+    ply: Player,
+    spawnpoint: Entity,
+    makeSuitable: boolean,
+  ) => boolean | Passive
+  KeyPress: (this: void, ply: Player, key: number) => Passive
+  KeyRelease: (this: void, ply: Player, key: number) => Passive
+  /** @server */
+  LoadGModSave: (this: void, data: string, map: string, timestamp: number) => Passive
+  /** @menu */
+  LoadGModSaveFailed: (this: void, reason: string, workshopid: string) => Passive
+  /** @menu */
+  MenuStart: (this: void) => Passive
+  MouthMoveAnimation: (this: void, ply: Player) => Passive
+  Move: (this: void, ply: Player, mv: CMoveData) => boolean | Passive
+  /** @client */
+  NeedsDepthPass: (this: void) => boolean | Passive
+  /** @client */
+  NetworkEntityCreated: (this: void, ent: Entity) => Passive
+  /** @server */
+  NetworkIDValidated: (this: void, name: string, steamID: string, ownerID: string) => Passive
+  /** @client */
+  NotifyShouldTransmit: (this: void, entity: Entity, shouldtransmit: boolean) => Passive
+  /** @client */
+  OnAchievementAchieved: (this: void, ply: Player, achievement: number) => Passive
+  /** @client */
+  OnChatTab: (this: void, text: string) => string | Passive
+  /** @client */
+  OnCleanup: (this: void, name: string) => boolean | Passive
+  /** @server */
+  OnClientLuaError: (this: void, error: string, ply: Player, stack: LuaTable, name: string) => Passive
+  /** @client */
+  OnCloseCaptionEmit: (
+    this: void,
+    soundScript: string,
+    duration: number,
+    fromPlayer: boolean,
+    fullText: string,
+  ) => boolean | Passive
+  /** @client */
+  OnContextMenuClose: (this: void) => Passive
+  /** @client */
+  OnContextMenuOpen: (this: void) => Passive
+  OnCrazyPhysics: (this: void, ent: Entity, physobj: PhysObj) => Passive
+  /** @server */
+  OnDamagedByExplosion: (this: void, ply: Player, dmginfo: CTakeDamageInfo) => Passive
+  OnEntityCreated: (this: void, entity: Entity) => Passive
+  /** @server */
+  OnEntityWaterLevelChanged: (this: void, entity: Entity, old: number, new_: number) => Passive
+  OnGamemodeLoaded: (this: void) => Passive
+  /** @alsoMenu */
+  OnLuaError: (this: void, error: string, realm: string, stack: LuaTable, name: string, id: string) => Passive
+  /** @server */
+  OnNPCDropItem: (this: void, npc: NPC, item: Entity) => Passive
+  /** @server */
+  OnNPCKilled: (this: void, npc: NPC, attacker: Entity, inflictor: Entity) => Passive
+  /** @menu */
+  OnNotifyAddonConflict: (this: void, addon1: string, addon2: string, fileName: string) => Passive
+  /** @menu */
+  OnPauseMenuBlockedTooManyTimes: (this: void) => Passive
+  /** @client */
+  OnPauseMenuShow: (this: void) => boolean | Passive
+  /** @menu */
+  OnPermissionsChanged: (this: void) => Passive
+  /** @server */
+  OnPhysgunFreeze: (
+    this: void,
+    weapon: Entity,
+    physobj: PhysObj,
+    ent: Entity,
+    ply: Player,
+  ) => boolean | Passive
+  /** @server */
+  OnPhysgunPickup: (this: void, ply: Player, ent: Entity) => Passive
+  /** @server */
+  OnPhysgunReload: (this: void, physgun: Weapon, ply: Player) => boolean | Passive
+  /** @server */
+  OnPlayerChangedTeam: (this: void, ply: Player, oldTeam: number, newTeam: number) => Passive
+  /** @client */
+  OnPlayerChat: (
+    this: void,
+    ply: Player,
+    text: string,
+    teamChat: boolean,
+    isDead: boolean,
+  ) => boolean | Passive
+  OnPlayerHitGround: (
+    this: void,
+    player: Entity,
+    inWater: boolean,
+    onFloater: boolean,
+    speed: number,
+  ) => boolean | Passive
+  OnPlayerJump: (this: void, player: Entity, speed: number) => Passive
+  /** @server */
+  OnPlayerPhysicsDrop: (this: void, ply: Player, ent: Entity, thrown: boolean) => Passive
+  /** @server */
+  OnPlayerPhysicsPickup: (this: void, ply: Player, ent: Entity) => Passive
+  OnReloaded: (this: void) => Passive
+  /** @client */
+  OnScreenSizeChanged: (
+    this: void,
+    oldWidth: number,
+    oldHeight: number,
+    newWidth: number,
+    newHeight: number,
+  ) => Passive
+  /** @client */
+  OnSpawnMenuClose: (this: void) => Passive
+  /** @client */
+  OnSpawnMenuOpen: (this: void) => Passive
+  /** @client */
+  OnTextEntryGetFocus: (this: void, panel: Panel) => Passive
+  /** @client */
+  OnTextEntryLoseFocus: (this: void, panel: Panel) => Passive
+  /** @client */
+  OnUndo: (this: void, name: string, customText: string) => boolean | Passive
+  OnViewModelChanged: (this: void, viewmodel: Entity, oldModel: string, newModel: string) => Passive
+  PhysgunDrop: (this: void, player: Player, entity: Entity) => Passive
+  PhysgunPickup: (this: void, player: Player, entity: Entity) => boolean | Passive
+  PlayerAmmoChanged: (this: void, ply: Player, ammoID: number, oldCount: number, newCount: number) => Passive
+  /** @server */
+  PlayerAuthed: (this: void, ply: Player, steamid: string, uniqueid: string) => Passive
+  /** @client */
+  PlayerBindPress: (
+    this: void,
+    ply: Player,
+    bind: string,
+    pressed: boolean,
+    code: number,
+  ) => boolean | Passive
+  PlayerButtonDown: (this: void, ply: Player, button: number) => Passive
+  PlayerButtonUp: (this: void, ply: Player, button: number) => Passive
+  /** @server */
+  PlayerCanHearPlayersVoice: (
+    this: void,
+    listener: Player,
+    talker: Player,
+  ) => HookMultiReturn<[boolean, boolean]> | Passive
+  /** @server */
+  PlayerCanJoinTeam: (this: void, ply: Player, team: number) => boolean | Passive
+  /** @server */
+  PlayerCanPickupItem: (this: void, ply: Player, item: Entity) => boolean | Passive
+  /** @server */
+  PlayerCanPickupWeapon: (this: void, ply: Player, weapon: Weapon) => boolean | Passive
+  /** @server */
+  PlayerCanSeePlayersChat: (
+    this: void,
+    text: string,
+    teamOnly: boolean,
+    listener: Player,
+    speaker: Player,
+  ) => boolean | Passive
+  /** @server */
+  PlayerChangedTeam: (this: void, ply: Player, oldTeam: number, newTeam: number) => Passive
+  PlayerCheckLimit: (
+    this: void,
+    ply: Player,
+    limitName: string,
+    current: number,
+    defaultMax: number,
+  ) => boolean | Passive
+  /** @client */
+  PlayerClassChanged: (this: void, ply: Player, newID: number) => Passive
+  PlayerConnect: (this: void, name: string, ip: string) => Passive
+  /** @server */
+  PlayerDeath: (this: void, victim: Player, inflictor: Entity, attacker: Entity) => Passive
+  /** @server */
+  PlayerDeathSound: (this: void, ply: Player) => boolean | Passive
+  /** @server */
+  PlayerDeathThink: (this: void, ply: Player) => boolean | Passive
+  /** @server */
+  PlayerDisconnected: (this: void, ply: Player) => Passive
+  PlayerDriveAnimate: (this: void, ply: Player) => Passive
+  /** @server */
+  PlayerDroppedWeapon: (this: void, owner: Player | NPC, wep: Weapon) => Passive
+  /** @client */
+  PlayerEndVoice: (this: void, ply: Player, plyIndex: number) => Passive
+  /** @server */
+  PlayerEnteredVehicle: (this: void, ply: Player, veh: Vehicle, role: number) => Passive
+  /** @client */
+  PlayerFireAnimationEvent: (
+    this: void,
+    ply: Player,
+    pos: Vector,
+    ang: Angle,
+    event: number,
+    name: string,
+  ) => boolean | Passive
+  PlayerFootstep: (
+    this: void,
+    ply: Player,
+    pos: Vector,
+    foot: number,
+    sound: string,
+    volume: number,
+    filter: CRecipientFilter,
+  ) => boolean | Passive
+  /** @server */
+  PlayerFrozeObject: (this: void, ply: Player, ent: Entity, physobj: PhysObj) => Passive
+  /** @server */
+  PlayerHandleAnimEvent: (
+    this: void,
+    ply: Player,
+    event: number,
+    eventTime: number,
+    cycle: number,
+    type: number,
+    options: string,
+  ) => Passive
+  /** @server */
+  PlayerHurt: (
+    this: void,
+    victim: Player,
+    attacker: Entity,
+    healthRemaining: number,
+    damageTaken: number,
+  ) => Passive
+  /** @server */
+  PlayerInitialSpawn: (this: void, player: Player, transition: boolean) => Passive
+  /** @server */
+  PlayerJoinTeam: (this: void, ply: Player, team: number) => Passive
+  /** @server */
+  PlayerLeaveVehicle: (this: void, ply: Player, veh: Vehicle) => Passive
+  /** @server */
+  PlayerLoadout: (this: void, ply: Player) => boolean | Passive
+  PlayerNoClip: (this: void, ply: Player, desiredState: boolean) => boolean | Passive
+  PlayerPostThink: (this: void, ply: Player) => Passive
+  /** @server */
+  PlayerRequestTeam: (this: void, ply: Player, team: number) => Passive
+  /** @server */
+  PlayerSay: (this: void, sender: Player, text: string, teamChat: boolean) => string | Passive
+  /** @server */
+  PlayerSelectSpawn: (this: void, ply: Player, transition: boolean) => Entity | Passive
+  /** @server */
+  PlayerSelectTeamSpawn: (this: void, team: number, ply: Player) => Entity | Passive
+  /** @server */
+  PlayerSetHandsModel: (this: void, ply: Player, ent: Entity) => Passive
+  /** @server */
+  PlayerSetModel: (this: void, ply: Player) => Passive
+  /** @server */
+  PlayerShouldTakeDamage: (this: void, ply: Player, attacker: Entity) => boolean | Passive
+  /** @server */
+  PlayerShouldTaunt: (this: void, ply: Player, act: number) => boolean | Passive
+  /** @server */
+  PlayerSilentDeath: (this: void, ply: Player) => Passive
+  /** @server */
+  PlayerSpawn: (this: void, player: Player, transition: boolean) => Passive
+  /** @server */
+  PlayerSpawnAsSpectator: (this: void, ply: Player) => Passive
+  /** @server */
+  PlayerSpray: (this: void, sprayer: Player) => boolean | Passive
+  /** @server */
+  PlayerStartTaunt: (this: void, ply: Player, act: number, length: number) => Passive
+  /** @client */
+  PlayerStartVoice: (this: void, ply: Player, plyIndex: number) => Passive
+  PlayerStepSoundTime: (this: void, ply: Player, type: number, walking: boolean) => number | Passive
+  /** @server */
+  PlayerSwitchFlashlight: (this: void, ply: Player, enabled: boolean) => boolean | Passive
+  PlayerSwitchWeapon: (this: void, player: Player, oldWeapon: Weapon, newWeapon: Weapon) => boolean | Passive
+  PlayerTick: (this: void, player: Player, mv: CMoveData) => Passive
+  PlayerTraceAttack: (
+    this: void,
+    ply: Player,
+    dmginfo: CTakeDamageInfo,
+    dir: Vector,
+    trace: TraceResult,
+  ) => boolean | Passive
+  /** @server */
+  PlayerUnfrozeObject: (this: void, ply: Player, ent: Entity, physobj: PhysObj) => Passive
+  /** @server */
+  PlayerUse: (this: void, ply: Player, ent: Entity) => boolean | Passive
+  /** @client */
+  PopulateMenuBar: (this: void, menubar: Panel) => Passive
+  PostCleanupMap: (this: void) => Passive
+  /** @client */
+  PostDraw2DSkyBox: (this: void) => Passive
+  /** @client */
+  PostDrawEffects: (this: void) => Passive
+  /** @client */
+  PostDrawHUD: (this: void) => Passive
+  /** @client */
+  PostDrawOpaqueRenderables: (
+    this: void,
+    bDrawingDepth: boolean,
+    bDrawingSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => Passive
+  /** @client */
+  PostDrawPlayerHands: (
+    this: void,
+    hands: Entity,
+    vm: Entity,
+    ply: Player,
+    weapon: Weapon,
+    flags: number,
+  ) => Passive
+  /** @client */
+  PostDrawSkyBox: (this: void) => Passive
+  /** @client */
+  PostDrawTranslucentRenderables: (
+    this: void,
+    bDrawingDepth: boolean,
+    bDrawingSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => Passive
+  /** @client */
+  PostDrawViewModel: (this: void, viewmodel: Entity, player: Player, weapon: Weapon, flags: number) => Passive
+  PostEntityFireBullets: (this: void, entity: Entity, data: FiredBullet) => boolean | Passive
+  /** @server */
+  PostEntityTakeDamage: (
+    this: void,
+    ent: Entity,
+    dmginfo: CTakeDamageInfo,
+    wasDamageTaken: boolean,
+  ) => Passive
+  PostGamemodeLoaded: (this: void) => Passive
+  /** @server */
+  PostPlayerDeath: (this: void, ply: Player) => Passive
+  /** @client */
+  PostPlayerDraw: (this: void, ply: Player, flags: number) => Passive
+  /** @client */
+  PostProcessPermitted: (this: void, effect_name: string) => boolean | Passive
+  /** @client */
+  PostRender: (this: void) => Passive
+  /** @client */
+  PostRenderVGUI: (this: void) => Passive
+  /** @server */
+  PostUndo: (this: void, undo: LuaTable, count: number) => Passive
+  PreCleanupMap: (this: void) => Passive
+  /** @client */
+  PreDrawEffects: (this: void) => Passive
+  /** @client */
+  PreDrawHUD: (this: void) => Passive
+  /** @client */
+  PreDrawHalos: (this: void) => Passive
+  /** @client */
+  PreDrawOpaqueRenderables: (
+    this: void,
+    isDrawingDepth: boolean,
+    isDrawSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => boolean | Passive
+  /** @client */
+  PreDrawPlayerHands: (
+    this: void,
+    hands: Entity,
+    vm: Entity,
+    ply: Player,
+    weapon: Weapon,
+    flags: number,
+  ) => boolean | Passive
+  /** @client */
+  PreDrawSkyBox: (this: void) => boolean | Passive
+  /** @client */
+  PreDrawTranslucentRenderables: (
+    this: void,
+    isDrawingDepth: boolean,
+    isDrawSkybox: boolean,
+    isDraw3DSkybox: boolean,
+  ) => boolean | Passive
+  /** @client */
+  PreDrawViewModel: (this: void, vm: Entity, ply: Player, weapon: Weapon, flags: number) => boolean | Passive
+  /** @client */
+  PreDrawViewModels: (this: void) => Passive
+  PreGamemodeLoaded: (this: void) => Passive
+  /** @client */
+  PrePlayerDraw: (this: void, player: Player, flags: number) => boolean | Passive
+  PreRegisterSENT: (this: void, ent: LuaTable, class_: string) => boolean | Passive
+  PreRegisterSWEP: (this: void, swep: LuaTable, class_: string) => boolean | Passive
+  /** @client */
+  PreRender: (this: void) => boolean | Passive
+  /** @server */
+  PreUndo: (this: void, undo: LuaTable) => boolean | Passive
+  /** @client */
+  PreventScreenClicks: (this: void) => boolean | Passive
+  PropBreak: (this: void, attacker: Player, prop: Entity) => Passive
+  /** @client */
+  RenderScene: (this: void, origin: Vector, angles: Angle, fov: number) => boolean | Passive
+  /** @client */
+  RenderScreenspaceEffects: (this: void) => Passive
+  Restored: (this: void) => Passive
+  Saved: (this: void) => Passive
+  /** @server */
+  ScaleNPCDamage: (this: void, npc: NPC, hitgroup: number, dmginfo: CTakeDamageInfo) => Passive
+  ScalePlayerDamage: (
+    this: void,
+    ply: Player,
+    hitgroup: number,
+    dmginfo: CTakeDamageInfo,
+  ) => boolean | Passive
+  /** @client */
+  ScoreboardHide: (this: void) => Passive
+  /** @client */
+  ScoreboardShow: (this: void) => boolean | Passive
+  /** @server */
+  SendDeathNotice: (
+    this: void,
+    attacker: Entity | string | undefined,
+    inflictor: string,
+    victim: Entity | string,
+    flags: number,
+  ) => Passive
+  SetPlayerSpeed: (this: void, ply: Player, walkSpeed: number, runSpeed: number) => Passive
+  SetupMove: (this: void, ply: Player, mv: CMoveData, cmd: CUserCmd) => Passive
+  /** @server */
+  SetupPlayerVisibility: (this: void, ply: Player, viewEntity: Entity) => Passive
+  /** @client */
+  SetupSkyboxFog: (this: void, scale: number) => boolean | Passive
+  /** @client */
+  SetupWorldFog: (this: void) => boolean | Passive
+  ShouldCollide: (this: void, ent1: Entity, ent2: Entity) => boolean | Passive
+  /** @client */
+  ShouldDrawLocalPlayer: (this: void, ply: Player) => boolean | Passive
+  /** @server */
+  ShowHelp: (this: void, ply: Player) => Passive
+  /** @server */
+  ShowSpare1: (this: void, ply: Player) => Passive
+  /** @server */
+  ShowSpare2: (this: void, ply: Player) => Passive
+  /** @server */
+  ShowTeam: (this: void, ply: Player) => Passive
+  ShutDown: (this: void) => Passive
+  /** @client */
+  SpawnMenuCreated: (this: void) => Passive
+  /** @client */
+  SpawniconGenerated: (this: void, lastmodel: string, imagename: string, modelsleft: number) => Passive
+  /** @client */
+  StartChat: (this: void, isTeamChat: boolean) => boolean | Passive
+  StartCommand: (this: void, ply: Player, ucmd: CUserCmd) => Passive
+  StartEntityDriving: (this: void, ent: Entity, ply: Player) => Passive
+  /** @menu */
+  StartGame: (this: void) => Passive
+  /** @alsoMenu */
+  Think: (this: void) => Passive
+  Tick: (this: void) => Passive
+  TranslateActivity: (this: void, ply: Player, act: number) => number | Passive
+  UpdateAnimation: (this: void, ply: Player, velocity: Vector, maxSeqGroundSpeed: number) => Passive
+  /** @client */
+  VGUIMousePressAllowed: (this: void, button: number) => boolean | Passive
+  /**
+   * @client
+   * @menu
+   */
+  VGUIMousePressed: (this: void, pnl: Panel, mouseCode: number) => Passive
+  /** @server */
+  VariableEdited: (
+    this: void,
+    ent: Entity,
+    ply: Player,
+    key: string,
+    val: string,
+    editor: LuaTable,
+  ) => Passive
+  VehicleMove: (this: void, ply: Player, veh: Vehicle, mv: CMoveData) => Passive
+  /** @server */
+  WeaponEquip: (this: void, weapon: Weapon, owner: Player) => Passive
+  /** @menu */
+  WorkshopDownloadFile: (this: void, id: number, imageID: number, title: string, size: number) => Passive
+  /** @menu */
+  WorkshopDownloadProgress: (
+    this: void,
+    id: number,
+    imageID: number,
+    title: string,
+    downloaded: number,
+    expected: number,
+  ) => Passive
+  /** @menu */
+  WorkshopDownloadTotals: (this: void, remain: number, total: number) => Passive
+  /** @menu */
+  WorkshopDownloadedFile: (this: void, id: number, title: string) => Passive
+  /** @menu */
+  WorkshopEnd: (this: void) => Passive
+  /** @menu */
+  WorkshopExtractProgress: (
+    this: void,
+    id: number,
+    ImageID: number,
+    title: string,
+    percent: number,
+  ) => Passive
+  /** @menu */
+  WorkshopStart: (this: void) => Passive
+  /** @menu */
+  WorkshopSubscriptionsChanged: (this: void) => Passive
+  /** @menu */
+  WorkshopSubscriptionsMessage: (this: void, message: string) => Passive
+  /** @menu */
+  WorkshopSubscriptionsProgress: (this: void, num: number, max: number) => Passive
+}

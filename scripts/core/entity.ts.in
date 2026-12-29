@@ -1,0 +1,671 @@
+// Engine objects. See docs/bindings.md for the SDK maintenance workflow.
+
+export interface Entity {
+  readonly IsValid: Accessor<boolean>
+  readonly EntIndex: Accessor<number>
+  readonly GetClass: Accessor<string>
+  readonly Health: Accessor<number>
+  readonly GetMaxHealth: Accessor<number>
+  readonly GetPos: Accessor<Vector>
+  readonly GetAngles: Accessor<Angle>
+  readonly GetModel: Accessor<string | undefined>
+  readonly GetModelScale: Accessor<number>
+  readonly GetColor: Accessor<GameColor>
+  readonly GetMaterial: Accessor<string>
+  readonly GetCollisionGroup: Accessor<number>
+  readonly GetSolid: Accessor<number>
+  readonly GetGravity: Accessor<number>
+  readonly GetVelocity: Accessor<Vector>
+  readonly GetMoveType: Accessor<number>
+  readonly GetParent: Accessor<Entity>
+  readonly GetOwner: Accessor<Entity>
+  readonly GetPhysicsObject: Accessor<PhysObj>
+  readonly GetPhysicsObjectCount: Accessor<number>
+  readonly WorldSpaceCenter: Accessor<Vector>
+  readonly EyeAngles: Accessor<Angle>
+  readonly EyePos: Accessor<Vector>
+  IsPlayer(): this is Player
+  /** @server */
+  SetHealth(hp: number): void
+  /** @server */
+  SetPos(pos: Vector): void
+  SetModel(modelName: string): void
+  SetModelScale(scale: number, deltaTime?: number): void
+  SetColor(color: GameColor): void
+  SetMaterial(materialName: string): void
+  SetNoDraw(shouldNotDraw: boolean): void
+  SetCollisionGroup(group: number): void
+  SetSolid(solidType: number): void
+  SetGravity(multiplier: number): void
+  SetVelocity(velocity: Vector): void
+  SetAngles(angles: Angle): void
+  /** Setting the parent to undefined clears the parent. */
+  SetParent(parent: Entity | undefined, attachmentOrBoneId?: number): void
+  SetOwner(owner: Entity): void
+  SetMoveType(movetype: number): void
+  GetNWString(key: string, fallback?: string): string
+  SetNWString(key: string, value: string): void
+  GetNWInt(key: string, fallback?: number): number
+  SetNWInt(key: string, value: number): void
+  GetNWFloat(key: string, fallback?: number): number
+  SetNWFloat(key: string, value: number): void
+  GetNWBool(key: string, fallback?: boolean): boolean
+  SetNWBool(key: string, value: boolean): void
+  GetNWEntity(key: string, fallback?: Entity): Entity
+  SetNWEntity(key: string, value: Entity): void
+  GetNWVector(key: string, fallback?: Vector): Vector
+  SetNWVector(key: string, value: Vector): void
+  /** @server */
+  SetMaxHealth(maxhealth: number): void
+  /** @server */
+  TakeDamage(damageAmount: number, attacker: Entity, inflictor: Entity): void
+  LookupBone(boneName: string): number | undefined
+  /**
+   * Returns the bone position and angle as two Lua return values.
+   * Destructure the result (`const [pos, ang] = ent.GetBonePosition(0)`); it
+   * cannot be used as a property-style getter because it is a multi-return.
+   */
+  GetBonePosition(boneIndex: number): [Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  GetBoneMatrix(boneID: number): VMatrix
+  /** @client */
+  SetBonePosition(bone: number, pos: Vector, ang: Angle): void
+  /** @weldGet __weld_Health */
+  readonly health: number
+  Activate(): void
+  AddCallback(hook: string, func: (this: void, ...args: unknown[]) => unknown): number
+  AddEffects(effect: number): void
+  AddEFlags(flag: number): void
+  AddFlags(flag: number): void
+  /** @server */
+  AddGesture(activity: number, autokill?: boolean): number
+  /** @server */
+  AddGestureSequence(sequence: number, autokill?: boolean): number
+  /** @server */
+  AddLayeredSequence(sequence: number, priority: number): number
+  AddSolidFlags(flags: number): void
+  AddSpawnFlags(flag: number): void
+  AddToMotionController(physObj: PhysObj): void
+  AlignAngles(from: Angle, to: Angle): Angle
+  readonly Alive: Accessor<boolean>
+  /** @client */
+  readonly BecomeRagdollOnClient: Accessor<Entity>
+  /** @client */
+  readonly BeingLookedAtByLocalPlayer: Accessor<boolean>
+  /** @server */
+  Blocked(entity: Entity): void
+  /** @server */
+  BodyTarget(origin: Vector, noisy?: boolean): Vector
+  BoneHasFlag(boneID: number, flag: number): boolean
+  BoneLength(boneID: number): number
+  readonly BoundingRadius: Accessor<number>
+  CallDTVarProxies(type: string, slot: number, newValue: unknown): void
+  CallOnRemove(
+    identifier: unknown,
+    removeFunc: (this: void, ...args: unknown[]) => unknown,
+    ...args: unknown[]
+  ): void
+  /** @server */
+  ClearAllOutputs(outputName?: string): void
+  ClearPoseParameters(): void
+  CollisionRulesChanged(): void
+  CopyBoneMatrix(boneID: number, data: VMatrix): void
+  /** @server */
+  CreateBoneFollowers(bone_whitelist?: LuaTable): void
+  readonly CreatedByMap: Accessor<boolean>
+  /** @client */
+  CreateParticleEffect(particle: string, attachment: number, options?: LuaTable): CNewParticleEffect
+  /** @client */
+  CreateShadow(): void
+  /** @server */
+  DeleteOnRemove(entityToRemove: Entity): void
+  /** @server */
+  DestroyBoneFollowers(): void
+  /** @client */
+  DestroyShadow(): void
+  /** @client */
+  DisableMatrix(matrixType: string): void
+  DispatchTraceAttack(damageInfo: CTakeDamageInfo, traceRes: LuaTable, dir?: Vector): void
+  /** @server */
+  Dissolve(type?: number, magnitude?: number, origin?: Vector, delay?: number): void
+  /** @server */
+  DontDeleteOnRemove(entityToUnremove: Entity): void
+  /** @client */
+  DrawModel(flags?: number): void
+  DrawShadow(shouldDraw: boolean): void
+  /** @server */
+  DropToFloor(mask?: number, ignoreEnt?: Entity, maxDist?: number): void
+  DTVar(type: string, slot: number, name: string): void
+  DTVar(type: string, name: string): void
+  EmitSound(
+    soundName: string,
+    soundLevel?: number,
+    pitchPercent?: number,
+    volume?: number,
+    channel?: number,
+    soundFlags?: number,
+    dsp?: number,
+    filter?: CRecipientFilter,
+  ): void
+  EmitStepSound(isLeftFoot: boolean, volume?: number): void
+  /** @server */
+  EnableConstraints(toggleConstraints: boolean): void
+  EnableCustomCollisions(): void
+  /** @client */
+  EnableMatrix(matrixType: string, matrix: VMatrix): void
+  /** @server */
+  Extinguish(): void
+  FindBodygroupByName(name: string): number
+  /** @server */
+  FindGestureLayer(activity: number): number
+  /** @server */
+  FindGestureSequenceLayer(sequenceID: number): number
+  FindTransitionSequence(currentSequence: number, goalSequence: number): number
+  /** @server */
+  Fire(
+    input: string,
+    param?: string | number | boolean,
+    delay?: number,
+    activator?: Entity,
+    caller?: Entity,
+  ): void
+  FireBullets(bulletInfo: Bullet, suppressHostEvents?: boolean): void
+  FollowBone(parent: Entity | undefined, boneid: number): void
+  ForcePlayerDrop(): void
+  FrameAdvance(): void
+  readonly GetAbsVelocity: Accessor<Vector>
+  readonly GetAnimCount: Accessor<number>
+  GetAnimInfo(animIndex: number): LuaTable | undefined
+  /** @client */
+  readonly GetAnimTime: Accessor<number>
+  readonly GetAnimTimeInterval: Accessor<number>
+  GetAttachment(attachmentId: number): LuaTable | undefined
+  readonly GetAttachments: Accessor<LuaTable>
+  readonly GetBaseVelocity: Accessor<Vector>
+  readonly GetBloodColor: Accessor<number>
+  GetBodygroup(bodyGroupId: number): number
+  GetBodygroupCount(bodyGroupId: number): number
+  GetBodygroupName(bodyGroupId: number): string
+  readonly GetBodyGroups: Accessor<LuaTable>
+  GetBoneContents(bone: number): number
+  GetBoneController(boneID: number): number
+  readonly GetBoneCount: Accessor<number>
+  GetBoneName(index: number): string
+  GetBoneParent(bone: number): number
+  GetBoneSurfaceProp(bone: number): string
+  GetBrushPlane(id: number): [Vector, Vector, number] & { readonly __tstlMultiReturn: unknown }
+  readonly GetBrushPlaneCount: Accessor<number>
+  readonly GetBrushSurfaces: Accessor<LuaTable>
+  GetCallbacks(hook: string): LuaTable
+  GetChildBones(boneid: number): LuaTable
+  readonly GetChildren: Accessor<LuaTable>
+  GetCollisionBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetColor4Part(): [number, number, number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetConstrainedEntities(): [Entity, Entity] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetConstrainedPhysObjects(): [PhysObj, PhysObj] & { readonly __tstlMultiReturn: unknown }
+  readonly GetCreationID: Accessor<number>
+  readonly GetCreationTime: Accessor<number>
+  /** @server */
+  readonly GetCreator: Accessor<Player>
+  readonly GetCustomCollisionCheck: Accessor<boolean>
+  readonly GetCycle: Accessor<number>
+  GetDTAngle(key: number): Angle
+  GetDTBool(key: number): boolean
+  GetDTEntity(key: number): Entity
+  GetDTFloat(key: number): number
+  GetDTInt(key: number): number
+  GetDTString(key: number): string
+  GetDTVector(key: number): Vector
+  readonly GetEditingData: Accessor<LuaTable>
+  readonly GetEffects: Accessor<number>
+  readonly GetEFlags: Accessor<number>
+  readonly GetElasticity: Accessor<number>
+  readonly GetFlags: Accessor<number>
+  GetFlexBounds(flex: number): [number, number] & { readonly __tstlMultiReturn: unknown }
+  GetFlexIDByName(name: string): number
+  GetFlexName(id: number): string
+  readonly GetFlexNum: Accessor<number>
+  readonly GetFlexScale: Accessor<number>
+  GetFlexType(id: number): string
+  GetFlexWeight(flex: number): number
+  readonly GetForward: Accessor<Vector>
+  readonly GetFriction: Accessor<number>
+  readonly GetGroundEntity: Accessor<Entity>
+  /** @server */
+  readonly GetGroundSpeedVelocity: Accessor<Vector>
+  GetHitBoxBone(hitbox: number, hboxset: number): number
+  GetHitBoxBounds(hitbox: number, set: number): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetHitBoxCount(set: number): number
+  GetHitBoxHitGroup(hitbox: number, hitboxset: number): number
+  GetHitboxSet(): [number, string] & { readonly __tstlMultiReturn: unknown }
+  readonly GetHitboxSetCount: Accessor<number>
+  GetInternalVariable(variableName: string): unknown
+  /** @server */
+  readonly GetKeyValues: Accessor<LuaTable>
+  GetLayerCycle(layerID: number): number
+  GetLayerDuration(layerID: number): number
+  GetLayerPlaybackRate(layerID: number): number
+  GetLayerSequence(layerID: number): number
+  GetLayerWeight(layerID: number): number
+  readonly GetLifeState: Accessor<number>
+  /** @server */
+  readonly GetLightingOriginEntity: Accessor<Entity>
+  readonly GetLocalAngles: Accessor<Angle>
+  readonly GetLocalAngularVelocity: Accessor<Angle>
+  readonly GetLocalPos: Accessor<Vector>
+  GetManipulateBoneAngles(boneID: number): Angle
+  GetManipulateBoneJiggle(boneID: number): number
+  GetManipulateBonePosition(boneId: number): Vector
+  GetManipulateBoneScale(boneID: number): Vector
+  readonly GetMaterials: Accessor<LuaTable>
+  /** @server */
+  readonly GetMaterialType: Accessor<number>
+  GetModelBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  readonly GetModelContents: Accessor<number>
+  /** @client */
+  readonly GetModelPhysBoneCount: Accessor<number>
+  readonly GetModelRadius: Accessor<number>
+  GetModelRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetMomentaryRotButtonPos(turnAngle: Angle): number
+  readonly GetMoveCollide: Accessor<number>
+  readonly GetMoveParent: Accessor<Entity>
+  /** @server */
+  readonly GetName: Accessor<string>
+  /** @client */
+  readonly GetNetworkAngles: Accessor<Angle>
+  readonly GetNetworkOrigin: Accessor<Vector>
+  readonly GetNetworkVars: Accessor<LuaTable>
+  readonly GetNoDraw: Accessor<boolean>
+  readonly GetNumBodyGroups: Accessor<number>
+  readonly GetNumPoseParameters: Accessor<number>
+  GetNW2Angle(key: string, fallback?: unknown): unknown
+  GetNW2Bool(key: string, fallback?: unknown): unknown
+  GetNW2Entity(key: string, fallback?: unknown): unknown
+  GetNW2Float(key: string, fallback?: unknown): unknown
+  GetNW2Int(key: string, fallback?: unknown): unknown
+  GetNW2String(key: string, fallback?: unknown): unknown
+  GetNW2Var(key: string, fallback?: unknown): unknown
+  GetNW2VarProxy(key: unknown): (this: void, ...args: unknown[]) => unknown
+  readonly GetNW2VarTable: Accessor<LuaTable>
+  GetNW2Vector(key: string, fallback?: unknown): unknown
+  GetNWAngle(key: string, fallback?: unknown): unknown
+  readonly GetNWVarTable: Accessor<LuaTable>
+  readonly GetParentAttachment: Accessor<number>
+  readonly GetParentPhysNum: Accessor<number>
+  readonly GetParentWorldTransformMatrix: Accessor<VMatrix>
+  readonly GetPersistent: Accessor<boolean>
+  /** @server */
+  GetPhysicsAttacker(timeLimit?: number): Player
+  GetPhysicsObjectNum(physNum: number): PhysObj
+  readonly GetPlaybackRate: Accessor<number>
+  GetPoseParameter(name: string | number): number
+  GetPoseParameterName(id: number): string
+  GetPoseParameterRange(id: number | string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  /** @client */
+  readonly GetPredictable: Accessor<boolean>
+  readonly GetRagdollOwner: Accessor<Entity>
+  /** @client */
+  readonly GetRenderAngles: Accessor<Angle>
+  /** @client */
+  GetRenderBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  readonly GetRenderFX: Accessor<number>
+  /** @client */
+  readonly GetRenderGroup: Accessor<number>
+  readonly GetRenderMode: Accessor<number>
+  /** @client */
+  readonly GetRenderOrigin: Accessor<Vector>
+  readonly GetRight: Accessor<Vector>
+  GetRotatedAABB(min: Vector, max: Vector): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  GetSaveTable(showAll?: boolean): LuaTable
+  readonly GetSequence: Accessor<number>
+  GetSequenceActivity(seq: number): number
+  GetSequenceActivityName(sequenceId: number): string
+  readonly GetSequenceCount: Accessor<number>
+  GetSequenceGroundSpeed(sequenceId: number): number
+  GetSequenceInfo(sequenceId: number): LuaTable
+  readonly GetSequenceList: Accessor<LuaTable>
+  GetSequenceMoveDist(sequenceId: number): number
+  GetSequenceMovement(
+    sequenceId: number,
+    startCycle?: number,
+    endCyclnde?: number,
+  ): [boolean, Vector, Angle] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  GetSequenceMoveYaw(seq: number): number
+  GetSequenceName(index: number): string
+  GetSequenceVelocity(sequenceId: number, cycle: number): Vector
+  readonly GetShouldPlayPickupSound: Accessor<boolean>
+  readonly GetShouldServerRagdoll: Accessor<boolean>
+  readonly GetSkin: Accessor<number>
+  readonly GetSolidFlags: Accessor<number>
+  readonly GetSpawnEffect: Accessor<boolean>
+  readonly GetSpawnFlags: Accessor<number>
+  GetSubMaterial(index: number): string
+  readonly GetSubModels: Accessor<LuaTable>
+  GetSurroundingBounds(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  readonly GetTable: Accessor<LuaTable>
+  readonly GetTouchTrace: Accessor<TraceResult>
+  readonly GetTransmitWithParent: Accessor<boolean>
+  /** @server */
+  readonly GetUnFreezable: Accessor<boolean>
+  readonly GetUp: Accessor<Vector>
+  GetVar(key: unknown, defaultValue?: unknown): unknown
+  readonly GetWorldTransformMatrix: Accessor<VMatrix>
+  GibBreakClient(force: Vector, clr?: GameColor): void
+  GibBreakServer(force: Vector): void
+  readonly HasBoneManipulations: Accessor<boolean>
+  readonly HasFlexManipulatior: Accessor<boolean>
+  HasSpawnFlags(spawnFlags: number): boolean
+  /** @server */
+  HeadTarget(origin: Vector): Vector
+  /** @server */
+  Ignite(length: number, radius?: number): void
+  /** @server */
+  Input(input: string, activator?: Entity, caller?: Entity, param?: string | number | boolean): void
+  InstallDataTable(): void
+  /** @client */
+  InvalidateBoneCache(): void
+  readonly IsConstrained: Accessor<boolean>
+  /** @server */
+  readonly IsConstraint: Accessor<boolean>
+  readonly IsDormant: Accessor<boolean>
+  IsEffectActive(effect: number): boolean
+  IsEFlagSet(flag: number): boolean
+  IsFlagSet(flag: number): boolean
+  /** @server */
+  readonly IsInWorld: Accessor<boolean>
+  /** @server */
+  readonly IsLagCompensated: Accessor<boolean>
+  IsLineOfSightClear(target: Vector): boolean
+  readonly IsMarkedForDeletion: Accessor<boolean>
+  readonly IsNextBot: Accessor<boolean>
+  readonly IsNPC: Accessor<boolean>
+  readonly IsOnFire: Accessor<boolean>
+  readonly IsOnGround: Accessor<boolean>
+  /** @server */
+  readonly IsPlayerHolding: Accessor<boolean>
+  /** @server */
+  IsPlayingGesture(activity: number): boolean
+  IsPointInBounds(point: Vector): boolean
+  readonly IsRagdoll: Accessor<boolean>
+  readonly IsScripted: Accessor<boolean>
+  readonly IsSequenceFinished: Accessor<boolean>
+  readonly IsSolid: Accessor<boolean>
+  IsValidLayer(layerID: number): boolean
+  readonly IsVehicle: Accessor<boolean>
+  readonly IsWeapon: Accessor<boolean>
+  readonly IsWidget: Accessor<boolean>
+  readonly IsWorld: Accessor<boolean>
+  LocalToWorld(lpos: Vector): Vector
+  LocalToWorldAngles(ang: Angle): Angle
+  LookupAttachment(attachmentName: string): number
+  LookupPoseParameter(name: string): number
+  LookupSequence(name: string): [number, number] & { readonly __tstlMultiReturn: unknown }
+  MakePhysicsObjectAShadow(allowPhysicsMovement?: boolean, allowPhysicsRotation?: boolean): void
+  ManipulateBoneAngles(boneID: number, ang: Angle, networking?: boolean): void
+  ManipulateBoneJiggle(boneID: number, type: number): void
+  ManipulateBonePosition(boneID: number, pos: Vector, networking?: boolean): void
+  ManipulateBoneScale(boneID: number, scale: Vector): void
+  readonly MapCreationID: Accessor<number>
+  /** @client */
+  MarkShadowAsDirty(): void
+  MuzzleFlash(): void
+  NearestPoint(position: Vector): Vector
+  NetworkVar(type: string, slot: number, name: string, extended?: LuaTable): void
+  NetworkVar(type: string, name: string, extended?: LuaTable): void
+  NetworkVarElement(type: string, slot: number, element: string, name: string, extended?: LuaTable): void
+  NetworkVarElement(type: string, element: string, name: string, extended?: LuaTable): void
+  NetworkVarNotify(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  NextThink(timestamp: number): void
+  readonly OBBCenter: Accessor<Vector>
+  readonly OBBMaxs: Accessor<Vector>
+  readonly OBBMins: Accessor<Vector>
+  readonly ObjectCaps: Accessor<number>
+  readonly OnGround: Accessor<boolean>
+  /** @server */
+  PassesDamageFilter(dmg: CTakeDamageInfo): boolean
+  /** @server */
+  PassesFilter(caller: Entity, ent: Entity): boolean
+  PhysicsDestroy(): void
+  PhysicsFromMesh(vertices: LuaTable, surfaceprop?: string, massCenterOveride?: Vector): boolean
+  PhysicsInit(solidType: number, massCenterOverride?: Vector): boolean
+  PhysicsInitBox(mins: Vector, maxs: Vector, surfaceprop?: string, massCenterOverride?: Vector): boolean
+  PhysicsInitConvex(points: LuaTable, surfaceprop?: string, massCenterOverride?: Vector): boolean
+  PhysicsInitMultiConvex(vertices: LuaTable, surfaceprop?: string, massCenterOverride?: Vector): boolean
+  PhysicsInitShadow(allowPhysicsMovement?: boolean, allowPhysicsRotation?: boolean): boolean
+  PhysicsInitSphere(radius: number, physmat?: string): boolean
+  PhysicsInitStatic(solidType: number): boolean
+  PhysWake(): void
+  /** @server */
+  PlayScene(scene: string, delay?: number): [number, Entity] & { readonly __tstlMultiReturn: unknown }
+  /** @server */
+  PointAtEntity(target: Entity): void
+  /** @server */
+  readonly PrecacheGibs: Accessor<number>
+  /** @server */
+  RagdollSolve(): void
+  /** @server */
+  RagdollStopControlling(): void
+  /** @server */
+  RagdollUpdatePhysics(): void
+  Remove(): void
+  RemoveAllDecals(): void
+  /** @server */
+  RemoveAllGestures(): void
+  RemoveCallback(hook: string, callbackid: number): void
+  RemoveCallOnRemove(identifier: unknown): void
+  RemoveEffects(effect: number): void
+  RemoveEFlags(flag: number): void
+  RemoveFlags(flag: number): void
+  RemoveFromMotionController(physObj: PhysObj): void
+  /** @server */
+  RemoveGesture(activity: number): void
+  /** @server */
+  RemoveInternalConstraint(num?: number): void
+  /** @server */
+  RemoveLayer(layerID: number): void
+  RemoveSolidFlags(flags: number): void
+  RemoveSpawnFlags(flag: number): void
+  ResetSequence(sequence: number | string): void
+  ResetSequenceInfo(): void
+  /** @server */
+  Respawn(): void
+  /** @server */
+  RestartGesture(activity: number, addIfMissing?: boolean, autokill?: boolean): void
+  RestoreNetworkVars(data: LuaTable): void
+  SelectWeightedSequence(act: number): number
+  SelectWeightedSequenceFromModifiers(act: number, modifiers: LuaTable): number
+  SelectWeightedSequenceSeeded(act: number, seed: number): number
+  SendViewModelMatchingSequence(seq: number): void
+  SequenceDuration(seqid?: number): number
+  SetAbsVelocity(velocity: Vector): void
+  /** @client */
+  SetAnimTime(time: number): void
+  /** @server */
+  SetBloodColor(bloodColor: number): void
+  SetBodygroup(bodyGroupId: number, subModelId: number): void
+  SetBodyGroups(subModelIds: string): void
+  SetBoneController(boneControllerID: number, value: number): void
+  SetBoneMatrix(boneid: number, matrix: VMatrix): void
+  SetCollisionBounds(mins: Vector, maxs: Vector): void
+  SetCollisionBoundsWS(vec1: Vector, vec2: Vector): void
+  SetColor4Part(r: number, g: number, b: number, a: number): void
+  /** @server */
+  SetCreator(ply?: Player): void
+  SetCustomCollisionCheck(enable: boolean): void
+  SetCycle(value: number): void
+  SetDTAngle(key: number, ang: Angle): void
+  SetDTBool(key: number, bool: boolean): void
+  SetDTEntity(key: number, ent: Entity): void
+  SetDTFloat(key: number, float: number): void
+  SetDTInt(key: number, integer: number): void
+  SetDTString(key: number, str: string): void
+  SetDTVector(key: number, vec: Vector): void
+  SetElasticity(elasticity: number): void
+  SetEntity(name: string, entity: Entity): void
+  SetEyeTarget(pos: Vector): void
+  SetFlexScale(scale: number): void
+  SetFlexWeight(flex: number, weight: number): void
+  SetFriction(friction: number): void
+  SetGroundEntity(ground: Entity): void
+  SetHitboxSet(id: number): void
+  SetIK(useIK?: boolean): void
+  SetKeyValue(key: string, value: string | number): void
+  /** @server */
+  SetLagCompensated(enable: boolean): void
+  /** @server */
+  SetLayerAutokill(layerID: number, autoKill: boolean): void
+  SetLayerBlendIn(layerID: number, blendIn: number): void
+  SetLayerBlendOut(layerID: number, blendOut: number): void
+  SetLayerCycle(layerID: number, cycle: number): void
+  SetLayerDuration(layerID: number, duration: number): void
+  /** @server */
+  SetLayerLooping(layerID: number, loop: boolean): void
+  SetLayerPlaybackRate(layerID: number, rate: number): void
+  /** @server */
+  SetLayerPriority(layerID: number, priority: number): void
+  SetLayerSequence(layerID: number, seq: number): void
+  SetLayerWeight(layerID: number, weight: number): void
+  /** @client */
+  SetLegacyTransform(enabled: boolean): void
+  /** @server */
+  SetLightingOriginEntity(lightOrigin: Entity): void
+  SetLocalAngles(ang: Angle): void
+  SetLocalAngularVelocity(angVel: Angle): void
+  SetLocalPos(pos: Vector): void
+  SetLocalVelocity(velocity: Vector): void
+  /** @client */
+  SetLOD(lod?: number): void
+  SetModelName(modelname: string): void
+  SetMoveCollide(moveCollideType: number): void
+  SetMoveParent(Parent: Entity): void
+  /** @server */
+  SetName(mappingName: string): void
+  /** @client */
+  SetNetworkAngles(angle: Angle): void
+  SetNetworked2Float(key: string, value: number): void
+  SetNetworked2VarProxy(name: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  /** @server */
+  SetNetworkKeyValue(key: string, value: string): boolean
+  SetNetworkOrigin(origin: Vector): void
+  /** @server */
+  SetNetworkVarsFromMapInput(name: string, param: string): boolean
+  /** @client */
+  SetNextClientThink(nextthink: number): void
+  SetNotSolid(IsNotSolid: boolean): void
+  SetNW2Angle(key: string, value: Angle): void
+  SetNW2Bool(key: string, value: boolean): void
+  SetNW2Entity(key: string, value: Entity): void
+  SetNW2Float(key: string, value: number): void
+  SetNW2Int(key: string, value: number): void
+  SetNW2String(key: string, value: string): void
+  SetNW2Var(key: string, value: unknown): void
+  SetNW2VarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetNW2Vector(key: string, value: Vector): void
+  SetNWAngle(key: string, value: Angle): void
+  SetNWVarProxy(key: string, callback: (this: void, ...args: unknown[]) => unknown): void
+  SetParentPhysNum(bone: number): void
+  SetPersistent(persist: boolean): void
+  /** @server */
+  SetPhysConstraintObjects(Phys1: PhysObj, Phys2: PhysObj): void
+  /** @server */
+  SetPhysicsAttacker(ent: Player, timeLimit?: number): void
+  SetPlaybackRate(fSpeed: number): void
+  SetPoseParameter(poseName: string | number, poseValue: number): void
+  /** @client */
+  SetPredictable(setPredictable: boolean): void
+  /** @server */
+  SetPreventTransmit(player: Player | CRecipientFilter | LuaTable, stopTransmitting: boolean): void
+  /** @server */
+  SetRagdollAng(boneid: number, pos: Angle): void
+  /** @server */
+  SetRagdollBuildFunction(builder: (this: void, ...args: unknown[]) => unknown): void
+  /** @server */
+  SetRagdollPos(boneid: number, pos: Vector): void
+  /** @client */
+  SetRenderAngles(newAngles?: Angle | undefined): void
+  /** @client */
+  SetRenderBounds(mins: Vector, maxs: Vector, add?: Vector): void
+  /** @client */
+  SetRenderBoundsWS(mins: Vector, maxs: Vector, add?: Vector): void
+  /** @client */
+  SetRenderClipPlane(planeNormal: Vector, planePosition: number): void
+  /** @client */
+  SetRenderClipPlaneEnabled(enabled: boolean): void
+  SetRenderFX(renderFX: number): void
+  SetRenderMode(renderMode: number): void
+  /** @client */
+  SetRenderOrigin(newOrigin?: Vector | undefined): void
+  SetSaveValue(name: string, value: unknown): boolean
+  SetSequence(sequence: number | string): number
+  SetShouldPlayPickupSound(playsound?: boolean): void
+  SetShouldServerRagdoll(serverragdoll: boolean): void
+  SetSkin(skinIndex: number): void
+  SetSolidFlags(flags: number): void
+  SetSpawnEffect(spawnEffect: boolean): void
+  SetSpawnFlags(flags: number): void
+  SetSubMaterial(index?: number, material?: string): void
+  SetSurroundingBounds(min: Vector, max: Vector): void
+  SetSurroundingBoundsType(bounds: number): void
+  SetTable(tab: LuaTable): void
+  SetTransmitWithParent(onoff: boolean): void
+  /** @server */
+  SetTrigger(maketrigger: boolean): void
+  /** @server */
+  SetUnFreezable(freezable?: boolean): void
+  /** @client */
+  SetupBones(): void
+  /** @client */
+  SetupPhonemeMappings(fileRoot: string): void
+  /** @server */
+  SetUseType(useType: number): void
+  SetVar(key: unknown, value: unknown): void
+  SetWeaponModel(viewModel: string, weapon?: Weapon): void
+  readonly SkinCount: Accessor<number>
+  /** @client */
+  SnatchModelInstance(srcEntity: Entity): boolean
+  Spawn(): void
+  StartLoopingSound(sound: string): number
+  StartMotionController(): void
+  /** @client */
+  StopAndDestroyParticles(): void
+  StopLoopingSound(id: number): void
+  StopMotionController(): void
+  /** @client */
+  StopParticleEmission(): void
+  StopParticles(): void
+  /** @client */
+  StopParticlesNamed(name: string): void
+  /** @client */
+  StopParticlesWithNameAndAttachment(name: string, attachment: number): void
+  StopSound(sound: string): void
+  /** @server */
+  TakeDamageInfo(damageInfo: CTakeDamageInfo): void
+  /** @server */
+  TakePhysicsDamage(dmginfo: CTakeDamageInfo): void
+  /** @server */
+  TestPVS(testPoint: Vector | Entity): boolean
+  TranslateBoneToPhysBone(boneID: number): number
+  TranslatePhysBoneToBone(physNum: number): number
+  /** @server */
+  UpdateBoneFollowers(): void
+  /** @client */
+  UpdateShadow(): void
+  /** @server */
+  Use(activator: Entity, caller?: Entity, useType?: number, value?: number): void
+  UseClientSideAnimation(): void
+  UseTriggerBounds(enable: boolean, boundSize?: number): void
+  readonly ViewModelIndex: Accessor<number>
+  /** @server */
+  Visible(target: Entity): boolean
+  /** @server */
+  VisibleVec(pos: Vector): boolean
+  readonly WaterLevel: Accessor<number>
+  Weapon_SetActivity(act: number, duration: number): void
+  Weapon_TranslateActivity(act: number): number
+  WorldSpaceAABB(): [Vector, Vector] & { readonly __tstlMultiReturn: unknown }
+  WorldToLocal(wpos: Vector): Vector
+  WorldToLocalAngles(ang: Angle): Angle
+}

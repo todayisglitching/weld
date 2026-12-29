@@ -14,6 +14,9 @@ hero:
     - theme: alt
       text: Learn packages
       link: /packages
+    - theme: alt
+      text: weld-gmod on npm
+      link: https://www.npmjs.com/package/weld-gmod
 features:
   - title: Native by default
     details: No mandatory managed SDK or installed Weld runtime in the game. Just Lua and assets.
